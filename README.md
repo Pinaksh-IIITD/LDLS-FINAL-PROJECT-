@@ -1,6 +1,6 @@
 # Off-Policy RL with CPU Sampling and GPU Fine-Tuning
 
-LDLS Final Project, IIIT-Delhi, Monsoon 2026. Team: Pinaksh Kumar (MT25075), Reehan Sarmah (MT25036), Ishaan Kumar (MT25069).
+LDLS Final Project, IIIT-Delhi, Monsoon 2026. Team: Pinaksh Kumar (MT25075), Reehan Sarmah (MT25036), Ishan Kumar (MT25069).
 
 We train `meta-llama/Llama-3.2-1B-Instruct` on the campus text-to-SQL environment with two off-policy rounds: rollouts are sampled on laptop CPUs with llama.cpp (Q4_K_M), scored by an execution-match verifier, and used for LoRA/QLoRA training on a GPU with DPO and an importance-weighted clipped policy gradient.
 
