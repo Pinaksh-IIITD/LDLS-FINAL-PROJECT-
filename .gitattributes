@@ -1,0 +1,6 @@
+team export-ignore
+team/** export-ignore
+PLAN.md export-ignore
+*.jsonl text eol=lf
+*.sh text eol=lf
+*.py text eol=lf
