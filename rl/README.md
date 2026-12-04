@@ -1,0 +1,109 @@
+# rl/: losses, checks C2–C4, prepass and training
+
+Owner: Reehan Sarmah (RL lead). Formats: `PLAN.md` section 3, interfaces v1.2 (I3 prepass, I5 adapter, I6 training log).
+
+| File | What it does |
+|---|---|
+| `losses.py` | DPO, B2 (off-policy clipped policy gradient) and naive B2, on per-token log-probabilities |
+| `common.py` | The one model loader (Bhaskera's `build_model` with bf16 LoRA), the one teacher-forced logprob pass, file helpers, the tiny random Llama for dry runs |
+| `prepass.py` | Teacher-forced π_old and π_ref logprobs for a scored rollout file → `data/r{s}/prepass-{policy}.jsonl` (I3) |
+| `train.py` | LoRA training with `dpo`, `b2` or `naive_b2` → `adapters/{name}/` (I5) with `train_log.csv` (I6) and `meta.json` |
+| `tests/` | C2 (`test_bandit.py`), C3 (`test_dpo_trl.py`), C4 (`test_losses.py`), smoke tests for `prepass.py` and `train.py` |
+
+## How we use Bhaskera
+
+The course asks us to fine-tune with Bhaskera (https://github.com/dcll-iiitd/Bhaskera, commit `3e2af08`, the same commit as `master/Bhaskera` on PARAM Rudra). Its trainer computes only next-token cross-entropy on supervised data and has no hook for another loss, so it cannot run DPO or B2 as they are. We therefore use (decision of 4 Dec, `PLAN.md` section 1):
+
+- **From Bhaskera:** `bhaskera.models.build_model`, which loads the Hugging Face model, inspects its structure and applies PEFT LoRA; its config object; and the course environment on PARAM Rudra (`master/env.sh`: PyTorch 2.6, transformers 5.11, PEFT 0.22).
+- **Our own:** the loss loop in `train.py` (about 270 lines), so that the losses are the ones in `losses.py` and the adapter is saved unmerged, as I5 requires.
+
+`common.load_policy` is the only place a model is loaded. Both `prepass.py` and `train.py` call it with the same settings, and both compute log-probabilities with the same function, `common.completion_logprobs`, so ρ = π_θ/π_old is exactly 1 before the first update. `train.py` checks this on its first B2 batch and stops if `|log ρ| > 0.01`.
+
+Settings passed to `build_model`: `dtype: bfloat16`, `attn_impl: sdpa`, `fused_linear_ce: false` (we need the logits), `use_liger_kernel: false` (Liger is switched on automatically on a GPU when the fused head is off, which would make GPU and CPU numerics differ), `training.distributed.strategy: ddp` (LoRA weights stay in fp32), LoRA rank 16, alpha 32, dropout 0 on `q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj`. The forward pass runs under `torch.autocast(bfloat16)`, as in Bhaskera's DDP path.
+
+## Settings (also written to every `adapters/{name}/meta.json`, under `hyperparameters`; C is `hyperparameters.C`, read by `exp/plots.py`)
+
+| Setting | Value |
+|---|---|
+| Precision | bf16 base, LoRA weights fp32, autocast bf16 (no QLoRA, `PLAN.md` section 1) |
+| LoRA | r 16, alpha 32, dropout 0 for every run (DPO, B2, naive B2, both rounds; see below), targets as above |
+| Optimizer | AdamW, weight decay 0, gradient clip 1.0, linear warm-up over 10 steps then constant |
+| Learning rate | B2 and naive B2 1e-5; DPO 5e-6 |
+| Batch | B2: 4 groups (32 completions) per optimizer step; DPO: 8 pairs per step |
+| Passes | 2 over each round's data (`--max-steps` overrides, cycling the data) |
+| B2 | ε 0.2, C 2, β 0.02 |
+| Advantage | A_i = (r_i − mean r)/(σ_r + 1e-6), σ_r the population standard deviation of the group |
+| Zero-variance groups | dropped (k = 0 or k = G); their tokens are not counted in Σ\|y_i\| |
+| Normalisation | B2: sum over the tokens of the step's kept completions divided by their number, for both the policy-gradient and the KL term. DPO: mean over the step's pairs |
+| KL | k3 = κ − 1 − log κ with κ = π_ref/π_θ per token |
+| Naive B2 | w_t = 1 and π_old = µ (`behavior_logprobs`); π_ref still from the prepass |
+| DPO | β 0.1 (TRL's default; the spec does not fix it); sequence logprob = sum over completion tokens, including the stop token; reference = `ref_logprobs` of the prepass (the base model in round 1) |
+| Logged metrics | DPO: loss, margin, accuracy, lr. B2: loss, pg_loss, kl, clip_frac (share of tokens with ρ outside [1−ε, 1+ε]), mean_w, trunc_frac (share with π_old/µ > C), lr |
+
+`train.py` stops with an error when it has nothing to learn from (no pair for DPO, no task with mixed rewards for B2), when a prepass was computed from a different rollout file (its `rollouts_sha256` differs), when a rollout file is not scored, or when prepass lengths differ from `token_ids`. It prints how many pairs or groups and completions it learns from, and writes the same counts to `meta.json` under `used` (for analysis Q3).
+
+## Set-up on a laptop (WSL, Ubuntu 24.04, Python 3.12)
+
+```bash
+python3 -m venv ~/ldls-venv && . ~/ldls-venv/bin/activate
+pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+printf "torch==2.6.0\ntransformers==5.11.0\npeft==0.22.0\n" > ~/ldls-constraints.txt
+pip install -c ~/ldls-constraints.txt numpy transformers peft trl pytest
+git clone https://github.com/dcll-iiitd/Bhaskera.git ~/Bhaskera && git -C ~/Bhaskera checkout 3e2af08
+pip install -c ~/ldls-constraints.txt --extra-index-url https://download.pytorch.org/whl/cpu -e "$HOME/Bhaskera[dev]"
+```
+
+Versions used for the tests: torch 2.6.0+cpu, transformers 5.11.0, PEFT 0.22.0, TRL 1.19.0, Bhaskera 3.0.0 (`3e2af08`), Python 3.12.3.
+
+Bhaskera's own CPU tests (`pytest src/bhaskera/tests src/bhaskera/inference/tests -q`, run in `~/Bhaskera`) give 176 passed, 1 skipped, 3 failed and 3 errors with torch 2.6. The six are torch-version effects outside the parts we use: `torch.optim.Muon` does not exist in 2.6 (2 tests), the checkpoint export calls `save(no_dist=...)`, which 2.6 lacks (3 tests), and one FSDP mixed-precision default. Bhaskera was validated on torch 2.14.
+
+## Tests (CPU, about 5 minutes)
+
+```bash
+python -m pytest rl/tests -q
+```
+
+| Check | Test | What it shows |
+|---|---|---|
+| C2 | `test_bandit.py` | A softmax policy over 5 actions, trained with B2 on samples from a fixed µ = (0.4, 0.2, 0.2, 0.1, 0.1) that rarely picks the best action, converges to the best action (π > 0.8, three seeds). DPO on pairs from the same bandit prefers it too |
+| C3 | `test_dpo_trl.py` | Our DPO loss is exactly log 2 with a fresh adapter (π_θ = π_ref), through the real loader and tiny model. On 8 hand-built pairs with a perturbed adapter, our loss, margin, accuracy and gradients equal those of TRL 1.19 `DPOTrainer._compute_loss` (sigmoid loss, β 0.1 and 1.0) within 1e-4 |
+| C4 | `test_losses.py` | With µ = π_old = π_θ, β = 0 and no clipping, the autograd gradient of B2 equals that of REINFORCE with the group-normalised baseline (`torch.allclose`, float64) |
+
+Note on C3: the spec points to `Lec27/train/dpo_sql.py` for the TRL set-up, which was never posted (`PLAN.md` open item 3). TRL 1.19 has no stand-alone DPO loss function, so the test runs TRL's own loss code (`DPOTrainer._compute_loss`, settings from a real `DPOConfig`) on our per-token log-probabilities, which avoids re-tokenizing text.
+
+Note on C2: with a harsher µ that gives the best action only 5% of the samples, B2 with C = 2 settles between the best action and a mediocre one that µ samples more often, while C = 100 converges. Truncating w at C caps each action's update at about C·µ(a), so actions that µ rarely samples are learned slowly. This is relevant to analysis Q1 and to the choice of C in Q5.
+
+## Dry runs (the M1 chain check, steps 4 and 5)
+
+From the repository root, with a scored rollout file and its pairs file (`exp/score.py`, `exp/mine_pairs.py`) in `$C/data/r0/`:
+
+```bash
+python rl/prepass.py --rollouts $C/data/r0/rollouts.jsonl --dry-run
+python tools/validate.py $C/data/r0/prepass-base.jsonl --rollouts $C/data/r0/rollouts.jsonl
+python rl/train.py --loss dpo --round 1 --dry-run --out $C/adapters/dpo-r1 --rollouts $C/data/r0/rollouts.jsonl --prepass $C/data/r0/prepass-base.jsonl --pairs $C/data/r0/pairs.jsonl
+python rl/train.py --loss b2 --round 1 --dry-run --out $C/adapters/b2-r1 --rollouts $C/data/r0/rollouts.jsonl --prepass $C/data/r0/prepass-base.jsonl
+python rl/train.py --loss naive_b2 --round 1 --dry-run --out $C/adapters/naive-r1 --rollouts $C/data/r0/rollouts.jsonl --prepass $C/data/r0/prepass-base.jsonl
+python tools/validate.py $C/adapters/dpo-r1 $C/adapters/b2-r1 $C/adapters/naive-r1
+```
+
+On `fixtures/synthetic_rollouts.jsonl`, `exp/mine_pairs.py` finds no pair (its wrong answers are much shorter than its right ones), so `dpo` stops with "nothing to learn from" there; `rl/tests` use length-matched pairs instead.
+
+`--dry-run` uses a tiny random Llama with the real vocabulary size (128256) on the CPU and runs 2 optimizer steps unless `--max-steps` is given. The tiny model is built once in the system temporary folder (`rl-tiny-llama`).
+
+## Real runs (GPU, PARAM Rudra)
+
+The base model is a local folder of the pinned Hugging Face revision; `--base` takes the `snapshots/<revision>` folder, and the revision is read from that path (or given with `--revision`).
+
+| Run | Command (after `--base <snapshot>`) |
+|---|---|
+| Prepass 1 | `rl/prepass.py --rollouts data/r0/rollouts.jsonl` → `data/r0/prepass-base.jsonl` |
+| `dpo-r1` | `rl/train.py --loss dpo --round 1 --out adapters/dpo-r1 --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass-base.jsonl --pairs data/r0/pairs.jsonl` |
+| `b2-r1` | `rl/train.py --loss b2 --round 1 --out adapters/b2-r1 --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass-base.jsonl` |
+| `naive-r1` | `rl/train.py --loss naive_b2 --round 1 --out adapters/naive-r1 --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass-base.jsonl` |
+| Prepass 2 | `rl/prepass.py --policy b2-r1 --adapter adapters/b2-r1 --rollouts data/r1/rollouts.jsonl`, and the same with `data/r0/rollouts.jsonl` |
+| `b2-r2` | `rl/train.py --loss b2 --round 2 --init-adapter adapters/b2-r1 --out adapters/b2-r2 --rollouts data/r1/rollouts.jsonl data/r0/rollouts.jsonl --prepass data/r1/prepass-b2-r1.jsonl data/r0/prepass-b2-r1.jsonl` |
+| `b2-r2-fresh` | as `b2-r2` with only the round-1 files and `--max-steps` equal to the last step in `adapters/b2-r2/train_log.csv` |
+
+LoRA dropout is 0 in every run (team decision of 4 Dec, logged in `PLAN.md` section 8). With dropout on, the training forward pass differs from the prepass forward pass, so ρ ≠ 1 at the first step and the π_old of I3 would not be the policy being trained; `train.py` stops if `|log ρ| > 0.01` on the first B2 batch. DPO uses 0 too, so all runs share one LoRA setting. The value is written to `meta.json` (`hyperparameters.lora_dropout`) and `adapter_config.json`; `--lora-dropout` exists only for an ablation.
+
+Every job: CPU smoke test first, one GPU, at most 40 minutes (`--resume` continues from `adapters/{name}/checkpoints/last.pt`, saved every 10 steps), and a row in `gpu_budget.csv` (`date,purpose,minutes,outcome,gpu_type,job_id`). The SLURM job script and the round-2 DPO reference choice are still to come (Sat 5 and Sun 6).
