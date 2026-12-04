@@ -1,0 +1,3 @@
+date,purpose,minutes,outcome,gpu_type,job_id
+2026-12-04,TA sample job (Bhaskera SFT sanity check; --cpus-per-task 24),8,failed: Ray worker needs 32 CPUs; startup timed out; cancelled,A100,817651
+2026-12-04,TA sample job (Bhaskera SFT sanity check; guide flags),5,completed: 21 LoRA steps; loss 2.32 to 0.05,A100,817654
