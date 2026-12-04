@@ -10,8 +10,8 @@ Tick each box when its "done when" holds.
 ## Thu 3 Dec: environment end to end
 
 - [ ] Request access to `meta-llama/Llama-3.2-1B-Instruct` on Hugging Face.
-- [ ] `env/lab/`: copy the lab kit's `lab/` folder unchanged (from `lab.zip`; leave out `out/`, `__pycache__/` and hidden folders). Keeping the folder layout means the lab tools still find `env/sqlkit.py` and the databases.
-- [ ] Run the verifier tests with the reference verifier `env/lab/solutions/sql_env.py` (`tools/test_verifier.py`). *Done when* all 21 labelled completions give the expected reward. Then hand-write a correct and a wrong completion for 3 real train tasks and check the rewards (1 and 0).
+- [x] `env/lab/`: copy the lab kit's `lab/` folder unchanged (from `lab.zip`; leave out `out/`, `__pycache__/` and hidden folders). Keeping the folder layout means the lab tools still find `env/sqlkit.py` and the databases.
+- [x] Run the verifier tests with the reference verifier `env/lab/solutions/sql_env.py` (`tools/test_verifier.py`). *Done when* all 21 labelled completions give the expected reward. Then hand-write a correct and a wrong completion for 3 real train tasks and check the rewards (1 and 0).
 - [ ] `exp/passk.py`: the unbiased estimator `pass@k = 1 − C(n−c, k)/C(n, k)` (Chen et al. 2021), averaged over tasks. (Open item 3: the cited `train/common.py` is missing, so we write our own.) *Done when* a test matches a brute-force count over all k-subsets for small n.
 - [ ] `exp/score.py` on `fixtures/synthetic_rollouts.jsonl`: adds `rewards` with the reference verifier through the lab's `safe_reward` (thread with a timeout). *Done when* the rewards equal the fixture's `_expected_rewards` for every completion.
 
