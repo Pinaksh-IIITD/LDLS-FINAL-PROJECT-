@@ -167,7 +167,7 @@ The inference lead converts it with `convert_lora_to_gguf.py` to `adapters/{name
 
 Each lead can start on day 1 without waiting for the others:
 - **Pinaksh:** needs only the model. First goal: the 3-task round-0 file in the I2 format (`--split train --shard k/71`, defined in I2), shared as `fixtures/rollouts_small.jsonl` by Fri 4 Dec. Until then, the others use `fixtures/synthetic_rollouts.jsonl` (already in the repository): 3 real train tasks, 8 completions each with real SQL text and `_expected_rewards`, but fake token IDs and logprobs.
-- **Reehan:** C2 (toy bandit) and C4 (on-policy limit) need no data. C3 needs a tiny model on CPU and 8 fixture pairs. Losses and the prepass can be tested on the synthetic fixture. Bhaskera can be installed and smoke-tested on CPU (`pytest src/bhaskera/tests -q`).
+- **Reehan:** C2 (toy bandit) and C4 (on-policy limit) need no data. C3 needs a tiny model on CPU and 8 fixture pairs. Losses and the prepass can be tested on the synthetic fixture. On PARAM Rudra nothing needs installing: Bhaskera and its environment are ready in the course folder (section 6), so the smoke test is the TA's 5-minute sample run.
 - **Ishan:** scoring, calibration, pair mining, pass@k and all plotting scripts can be written and tested on the synthetic fixture and on hand-written completions for real tasks.
 
 ## 5. Critical path and schedule (3–10 Dec)
@@ -178,7 +178,7 @@ Merge checkpoints (`team/MERGE.md`): **M1 Fri 4 Dec 20:00**, **M2 Sun 6 Dec 18:0
 
 | Day | Pinaksh (inference) | Reehan (RL) | Ishan (experiments) |
 |---|---|---|---|
-| Thu 3 | Request HF access; build llama.cpp b12286; convert and quantize; chat-template token check (I1) | Request HF access; set up the GPU environment (Colab or PARAM Rudra); install Bhaskera, CPU smoke test | Request HF access; set up `env/`, run the verifier tests and the environment end to end |
+| Thu 3 | Request HF access; build llama.cpp b12286; convert and quantize; chat-template token check (I1) | Request HF access; set up the GPU environment (PARAM Rudra with the course Bhaskera set-up, section 6; Colab as backup); run the TA's sample job | Request HF access; set up `env/`, run the verifier tests and the environment end to end |
 | Fri 4 | A1 sampler with logprobs; check C1; naive baseline timings; share the fixture | DPO and B2 losses; checks C2–C4 on CPU; prepass script | Scoring, calibration and pair-mining wrappers; pass@k evaluation on fixtures |
 | Fri 4 night | Round-0 rollouts, 212 train tasks × 8, split across the three laptops | | |
 | Sat 5 | Help with the GPU smoke test | Prepass 1; round 1: DPO, B2, naive B2 (CPU smoke test before each job) | Calibrate (retune if more than 60% of tasks have k = 0 or 8); mine pairs; round-0 plots |
@@ -206,14 +206,21 @@ Bonus items (third round, KTO, 3B QLoRA, asynchronous loop) are attempted only a
 - The GPU never samples. Logprobs come only from teacher-forced passes.
 - PARAM Rudra: work only inside `/scratch/ldls-iiitd/ldls2026/<team folder>`, and keep only the minimum data there (the professor's rule of 30 Nov).
 
+**PARAM Rudra set-up (TA guide "Fine-tuning LLMs with Bhaskera", posted on Classroom 4 Dec).**
+- Login: `ssh -p 4422 ldls-iiitd@paramrudra.iuac.res.in`. Nothing to install: run `source /scratch/ldls-iiitd/ldls2026/master/env.sh` in every new terminal. Templates are in `master/templates/` (`config.yaml`, `infer.py`); all options in `master/Bhaskera/configs/reference.yaml`.
+- Versions: PyTorch 2.6 (CUDA 12.4), transformers 5.11, PEFT 0.22; no flash-attn or vLLM, so `attn_impl: sdpa`. Our training and prepass code must run with these versions.
+- Compute nodes may have no internet. Download the model once on the login node, into our team folder: `export HF_TOKEN=<token>` in the shell (never in a file), then `hf download meta-llama/Llama-3.2-1B-Instruct`.
+- Submit: `sbatch --gres=gpu:1 --time=00:40:00 /scratch/ldls-iiitd/ldls2026/master/Bhaskera/scripts/submit.sh --config config.yaml`. The defaults are 2 A100 80 GB GPUs and 4 hours, so always pass the two flags. Partition `gpu`, reservation `bhaskera` (valid until 27 Dec). Monitor with `squeue -u $USER` and `tail -f bhaskera_<jobid>.out`; quick GPU tests with `srun -p gpu --reservation=bhaskera --gres=gpu:1 -t 00:10:00 …`. Never run GPU work on the login node.
+- Bhaskera's configured trainer does supervised fine-tuning only (data in `alpaca`, `chatml` or `sharegpt` format, cross-entropy loss), and its `runs/<name>/hf_final/` holds the model with the LoRA **merged in**. Our losses and our adapter interface (I5, unmerged PEFT files) therefore need our own training step (open item 4).
+
 ## 7. Open items (none assumed; each has an owner and a date)
 
 | # | Item | Owner | Decide by |
 |---|---|---|---|
-| 1 | Main GPU: PARAM Rudra (reserved nodes; name of the SLURM reservation unknown) or Colab (free T4 without bf16, or a paid tier), plus a backup | Reehan | Fri 4, M1 (the first GPU job runs Sat 5) |
+| 1 | Main GPU: PARAM Rudra (reservation `bhaskera`, ready-made environment, section 6; the instructor expects Bhaskera there) or Colab (free T4 without bf16, or a paid tier), plus a backup. Recommended: PARAM Rudra main, Colab backup, if the first queue wait is short | Reehan | Fri 4, M1 (the first GPU job runs Sat 5) |
 | 2 | Approved Hugging Face access to `meta-llama/Llama-3.2-1B-Instruct` | Each member requests; Pinaksh confirms all three are approved | Fri 4, M1 |
 | 3 | The Lec27 `train/` folder (`common.py`, `dpo_sql.py`, `sample_rollouts.py`), cited by the spec but missing from `lab.zip`. Until it arrives we use our own pass@k and TRL's default sigmoid DPO (briefs) | Pinaksh asks the professor | Ask Fri 4 |
-| 4 | How the losses use Bhaskera, which has only a cross-entropy loss and no custom-loss hook: add an objective to a fork of its trainer, or use its model loading and LoRA/QLoRA setup with our own short loop | Reehan proposes, team agrees | Fri 4, M1 |
+| 4 | How the losses use Bhaskera, which has only a cross-entropy loss and no custom-loss hook (the 4 Dec TA guide confirms: config-only, supervised data formats, merged output): add an objective to a copy of its trainer, or use its model loading and LoRA set-up in the course environment with our own short loop that saves the unmerged adapter (I5). Either way, the job runs in the course environment on PARAM Rudra | Reehan proposes, team agrees | Fri 4, M1 |
 | 5 | Viva date and format, submission format (team repository and/or individual zips, contribution video), report and slide templates | Pinaksh asks the professor or watches Classroom | Mon 7, M3 (the zip rehearsal needs it) |
 | 6 | Code style for this project (earlier projects: simple names, simple flow, no comments) | All three; Pinaksh records it here | Fri 4, at the kickoff call, before any code is written |
 | 7 | The A2 option (grammar, pruning or prompt-lookup speculative decoding) | Pinaksh proposes, team agrees | Sat 5 |
@@ -229,4 +236,5 @@ A short email to the professor, who invited direct questions, could settle items
 | 3 Dec 2026 | Interfaces v1.0. Team rules, briefs, merge and review procedures added under `team/`; path ownership refined (the last writer commits a data file; `README.md` to Ishan; report section files); `fixtures/synthetic_rollouts.jsonl` and `tools/validate.py` added; merge checkpoints M1–M4 and round shards fixed | Pinaksh |
 | 4 Dec 2026 | Interfaces v1.1, after a review of the plan. I2: sampler block adds `adapter_sha256`, `prompt_variant`, `git_commit`; exact shard rule and part paths. I3: one prepass file per scored rollout file and policy (`data/r{s}/prepass-{policy}.jsonl`), meta adds `weights_sha256`, `rollouts`, `rollouts_sha256` (replacing `adapter` and `round`); table of the four prepass files. I5/I8: staleness control `b2-r2-fresh`, seven evaluation rows. New I9: `models/models.lock` lists every GGUF. Section 5: round-1 policy pilot rule, staleness control, gates at M1–M4. Section 7: owner and date for every open item; Q5 added as item 8. `tools/validate.py` checks the new keys, shard coverage, the lock, prepass-to-rollout hashes and adapter data hashes | Pinaksh |
 | 4 Dec 2026 | Interfaces v1.2, after a second review. The scorer takes `--split`/`--shard` like the validator (the M1 fixture and the pilot are no longer rejected); the 3-task fixture is defined as `--split train --shard k/71`; `train.py` fails when it has nothing to learn from; G = 8 on train and 16 on held-out; lock entries have fixed names and each hash is checked against its own name; a prepass's `weights_sha256` must match its adapter's `meta.json`; pilot and evaluation paths must name the policy in `sampler.adapter`; the M1 fixture must give at least one DPO pair; the summary has exactly the seven model names and is recomputed from the scored evaluation rollouts; `b2-r2-fresh` runs the same number of optimizer steps as `b2-r2`. `team/WORKFLOW.md` added (the order of work on one page); code-style decision moved to the kickoff call | Pinaksh |
+| 4 Dec 2026 | PARAM Rudra set-up from the TA's Bhaskera guide (section 6): course environment, versions, model download, job flags, merged output. Open items 1 and 4 and Reehan's Thu 3 tasks updated to match. Interfaces unchanged (v1.2) | Pinaksh |
 | 4 Dec 2026 | Review roles: Pinaksh reviews all three parts' pull requests before merging (previously each part had one other member as reviewer). Interfaces unchanged (v1.2) | Pinaksh |
