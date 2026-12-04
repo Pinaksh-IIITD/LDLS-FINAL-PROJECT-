@@ -107,6 +107,8 @@ def main():
         for p in problems[:30]:
             print("  " + p)
         sys.exit(1)
+    if not args.split:
+        print("WARNING: no --split, so the check that every task of the split (or shard) is present was skipped")
     status = score(rows, tasks, args.timeout)
     write_jsonl(args.out, rows)
     rewards = [x for r in rows for x in r["rewards"]]

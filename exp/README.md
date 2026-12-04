@@ -26,7 +26,7 @@ python -m pytest exp -q
 
 Checks the parts before joining them and stops without writing anything if a check fails:
 - every task appears once (no duplicate `task_id` across the parts);
-- with `--split`, the parts hold exactly the tasks of that split, or of shard `k/N` with `--shard` (the rule of `tools/validate.py` and `PLAN.md` I2);
+- with `--split`, the parts hold exactly the tasks of that split, or of shard `k/N` with `--shard` (the rule of `tools/validate.py` and `PLAN.md` I2). **Always pass `--split` on real data** (and `--shard` for the pilot and the 3-task fixture): without it this completeness check is skipped, and the script prints a warning. Only the synthetic test fixture, whose tasks form no shard, is scored without it;
 - G = 8 completions on the train split and 16 on the held-out split, equal to `sampler.G`;
 - the same model and adapter hashes, `prompt_variant`, round and sampling settings in every row.
 
@@ -80,7 +80,7 @@ Makes each plot whose inputs exist and reports the others as skipped, so it can 
 | `q2_ess.png` | sequence weights W_i of round-0 data under `b2-r1`, and ESS/N for sequence and per-token truncated weights | `data/r0/rollouts.jsonl`, `data/r0/prepass-b2-r1.jsonl` |
 | `pass_table.tex` | the held-out pass@1 / pass@8 table, `b2-r2-fresh` as a separate control row | `results/eval/summary.csv` |
 
-The numbers behind the plots go to `plots/numbers.json`, which the report reads, so no number is typed by hand.
+The numbers behind the plots go to `plots/numbers.json`, which the report reads, so no number is typed by hand. The truncation constant C is read from `hyperparameters.C` in the adapter's `meta.json`: `adapters/b2-r1/meta.json` for Q1 and `adapters/b2-r2/meta.json` for Q2. If that file does not exist yet, the spec's starting value C = 2 is used and the script says so; `numbers.json` records the C used and where it came from.
 
 ```bash
 python exp/plots.py
