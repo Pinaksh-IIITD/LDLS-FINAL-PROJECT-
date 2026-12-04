@@ -17,6 +17,10 @@ This plan exists so that the three of us can build our parts separately and join
 | Experiments and analysis lead | **Ishan Kumar** (MT25069) |
 | llama.cpp | Tag `b12286` (commit `77e2db8c`), CPU-only, the same build as Project 1 |
 | Sampling settings (define µ) | T = 1.0, top_k = 0, top_p = 1.0, min_p = 0.0, no repetition penalty, G = 8 per training task, at most 384 new tokens |
+| Training precision (4 Dec) | **bf16 LoRA**, not QLoRA, on `q,k,v,o,gate,up,down`. π_old and π_ref are then the bf16 model that B2 assumes, no bitsandbytes is needed, and the CPU dry run uses the same path. The spec allows "LoRA/QLoRA"; the report says why we chose LoRA. QLoRA is kept for the 3B bonus |
+| Use of Bhaskera (4 Dec, open item 4) | Bhaskera's `build_model` loads the model and applies LoRA (with `fused_linear_ce: false`, `use_liger_kernel: false`, `attn_impl: sdpa`), and our own short loop applies the DPO and B2 losses. One shared loader in `rl/` is used by both `prepass.py` and `train.py`, so ρ = 1 at the first step. Jobs run in the course environment on PARAM Rudra. The report says plainly which parts of Bhaskera we use and why the loss loop is our own (it has no custom-loss hook) |
+| Main GPU (4 Dec, open item 1) | PARAM Rudra (reservation `bhaskera`). Colab is the backup if the queue wait is over about 3 hours by Sat 5 noon |
+| Windows laptops (4 Dec) | WSL with Python 3.12 for both the sampler and the training code, with the cluster's versions for training (torch 2.6, transformers 5.11, PEFT 0.22) |
 
 ## 2. Who owns what
 
@@ -28,7 +32,7 @@ Each member commits only in their own directories, from their own GitHub account
 | `models/`, `scripts/convert_*.sh` | Pinaksh | HF download at a pinned revision, `convert_hf_to_gguf.py`, `llama-quantize Q4_K_M`, SHA-256 lock file; adapter to GGUF | Day-1 setup, C5 |
 | `checks/` | Pinaksh | I1 template check, C1 (teacher-forced rescoring within 1e-3) and C5 (GGUF adapter vs merged HF model) | Part B checks |
 | `tools/`, `fixtures/` | Pinaksh | `tools/validate.py` (checks files against I2–I8); shared test files | All interfaces |
-| `rl/` | Reehan | `losses.py` (DPO and B2, about 150 lines), `prepass.py` (teacher-forced π_old and π_ref logprobs), `train.py` (LoRA/QLoRA runs), job scripts | Part B losses (25%, with the checks), Part C training (20%) |
+| `rl/` | Reehan | `losses.py` (DPO and B2, about 150 lines), `prepass.py` (teacher-forced π_old and π_ref logprobs), `train.py` (bf16 LoRA runs), job scripts | Part B losses (25%, with the checks), Part C training (20%) |
 | `rl/tests/` | Reehan | C2 toy bandit, C3 DPO reference (log 2; TRL within 1e-4), C4 on-policy limit, run as tests | Part B checks |
 | `gpu_budget.csv` | Reehan | One row per GPU job: date, purpose, minutes, outcome, GPU type, job ID | Report and talk (15%) |
 | `env/` | Ishan | The lab kit's environment files (copied unchanged) plus the verifier we use | Shared input |
@@ -211,16 +215,17 @@ Bonus items (third round, KTO, 3B QLoRA, asynchronous loop) are attempted only a
 - Versions: PyTorch 2.6 (CUDA 12.4), transformers 5.11, PEFT 0.22; no flash-attn or vLLM, so `attn_impl: sdpa`. Our training and prepass code must run with these versions.
 - Compute nodes may have no internet. Download the model once on the login node, into our team folder: `export HF_TOKEN=<token>` in the shell (never in a file), then `hf download meta-llama/Llama-3.2-1B-Instruct`.
 - Submit: `sbatch --gres=gpu:1 --time=00:40:00 /scratch/ldls-iiitd/ldls2026/master/Bhaskera/scripts/submit.sh --config config.yaml`. The defaults are 2 A100 80 GB GPUs and 4 hours, so always pass the two flags. Partition `gpu`, reservation `bhaskera` (valid until 27 Dec). Monitor with `squeue -u $USER` and `tail -f bhaskera_<jobid>.out`; quick GPU tests with `srun -p gpu --reservation=bhaskera --gres=gpu:1 -t 00:10:00 …`. Never run GPU work on the login node.
-- Bhaskera's configured trainer does supervised fine-tuning only (data in `alpaca`, `chatml` or `sharegpt` format, cross-entropy loss), and its `runs/<name>/hf_final/` holds the model with the LoRA **merged in**. Our losses and our adapter interface (I5, unmerged PEFT files) therefore need our own training step (open item 4).
+- Bhaskera's configured trainer does supervised fine-tuning only (data in `alpaca`, `chatml` or `sharegpt` format, cross-entropy loss), and its `runs/<name>/hf_final/` holds the model with the LoRA **merged in**. Our losses and our adapter interface (I5, unmerged PEFT files) therefore need our own training step (section 1, "Use of Bhaskera").
+- The login `ldls-iiitd` is shared by all teams, so its home folder and default caches are visible to everyone. In every job and shell, point `HF_HOME`, `TORCH_HOME`, `TRITON_CACHE_DIR` and `TMPDIR` inside our team folder, and type `HF_TOKEN` with `read -s`. Check what `master/env.sh` sets before downloading. Confirm the team folder's name with the TAs before creating it.
 
 ## 7. Open items (none assumed; each has an owner and a date)
 
 | # | Item | Owner | Decide by |
 |---|---|---|---|
-| 1 | Main GPU: PARAM Rudra (reservation `bhaskera`, ready-made environment, section 6; the instructor expects Bhaskera there) or Colab (free T4 without bf16, or a paid tier), plus a backup. Recommended: PARAM Rudra main, Colab backup, if the first queue wait is short | Reehan | Fri 4, M1 (the first GPU job runs Sat 5) |
+| 1 | Main GPU and backup | Decided 4 Dec: PARAM Rudra, Colab as backup (section 1) | Done |
 | 2 | Approved Hugging Face access to `meta-llama/Llama-3.2-1B-Instruct` | Each member requests; Pinaksh confirms all three are approved | Fri 4, M1 |
 | 3 | The Lec27 `train/` folder (`common.py`, `dpo_sql.py`, `sample_rollouts.py`), cited by the spec but missing from `lab.zip`. Until it arrives we use our own pass@k and TRL's default sigmoid DPO (briefs) | Pinaksh asks the professor | Ask Fri 4 |
-| 4 | How the losses use Bhaskera, which has only a cross-entropy loss and no custom-loss hook (the 4 Dec TA guide confirms: config-only, supervised data formats, merged output): add an objective to a copy of its trainer, or use its model loading and LoRA set-up in the course environment with our own short loop that saves the unmerged adapter (I5). Either way, the job runs in the course environment on PARAM Rudra | Reehan proposes, team agrees | Fri 4, M1 |
+| 4 | How the losses use Bhaskera | Decided 4 Dec: Bhaskera's model loading and LoRA set-up with our own loss loop (section 1) | Done |
 | 5 | Viva date and format, submission format (team repository and/or individual zips, contribution video), report and slide templates | Pinaksh asks the professor or watches Classroom | Mon 7, M3 (the zip rehearsal needs it) |
 | 6 | Code style for this project (earlier projects: simple names, simple flow, no comments) | All three; Pinaksh records it here | Fri 4, at the kickoff call, before any code is written |
 | 7 | The A2 option (grammar, pruning or prompt-lookup speculative decoding) | Pinaksh proposes, team agrees | Sat 5 |
@@ -238,3 +243,4 @@ A short email to the professor, who invited direct questions, could settle items
 | 4 Dec 2026 | Interfaces v1.2, after a second review. The scorer takes `--split`/`--shard` like the validator (the M1 fixture and the pilot are no longer rejected); the 3-task fixture is defined as `--split train --shard k/71`; `train.py` fails when it has nothing to learn from; G = 8 on train and 16 on held-out; lock entries have fixed names and each hash is checked against its own name; a prepass's `weights_sha256` must match its adapter's `meta.json`; pilot and evaluation paths must name the policy in `sampler.adapter`; the M1 fixture must give at least one DPO pair; the summary has exactly the seven model names and is recomputed from the scored evaluation rollouts; `b2-r2-fresh` runs the same number of optimizer steps as `b2-r2`. `team/WORKFLOW.md` added (the order of work on one page); code-style decision moved to the kickoff call | Pinaksh |
 | 4 Dec 2026 | PARAM Rudra set-up from the TA's Bhaskera guide (section 6): course environment, versions, model download, job flags, merged output. Open items 1 and 4 and Reehan's Thu 3 tasks updated to match. Interfaces unchanged (v1.2) | Pinaksh |
 | 4 Dec 2026 | Review roles: Pinaksh reviews all three parts' pull requests before merging (previously each part had one other member as reviewer). Interfaces unchanged (v1.2) | Pinaksh |
+| 4 Dec 2026 | Decisions recorded in section 1: bf16 LoRA instead of QLoRA; Bhaskera's model loading with our own loss loop and one shared loader (open item 4 closed); PARAM Rudra as main GPU with Colab as backup (open item 1 closed); WSL with Python 3.12 on Windows laptops. Section 6 adds cache paths on the shared login. Interfaces unchanged (v1.2) | Pinaksh |

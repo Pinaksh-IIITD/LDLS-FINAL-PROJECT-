@@ -18,7 +18,7 @@ Tick each box when its "done when" holds.
 
 ## Fri 4 Dec: A1 sampler, C1, naive baseline (merge M1 at 20:00)
 
-- [ ] `sampler/` A1 mode, from the Project 0 driver (`examples/batched` style):
+- [ ] `sampler/` A1 mode, from the Project 0 driver (`examples/batched` style): (`sampler/README.md` gives build steps for Linux and for WSL with Python 3.12, because Reehan's laptop runs Windows)
   1. Tokenize the **full** prompt of every task. The shared prefix is the longest common **token** prefix of all prompts, not a text prefix. (Tokenizing "…Question: " and the question separately gives different tokens at the boundary.) Check that prefix + suffix equals the full prompt's IDs for every task.
   2. Prefill the shared prefix once and keep it resident; per task, copy it, prefill the task's suffix, then `llama_memory_seq_cp` to G = 8 sequences and decode all 8 in one batch.
   3. Do the sampling yourself: from the raw logits, compute log-softmax at T = 1 in double precision, draw the token from that distribution with a seeded RNG (seed derived from round, task_id and completion index), and log the token and its logprob. No llama.cpp sampler chain is used, so nothing can change µ.
