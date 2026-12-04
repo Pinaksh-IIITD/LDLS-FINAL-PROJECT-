@@ -21,6 +21,7 @@ This plan exists so that the three of us can build our parts separately and join
 | Use of Bhaskera (4 Dec, open item 4) | Bhaskera's `build_model` loads the model and applies LoRA (with `fused_linear_ce: false`, `use_liger_kernel: false`, `attn_impl: sdpa`), and our own short loop applies the DPO and B2 losses. One shared loader in `rl/` is used by both `prepass.py` and `train.py`, so ρ = 1 at the first step. Jobs run in the course environment on PARAM Rudra. The report says plainly which parts of Bhaskera we use and why the loss loop is our own (it has no custom-loss hook) |
 | Main GPU (4 Dec, open item 1) | PARAM Rudra (reservation `bhaskera`). Colab is the backup if the queue wait is over about 3 hours by Sat 5 noon |
 | Windows laptops (4 Dec) | WSL with Python 3.12 for both the sampler and the training code, with the cluster's versions for training (torch 2.6, transformers 5.11, PEFT 0.22) |
+| LoRA dropout (4 Dec) | **0** for every run (DPO, B2 and naive B2, both rounds), recorded in each adapter's `meta.json`. With dropout the training forward pass differs from the prepass, so ρ ≠ 1 at the first step (I3); one setting for all runs keeps the losses comparable |
 
 ## 2. Who owns what
 
@@ -244,3 +245,4 @@ A short email to the professor, who invited direct questions, could settle items
 | 4 Dec 2026 | PARAM Rudra set-up from the TA's Bhaskera guide (section 6): course environment, versions, model download, job flags, merged output. Open items 1 and 4 and Reehan's Thu 3 tasks updated to match. Interfaces unchanged (v1.2) | Pinaksh |
 | 4 Dec 2026 | Review roles: Pinaksh reviews all three parts' pull requests before merging (previously each part had one other member as reviewer). Interfaces unchanged (v1.2) | Pinaksh |
 | 4 Dec 2026 | Decisions recorded in section 1: bf16 LoRA instead of QLoRA; Bhaskera's model loading with our own loss loop and one shared loader (open item 4 closed); PARAM Rudra as main GPU with Colab as backup (open item 1 closed); WSL with Python 3.12 on Windows laptops. Section 6 adds cache paths on the shared login. Interfaces unchanged (v1.2) | Pinaksh |
+| 4 Dec 2026 | Decision recorded in section 1: LoRA dropout 0 for every run, so that ρ = 1 at the first step (I3). Interfaces unchanged (v1.2) | Pinaksh |
