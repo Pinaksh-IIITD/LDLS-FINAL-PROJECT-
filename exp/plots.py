@@ -11,7 +11,6 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-C = 2.0
 COLORS = {"dpo-r1": "#f47230", "dpo-r2": "#6a4ce2", "b2-r1": "#00b894", "naive-r1": "#f2a600", "b2-r2": "#008a17",
           "b2-r2-fresh": "#ec4647"}
 ONE = "#257de0"
@@ -47,6 +46,16 @@ def log_ratios(rollouts, prepass):
     return seqs
 
 
+def clip_c(root, adapter):
+    path = root / "adapters" / adapter / "meta.json"
+    if path.is_file():
+        c = json.loads(path.read_text(encoding="utf-8")).get("hyperparameters", {}).get("C")
+        if c is not None:
+            return float(c), str(path.relative_to(root))
+    print(f"C not found in {path}, so the spec's starting value C = 2 is used")
+    return 2.0, "spec starting value"
+
+
 def ess_fraction(log_w):
     top = max(log_w)
     w = [math.exp(x - top) for x in log_w]
@@ -72,21 +81,22 @@ def q1_plot(root, out):
     rollouts, prepass = root / "data" / "r0" / "rollouts.jsonl", root / "data" / "r0" / "prepass-base.jsonl"
     if not (rollouts.is_file() and prepass.is_file()):
         return None
+    c, source = clip_c(root, "b2-r1")
     x = [v for s in log_ratios(rollouts, prepass) for v in s]
     mean = sum(x) / len(x)
     std = math.sqrt(sum((v - mean) ** 2 for v in x) / len(x))
-    trunc = sum(1 for v in x if v > math.log(C)) / len(x)
+    trunc = sum(1 for v in x if v > math.log(c)) / len(x)
     fig, ax = plt.subplots(figsize=(5, 3))
     ax.hist(x, bins=80, color=ONE, edgecolor="white", linewidth=0.3)
-    ax.axvline(math.log(C), color=INK, linewidth=1, linestyle="--")
-    ax.annotate(f"log C (C = {C:g}): {trunc:.2%} of tokens truncated", (math.log(C), ax.get_ylim()[1] * 0.9),
+    ax.axvline(math.log(c), color=INK, linewidth=1, linestyle="--")
+    ax.annotate(f"log C (C = {c:g}): {trunc:.2%} of tokens truncated", (math.log(c), ax.get_ylim()[1] * 0.9),
                 xytext=(-4, 0), textcoords="offset points", fontsize=8, ha="right")
     ax.set_yscale("log")
     ax.set_xlabel("per-token log(π_old / µ), round 0")
     ax.set_ylabel("tokens")
     ax.set_title("Round 0: bf16 π_old vs Q4_K_M µ", loc="left")
     save(fig, out, "q1_log_ratio.png")
-    return {"tokens": len(x), "mean": mean, "std": std, "truncated_fraction": trunc}
+    return {"tokens": len(x), "mean": mean, "std": std, "truncated_fraction": trunc, "C": c, "C_from": source}
 
 
 def curves_plot(root, out, kind, models, cols):
@@ -138,11 +148,12 @@ def q2_plot(root, out):
     rollouts, prepass = root / "data" / "r0" / "rollouts.jsonl", root / "data" / "r0" / "prepass-b2-r1.jsonl"
     if not (rollouts.is_file() and prepass.is_file()):
         return None
+    c, source = clip_c(root, "b2-r2")
     seqs = log_ratios(rollouts, prepass)
     log_w = [sum(s) for s in seqs]
-    tokens = [min(v, math.log(C)) for s in seqs for v in s]
+    tokens = [min(v, math.log(c)) for s in seqs for v in s]
     numbers = {"sequences": len(log_w), "ess_fraction_sequence": ess_fraction(log_w),
-               "ess_fraction_token_truncated": ess_fraction(tokens)}
+               "ess_fraction_token_truncated": ess_fraction(tokens), "C": c, "C_from": source}
     fig, axes = plt.subplots(1, 2, figsize=(7, 2.8), gridspec_kw={"width_ratios": [3, 2]})
     axes[0].hist([v / math.log(10) for v in log_w], bins=50, color=ONE, edgecolor="white", linewidth=0.3)
     axes[0].set_xlabel("log10 W_i (sequence weight)")

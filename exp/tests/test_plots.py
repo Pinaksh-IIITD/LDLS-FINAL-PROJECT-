@@ -42,6 +42,7 @@ def make_project(root):
         n = len(cols.split(",")) - 1
         lines = [f"{s}," + ",".join(f"{rng.random():.4f}" for _ in range(n)) for s in range(1, 11)]
         (root / "adapters" / name / "train_log.csv").write_text(cols + "\n" + "\n".join(lines) + "\n")
+    (root / "adapters" / "b2-r1" / "meta.json").write_text(json.dumps({"hyperparameters": {"C": 3.0, "epsilon": 0.2}}))
 
 
 def test_plots_on_made_up_project(tmp_path):
@@ -57,6 +58,9 @@ def test_plots_on_made_up_project(tmp_path):
                                           for s in r["token_ids"])
     assert 0 < numbers["q2"]["ess_fraction_sequence"] < numbers["q2"]["ess_fraction_token_truncated"] <= 1
     assert abs(numbers["rounds"]["round 0"]["mean_reward"] - 5 / 24) < 1e-12
+    assert numbers["q1"]["C"] == 3.0 and numbers["q1"]["C_from"] == "adapters/b2-r1/meta.json"
+    assert numbers["q2"]["C"] == 2.0 and numbers["q2"]["C_from"] == "spec starting value"
+    assert "C not found in" in done.stdout
     assert "b2-r2-fresh (control)" in (out / "pass_table.tex").read_text()
 
 

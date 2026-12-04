@@ -24,6 +24,7 @@ def test_rewards_match_fixture(tmp_path):
     out = tmp_path / "rollouts.jsonl"
     done = run("exp/score.py", FIXTURE, "--out", out)
     assert done.returncode == 0, done.stdout + done.stderr
+    assert "WARNING: no --split" in done.stdout
     for r in rows_of(out):
         assert r["rewards"] == r["_expected_rewards"], r["task_id"]
     check = run("tools/validate.py", out)
@@ -66,5 +67,6 @@ def test_split_and_shard_must_match(tmp_path):
     write(tmp_path / "shard.jsonl", rows)
     done = run("exp/score.py", tmp_path / "shard.jsonl", "--out", out, "--split", "train", "--shard", "1/71")
     assert done.returncode == 0, done.stdout
+    assert "WARNING" not in done.stdout
     check = run("tools/validate.py", out, "--split", "train", "--shard", "1/71")
     assert check.returncode == 0, check.stdout

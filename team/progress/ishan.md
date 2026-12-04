@@ -4,10 +4,10 @@ Update this at the end of every work session. The others read it with `git show 
 
 ## Status
 
-- Working on: M1 pull request "M1: ishan" (`env/lab/`, `exp/` scripts and tests).
-- Next: build the sampler from `sampler/README.md` after M1 and run round 0 `--shard 3/3` tonight; rerun the `exp` tests on `fixtures/rollouts_small.jsonl` once it is on `main` and check it gives at least one DPO pair.
-- Waiting for (from whom): `sampler/README.md`, `models/models.lock`, `fixtures/rollouts_small.jsonl` (Pinaksh); Hugging Face approval for Llama-3.2-1B-Instruct (Meta); code style decision in `PLAN.md` (team).
-- Questions for the team: (1) `fixtures/synthetic_rollouts.jsonl` gives no DPO pair with the lab settings (all 3 candidate pairs fail the 1.5 length ratio; the lab's own `mine_pairs.py` agrees), so DPO tests cannot use pairs mined from it. (2) Pilot files: `data/r1/pilot/{policy}.jsonl` is both the raw sampler output and the scored file; I score it in place and keep the raw copy on the drive.
+- Working on: follow-ups from the M1 review (C from `meta.json` in `exp/plots.py`; warning when `exp/score.py` runs without `--split`).
+- Next: build the sampler from `sampler/README.md` once it is on `main` and run round 0 `--shard 3/3` tonight; rerun the `exp` tests on `fixtures/rollouts_small.jsonl` once it is on `main`.
+- Waiting for (from whom): `sampler/README.md`, `models/models.lock`, `fixtures/rollouts_small.jsonl` (Pinaksh); Hugging Face approval (requested 4 Dec); code style decision in `PLAN.md` (team).
+- Questions for the team: Reehan, please store the truncation constant as `hyperparameters.C` in each B2 adapter's `meta.json`; `exp/plots.py` reads it from there (Q1: `b2-r1`, Q2: `b2-r2`).
 
 ## Hand-offs I made
 
@@ -15,6 +15,11 @@ Update this at the end of every work session. The others read it with `git show 
 |---|---|---|---|---|
 
 ## Log (newest first)
+
+### 2026-12-04 (evening)
+- PR #1 "M1: ishan" merged into `main` by Pinaksh (0f2bcce); branch fast-forwarded to it.
+- Review follow-ups: `exp/plots.py` reads C from `hyperparameters.C` in `adapters/b2-r1/meta.json` (Q1) and `adapters/b2-r2/meta.json` (Q2), falling back to the spec's C = 2 with a printed note and recording the C used in `plots/numbers.json`; `exp/score.py` prints a warning when run without `--split`; README updated. Pilot scored in place: confirmed by Pinaksh.
+- `python -m pytest exp -q`: 17 passed.
 
 ### 2026-12-04 (afternoon)
 - Merged `origin/main` (8e7db89: bf16 LoRA, Bhaskera route, PARAM Rudra main GPU; interfaces still v1.2).
