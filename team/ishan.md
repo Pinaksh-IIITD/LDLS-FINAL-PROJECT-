@@ -1,4 +1,4 @@
-# Brief: Ishaan Kumar, experiments and analysis lead
+# Brief: Ishan Kumar, experiments and analysis lead
 
 **You own:** the environment and verifier, scoring, calibration, pair mining, the held-out evaluation (Part C evaluation, part of 20%), analysis questions Q1–Q3 (the main part of Analysis, 20%), all plots, and the assembly of the report, slides and top README (Report and talk, 15%).
 **Your paths:** `env/`, `exp/`, `data/` (all files except `prepass-*.jsonl`), `results/eval/`, `plots/`, `report/` (except `report/sections/sampler.tex` and `rl.tex`), `talk/`, `README.md`.

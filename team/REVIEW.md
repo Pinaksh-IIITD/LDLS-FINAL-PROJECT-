@@ -68,7 +68,7 @@ python tools/validate.py adapters/*/ results/eval/*.jsonl results/eval/summary.c
 
 ### G4. Reproducibility
 
-- [ ] From the **unzipped archive** of the reviewed commit (section 3), not a clone, following only its `README.md`: the C2–C4 tests pass, `tools/validate.py` passes on all committed data, the plots regenerate, and the sampler runs on the 3-task fixture. (Done by Reehan and Ishaan on their laptops at 14:00–17:00.) The examiners get the zip, which leaves out `team/` and `PLAN.md`, so this is the copy that must work.
+- [ ] From the **unzipped archive** of the reviewed commit (section 3), not a clone, following only its `README.md`: the C2–C4 tests pass, `tools/validate.py` passes on all committed data, the plots regenerate, and the sampler runs on the 3-task fixture. (Done by Reehan and Ishan on their laptops at 14:00–17:00.) The examiners get the zip, which leaves out `team/` and `PLAN.md`, so this is the copy that must work.
 
 ### G5. Report and talk
 

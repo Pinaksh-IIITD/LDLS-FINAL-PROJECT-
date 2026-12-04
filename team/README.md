@@ -1,9 +1,9 @@
 # How we work: Final Project team rules
 
-Team: **Pinaksh Kumar** (MT25075, inference lead and integrator), **Reehan Sarmah** (MT25036, RL lead), **Ishaan Kumar** (MT25069, experiments and analysis lead).
+Team: **Pinaksh Kumar** (MT25075, inference lead and integrator), **Reehan Sarmah** (MT25036, RL lead), **Ishan Kumar** (MT25069, experiments and analysis lead).
 Deadline: **Thu 10 Dec 2026, 23:59 IST** (internal freeze 20:00). Evaluation includes a viva.
 
-Read in this order: `team/WORKFLOW.md` (the order of work from today to submission), `PLAN.md` (decisions, frozen interfaces, schedule), this file, then your own brief (`team/pinaksh.md`, `team/reehan.md` or `team/ishaan.md`). `MERGE.md` says how our parts are joined, `REVIEW.md` how the final repository and zip are checked, and `VIVA.md` lists the questions every one of us must be able to answer.
+Read in this order: `team/WORKFLOW.md` (the order of work from today to submission), `PLAN.md` (decisions, frozen interfaces, schedule), this file, then your own brief (`team/pinaksh.md`, `team/reehan.md` or `team/ishan.md`). `MERGE.md` says how our parts are joined, `REVIEW.md` how the final repository and zip are checked, and `VIVA.md` lists the questions every one of us must be able to answer.
 
 ## 1. The five rules that keep us in sync
 
@@ -31,21 +31,21 @@ The git hooks in the setup refuse a commit on your branch that touches a path yo
 | `adapters/` | Reehan | Per adapter: `adapter_config.json`, `meta.json`, `train_log.csv` (the weights go to the shared drive, with their hash in `meta.json`) |
 | `data/r*/prepass-*.jsonl` | Reehan | I3 files, one per scored rollout file and policy (`PLAN.md` I3 lists the four) |
 | `report/sections/rl.tex` | Reehan | Part B, C2–C4, both training rounds, Q5, GPU budget |
-| `env/` | Ishaan | The lab kit copied unchanged as `env/lab/` (without `out/`, caches or hidden folders) |
-| `exp/` | Ishaan | Scoring, calibration, pair mining, evaluation, analysis scripts, `exp/README.md` |
-| `data/` (all other files) | Ishaan | Scored rollouts, pairs, calibration outputs, scored evaluation rollouts |
-| `results/eval/` | Ishaan | I8 files |
-| `plots/`, `report/` (other files), `talk/` | Ishaan | All plots, report assembly, slides |
-| `README.md` | Ishaan | Top-level rerun guide, assembled from the three folder READMEs; reviewed by Pinaksh |
+| `env/` | Ishan | The lab kit copied unchanged as `env/lab/` (without `out/`, caches or hidden folders) |
+| `exp/` | Ishan | Scoring, calibration, pair mining, evaluation, analysis scripts, `exp/README.md` |
+| `data/` (all other files) | Ishan | Scored rollouts, pairs, calibration outputs, scored evaluation rollouts |
+| `results/eval/` | Ishan | I8 files |
+| `plots/`, `report/` (other files), `talk/` | Ishan | All plots, report assembly, slides |
+| `README.md` | Ishan | Top-level rerun guide, assembled from the three folder READMEs; reviewed by Pinaksh |
 | `PLAN.md`, `.gitignore`, `.gitattributes`, `team/README.md`, `team/MERGE.md`, `team/REVIEW.md`, `team/VIVA.md`, `team/WORKFLOW.md` | Pinaksh | Shared files; others propose changes in the team chat |
 | `team/<name>.md`, `team/progress/<name>.md` | Each member | Your own brief (tick your boxes) and your own progress log |
 
-**Which data files get committed, and by whom.** The last stage that writes a file commits it. The sampler's raw rollouts go only to the shared drive; Ishaan commits the scored `data/r{n}/rollouts.jsonl`, `data/r1/pilot/*.jsonl` and `data/eval/{model}/rollouts.jsonl`. Files over 20 MB are never committed: their SHA-256 goes into a `*.sha256` file next to where they would be.
+**Which data files get committed, and by whom.** The last stage that writes a file commits it. The sampler's raw rollouts go only to the shared drive; Ishan commits the scored `data/r{n}/rollouts.jsonl`, `data/r1/pilot/*.jsonl` and `data/eval/{model}/rollouts.jsonl`. Files over 20 MB are never committed: their SHA-256 goes into a `*.sha256` file next to where they would be.
 
 ## 3. Git: one repository, one branch each
 
-- One private GitHub repository, owned by Pinaksh; Reehan and Ishaan are collaborators.
-- Branches: `main` (integration only), and `pinaksh`, `reehan`, `ishaan`. Work and commit only on your own branch, from your own GitHub account (`git config user.name` and `user.email` set to your own). Our commit history is the record of who did what.
+- One private GitHub repository, owned by Pinaksh; Reehan and Ishan are collaborators.
+- Branches: `main` (integration only), and `pinaksh`, `reehan`, `ishan`. Work and commit only on your own branch, from your own GitHub account (`git config user.name` and `user.email` set to your own). Our commit history is the record of who did what.
 - Commit small, working steps with a plain message that says what changed ("rl: add k3 KL estimator and C4 test"). No co-author lines, no tool names in messages.
 - Push your branch at the end of every work session, even if the work is unfinished. It is our backup, and it lets the others read your progress log.
 - Nobody force-pushes, rebases `main`, or commits on `main` directly except Pinaksh when merging (see `MERGE.md`).
@@ -70,16 +70,16 @@ In the "Receiver checks" column, `validate` means `python tools/validate.py`, an
 | Base GGUF and lock | `models/llama-3.2-1b-instruct-Q4_K_M.gguf`, `models/models.lock` | Pinaksh → both | `sha256sum -c --ignore-missing models/models.lock` | Thu 3 night |
 | 3 real tasks from the sampler | `fixtures/rollouts_small.jsonl` (`--split train --shard k/71`, k in `fixtures/README.md`) | Pinaksh → both | `validate fixtures/rollouts_small.jsonl LOCK --split train --shard k/71` | Fri 4 |
 | Sampler build steps | `sampler/README.md` | Pinaksh → both | Builds and runs on your laptop | Fri 4, M1 |
-| Raw round-0 parts | `data/r0/parts/shard-{1,2,3}.jsonl` | each laptop → Ishaan | `validate <part> LOCK --split train --shard k/3` | Sat 5 morning |
-| Scored round-0 rollouts and pairs | `data/r0/rollouts.jsonl`, `data/r0/pairs.jsonl` | Ishaan → Reehan | `validate data/r0/rollouts.jsonl LOCK --split train`; `validate data/r0/pairs.jsonl --rollouts data/r0/rollouts.jsonl` | Sat 5 midday |
-| Prepass 1 | `data/r0/prepass-base.jsonl` | Reehan → Ishaan | `validate data/r0/prepass-base.jsonl --rollouts data/r0/rollouts.jsonl` | Sat 5 |
+| Raw round-0 parts | `data/r0/parts/shard-{1,2,3}.jsonl` | each laptop → Ishan | `validate <part> LOCK --split train --shard k/3` | Sat 5 morning |
+| Scored round-0 rollouts and pairs | `data/r0/rollouts.jsonl`, `data/r0/pairs.jsonl` | Ishan → Reehan | `validate data/r0/rollouts.jsonl LOCK --split train`; `validate data/r0/pairs.jsonl --rollouts data/r0/rollouts.jsonl` | Sat 5 midday |
+| Prepass 1 | `data/r0/prepass-base.jsonl` | Reehan → Ishan | `validate data/r0/prepass-base.jsonl --rollouts data/r0/rollouts.jsonl` | Sat 5 |
 | Round-1 adapters | `adapters/{dpo-r1,b2-r1,naive-r1}/`, weights on the drive | Reehan → Pinaksh | `validate adapters/<name>`; `sha256sum` of the weights equals `weights_sha256` | Sat 5 night / Sun 6 |
 | Adapter GGUFs | `adapters/<name>.gguf`, new lines in `models/models.lock` | Pinaksh → both | `sha256sum -c --ignore-missing models/models.lock` | Sun 6 |
-| Pilot and round-1 choice | `data/r1/pilot/{dpo-r1,b2-r1}.jsonl` | Pinaksh and Ishaan → Ishaan scores → team | `validate <file> LOCK --split train --shard 1/7` | Sun 6, before M2 |
-| Raw round-1 parts → scored → pairs | `data/r1/parts/shard-{k}.jsonl` → `data/r1/rollouts.jsonl`, `data/r1/pairs.jsonl` | laptops → Ishaan → Reehan | As for round 0 | Mon 7 morning |
-| Prepass 2 | `data/r1/prepass-b2-r1.jsonl`, `data/r0/prepass-b2-r1.jsonl` (and `data/r1/prepass-dpo-r1.jsonl` only if needed, `PLAN.md` I3) | Reehan → Ishaan | `validate <prepass> --rollouts data/r{s}/rollouts.jsonl`, with the matching round | Mon 7 |
+| Pilot and round-1 choice | `data/r1/pilot/{dpo-r1,b2-r1}.jsonl` | Pinaksh and Ishan → Ishan scores → team | `validate <file> LOCK --split train --shard 1/7` | Sun 6, before M2 |
+| Raw round-1 parts → scored → pairs | `data/r1/parts/shard-{k}.jsonl` → `data/r1/rollouts.jsonl`, `data/r1/pairs.jsonl` | laptops → Ishan → Reehan | As for round 0 | Mon 7 morning |
+| Prepass 2 | `data/r1/prepass-b2-r1.jsonl`, `data/r0/prepass-b2-r1.jsonl` (and `data/r1/prepass-dpo-r1.jsonl` only if needed, `PLAN.md` I3) | Reehan → Ishan | `validate <prepass> --rollouts data/r{s}/rollouts.jsonl`, with the matching round | Mon 7 |
 | Round-2 adapters and GGUFs | `adapters/{dpo-r2,b2-r2,b2-r2-fresh}/`, then `adapters/<name>.gguf` | Reehan → Pinaksh → both | As for round 1 | Mon 7 evening |
-| Raw evaluation parts | `data/eval/{model}/parts/shard-{k}.jsonl` (7 models) | each laptop → Ishaan | `validate <part> LOCK --split heldout --shard k/3` | Tue 8 morning |
+| Raw evaluation parts | `data/eval/{model}/parts/shard-{k}.jsonl` (7 models) | each laptop → Ishan | `validate <part> LOCK --split heldout --shard k/3` | Tue 8 morning |
 
 ## 5. Changing an interface or a shared file
 
@@ -94,7 +94,7 @@ In the "Receiver checks" column, `validate` means `python tools/validate.py`, an
 1. `git fetch origin`, then `git status` (you should be on your own branch, with nothing uncommitted from last time).
 2. If `main` has new commits (`git log --oneline HEAD..origin/main`), merge it.
 3. Check whether `PLAN.md` changed (`git log origin/main --oneline -- PLAN.md`).
-4. Read the others' progress logs without switching branch: `git show origin/reehan:team/progress/reehan.md` (likewise `pinaksh`, `ishaan`). Look for hand-offs waiting for you.
+4. Read the others' progress logs without switching branch: `git show origin/reehan:team/progress/reehan.md` (likewise `pinaksh`, `ishan`). Look for hand-offs waiting for you.
 5. Pick your next unticked task in your brief.
 
 **End**

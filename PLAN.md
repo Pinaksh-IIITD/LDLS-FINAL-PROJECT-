@@ -4,7 +4,7 @@ LDLS Final Project, "Off-Policy RL with CPU Sampling and GPU Fine-Tuning". Due *
 
 This plan exists so that the three of us can build our parts separately and join them without surprises. **The interfaces in section 3 are frozen once all three agree.** Any change after that is announced to the other two and logged in section 8.
 
-**Interfaces version: v1.2** (4 Dec 2026; changes in section 8). The order of work from today to submission: `team/WORKFLOW.md`. How we work day to day: `team/README.md`. How the parts are joined: `team/MERGE.md`. Final review and zip: `team/REVIEW.md`. Viva preparation: `team/VIVA.md`. Each member's tasks: `team/pinaksh.md`, `team/reehan.md`, `team/ishaan.md`.
+**Interfaces version: v1.2** (4 Dec 2026; changes in section 8). The order of work from today to submission: `team/WORKFLOW.md`. How we work day to day: `team/README.md`. How the parts are joined: `team/MERGE.md`. Final review and zip: `team/REVIEW.md`. Viva preparation: `team/VIVA.md`. Each member's tasks: `team/pinaksh.md`, `team/reehan.md`, `team/ishan.md`.
 
 ## 1. Locked decisions (3 Dec 2026)
 
@@ -14,7 +14,7 @@ This plan exists so that the three of us can build our parts separately and join
 | Environment | Campus text-to-SQL from the Lec27 lab kit: 212 train tasks, 40 held-out tasks, verifier `solutions/sql_env.py` |
 | Inference lead | **Pinaksh Kumar** (MT25075) |
 | RL lead | **Reehan Sarmah** (MT25036) |
-| Experiments and analysis lead | **Ishaan Kumar** (MT25069) |
+| Experiments and analysis lead | **Ishan Kumar** (MT25069) |
 | llama.cpp | Tag `b12286` (commit `77e2db8c`), CPU-only, the same build as Project 1 |
 | Sampling settings (define µ) | T = 1.0, top_k = 0, top_p = 1.0, min_p = 0.0, no repetition penalty, G = 8 per training task, at most 384 new tokens |
 
@@ -31,16 +31,16 @@ Each member commits only in their own directories, from their own GitHub account
 | `rl/` | Reehan | `losses.py` (DPO and B2, about 150 lines), `prepass.py` (teacher-forced π_old and π_ref logprobs), `train.py` (LoRA/QLoRA runs), job scripts | Part B losses (25%, with the checks), Part C training (20%) |
 | `rl/tests/` | Reehan | C2 toy bandit, C3 DPO reference (log 2; TRL within 1e-4), C4 on-policy limit, run as tests | Part B checks |
 | `gpu_budget.csv` | Reehan | One row per GPU job: date, purpose, minutes, outcome, GPU type, job ID | Report and talk (15%) |
-| `env/` | Ishaan | The lab kit's environment files (copied unchanged) plus the verifier we use | Shared input |
-| `exp/` | Ishaan | Scoring (adds `rewards`), calibration (wraps `calibrate.py`), pair mining (extends `mine_pairs.py`), held-out evaluation with pass@1 and pass@8, ESS and log(π_old/µ) analysis | Part C evaluation, analysis (20%) |
-| `plots/`, `report/`, `talk/` | Ishaan (Pinaksh writes `report/sections/sampler.tex`, Reehan `report/sections/rl.tex`) | All required plots, the 4-page report and the 10-minute talk | Report and talk (15%) |
-| `data/`, `results/` | The last stage that writes a file commits it: scored rollouts, pairs, calibration and evaluation (Ishaan); prepass files (Reehan); timing, C1 and C5 results (Pinaksh) | Large files as SHA-256 only | Shared |
-| `README.md` | Ishaan (assembled from `sampler/README.md`, `rl/README.md`, `exp/README.md`; reviewed by Pinaksh) | Rerun instructions | Report and talk |
+| `env/` | Ishan | The lab kit's environment files (copied unchanged) plus the verifier we use | Shared input |
+| `exp/` | Ishan | Scoring (adds `rewards`), calibration (wraps `calibrate.py`), pair mining (extends `mine_pairs.py`), held-out evaluation with pass@1 and pass@8, ESS and log(π_old/µ) analysis | Part C evaluation, analysis (20%) |
+| `plots/`, `report/`, `talk/` | Ishan (Pinaksh writes `report/sections/sampler.tex`, Reehan `report/sections/rl.tex`) | All required plots, the 4-page report and the 10-minute talk | Report and talk (15%) |
+| `data/`, `results/` | The last stage that writes a file commits it: scored rollouts, pairs, calibration and evaluation (Ishan); prepass files (Reehan); timing, C1 and C5 results (Pinaksh) | Large files as SHA-256 only | Shared |
+| `README.md` | Ishan (assembled from `sampler/README.md`, `rl/README.md`, `exp/README.md`; reviewed by Pinaksh) | Rerun instructions | Report and talk |
 | `PLAN.md`, `team/` shared docs, `.gitignore`, `.gitattributes` | Pinaksh (integrator); changes agreed in the team chat | This plan and the team rules | Shared |
 
 The full path table is in `team/README.md` section 2, and `team/owners.txt` holds it in machine-readable form for the git hooks, which refuse a commit that touches another member's path.
 
-The marks are spread evenly: Part A plus C1 and C5 (Pinaksh); losses, C2–C4 and both training rounds (Reehan); evaluation, analysis, plots and the report (Ishaan). Each of us reviews one other member's part before it is merged: Pinaksh reviews `rl/`, Reehan reviews `exp/`, Ishaan reviews `sampler/`. This also prepares everyone for viva questions outside their own part.
+The marks are spread evenly: Part A plus C1 and C5 (Pinaksh); losses, C2–C4 and both training rounds (Reehan); evaluation, analysis, plots and the report (Ishan). Each of us reviews one other member's part before it is merged: Pinaksh reviews `rl/`, Reehan reviews `exp/`, Ishan reviews `sampler/`. This also prepares everyone for viva questions outside their own part.
 
 ## 3. Frozen interfaces
 
@@ -90,7 +90,7 @@ Rules:
 - `prompt_variant` names the prompt. `base` is exactly I1. Any other prompt (a few-shot block added after calibration, or the A2 pruning option) gets a new name, logged in section 8. Within one variant, a task's `prompt_ids` are identical in every file. All training and evaluation files use one variant; A2 measurement files may use another.
 - `git_commit` is the commit of our repository that the sampler was built from.
 - **The path names the policy** for pilot and evaluation files: every row of `data/r1/pilot/{policy}.jsonl` and of `data/eval/{model}/…` must have `sampler.adapter` equal to that name (null for `base`). `tools/validate.py` checks this, so a `b2-r1` file copied under a `dpo-r1` name fails.
-- **Shards.** `--shard k/N` takes the tasks at positions i = 0, 1, 2, … of the split, in the order of `env/lab/data/tasks.jsonl`, with i mod N = k − 1. Overnight runs use N = 3 (Pinaksh 1/3, Reehan 2/3, Ishaan 3/3). Raw parts go to the drive as `data/r{n}/parts/shard-{k}.jsonl` and `data/eval/{model}/parts/shard-{k}.jsonl`. The joined file holds every task of its split exactly once (212 train or 40 held-out); `python tools/validate.py --split train` (or `heldout`) checks this, and `--split train --shard k/3` checks one part. The scorer `exp/score.py` takes the same `--split` and `--shard` options and expects exactly that task set, so full rounds, parts, the pilot (`--shard 1/7`) and the 3-task fixture all go through the same code. A file has G = 8 completions per task on the train split and G = 16 on the held-out split.
+- **Shards.** `--shard k/N` takes the tasks at positions i = 0, 1, 2, … of the split, in the order of `env/lab/data/tasks.jsonl`, with i mod N = k − 1. Overnight runs use N = 3 (Pinaksh 1/3, Reehan 2/3, Ishan 3/3). Raw parts go to the drive as `data/r{n}/parts/shard-{k}.jsonl` and `data/eval/{model}/parts/shard-{k}.jsonl`. The joined file holds every task of its split exactly once (212 train or 40 held-out); `python tools/validate.py --split train` (or `heldout`) checks this, and `--split train --shard k/3` checks one part. The scorer `exp/score.py` takes the same `--split` and `--shard` options and expects exactly that task set, so full rounds, parts, the pilot (`--shard 1/7`) and the 3-task fixture all go through the same code. A file has G = 8 completions per task on the train split and G = 16 on the held-out split.
 - **The 3-task fixture** `fixtures/rollouts_small.jsonl` is `--split train --shard k/71` with G = 8: for k = 1 that is T01-01, T09-02 and T18-03 (tiers 1, 2 and 3). k = 1 unless, once scored and mined, its tasks give no DPO pair (a pair needs a task with mixed rewards and must also pass the length filter); then use k = 2, 3, … until they give at least one pair, so that the M1 chain trains on at least one DPO pair and one mixed group. The k used is recorded in `fixtures/README.md`.
 - `sampler.host` records the machine, and C1 is always checked on the machine that sampled.
 
@@ -168,15 +168,15 @@ The inference lead converts it with `convert_lora_to_gguf.py` to `adapters/{name
 Each lead can start on day 1 without waiting for the others:
 - **Pinaksh:** needs only the model. First goal: the 3-task round-0 file in the I2 format (`--split train --shard k/71`, defined in I2), shared as `fixtures/rollouts_small.jsonl` by Fri 4 Dec. Until then, the others use `fixtures/synthetic_rollouts.jsonl` (already in the repository): 3 real train tasks, 8 completions each with real SQL text and `_expected_rewards`, but fake token IDs and logprobs.
 - **Reehan:** C2 (toy bandit) and C4 (on-policy limit) need no data. C3 needs a tiny model on CPU and 8 fixture pairs. Losses and the prepass can be tested on the synthetic fixture. Bhaskera can be installed and smoke-tested on CPU (`pytest src/bhaskera/tests -q`).
-- **Ishaan:** scoring, calibration, pair mining, pass@k and all plotting scripts can be written and tested on the synthetic fixture and on hand-written completions for real tasks.
+- **Ishan:** scoring, calibration, pair mining, pass@k and all plotting scripts can be written and tested on the synthetic fixture and on hand-written completions for real tasks.
 
 ## 5. Critical path and schedule (3–10 Dec)
 
 The spec plans 10 days; we have 8. The GPU queue fills near the deadline, so the first GPU job must run by Sat 5 Dec.
 
-Merge checkpoints (`team/MERGE.md`): **M1 Fri 4 Dec 20:00**, **M2 Sun 6 Dec 18:00**, **M3 Mon 7 Dec 20:00**, **M4 Thu 10 Dec 14:00** (final). Overnight sampling is split by shard: Pinaksh `--shard 1/3`, Reehan `2/3`, Ishaan `3/3`.
+Merge checkpoints (`team/MERGE.md`): **M1 Fri 4 Dec 20:00**, **M2 Sun 6 Dec 18:00**, **M3 Mon 7 Dec 20:00**, **M4 Thu 10 Dec 14:00** (final). Overnight sampling is split by shard: Pinaksh `--shard 1/3`, Reehan `2/3`, Ishan `3/3`.
 
-| Day | Pinaksh (inference) | Reehan (RL) | Ishaan (experiments) |
+| Day | Pinaksh (inference) | Reehan (RL) | Ishan (experiments) |
 |---|---|---|---|
 | Thu 3 | Request HF access; build llama.cpp b12286; convert and quantize; chat-template token check (I1) | Request HF access; set up the GPU environment (Colab or PARAM Rudra); install Bhaskera, CPU smoke test | Request HF access; set up `env/`, run the verifier tests and the environment end to end |
 | Fri 4 | A1 sampler with logprobs; check C1; naive baseline timings; share the fixture | DPO and B2 losses; checks C2–C4 on CPU; prepass script | Scoring, calibration and pair-mining wrappers; pass@k evaluation on fixtures |
@@ -193,7 +193,7 @@ Bonus items (third round, KTO, 3B QLoRA, asynchronous loop) are attempted only a
 
 ### Rules for the critical path (v1.2)
 
-**Choosing the round-1 sampling policy (Sun 6, before M2).** The spec asks for round-1 rollouts "from the better of DPO and B2". Pilot: `dpo-r1` (Pinaksh's laptop) and `b2-r1` (Ishaan's laptop) each sample the train tasks of `--shard 1/7` (31 tasks × 8, the same settings and prompt), written to `data/r1/pilot/dpo-r1.jsonl` and `data/r1/pilot/b2-r1.jsonl`. Ishaan scores both (`exp/score.py --split train --shard 1/7`). The higher mean reward wins. A difference below 0.02 counts as a tie and goes to `b2-r1`, so that B2-r2, our main method, trains on fresh data from its own policy. The held-out split is never used for this choice. The two means and the choice go into section 8.
+**Choosing the round-1 sampling policy (Sun 6, before M2).** The spec asks for round-1 rollouts "from the better of DPO and B2". Pilot: `dpo-r1` (Pinaksh's laptop) and `b2-r1` (Ishan's laptop) each sample the train tasks of `--shard 1/7` (31 tasks × 8, the same settings and prompt), written to `data/r1/pilot/dpo-r1.jsonl` and `data/r1/pilot/b2-r1.jsonl`. Ishan scores both (`exp/score.py --split train --shard 1/7`). The higher mean reward wins. A difference below 0.02 counts as a tie and goes to `b2-r1`, so that B2-r2, our main method, trains on fresh data from its own policy. The held-out split is never used for this choice. The two means and the choice go into section 8.
 
 **Staleness control for Q2.** `b2-r2-fresh` is B2 from the same `b2-r1` start, with the same settings, on fresh round-1 data only, and it runs **exactly as many optimizer steps as `b2-r2`** (same batch size; it goes through the fresh data more than once to reach that count). Otherwise `b2-r2`, with about twice the data, would get about twice the updates, and a difference could come from more training rather than from the stale data. Set against `b2-r2` (fresh plus reweighted stale data), it answers the spec's question "does adding stale data in round 2 help or hurt?". Both runs report their step counts, which must be equal. It costs about 20 GPU minutes on Mon 7 and one more evaluation model on Mon 7 night. It does not replace Q5, our own ablation (open item 8).
 
@@ -226,6 +226,6 @@ A short email to the professor, who invited direct questions, could settle items
 | Date | Change | By |
 |---|---|---|
 | 3 Dec 2026 | Plan written; family, environment and roles locked | Team |
-| 3 Dec 2026 | Interfaces v1.0. Team rules, briefs, merge and review procedures added under `team/`; path ownership refined (the last writer commits a data file; `README.md` to Ishaan; report section files); `fixtures/synthetic_rollouts.jsonl` and `tools/validate.py` added; merge checkpoints M1–M4 and round shards fixed | Pinaksh |
+| 3 Dec 2026 | Interfaces v1.0. Team rules, briefs, merge and review procedures added under `team/`; path ownership refined (the last writer commits a data file; `README.md` to Ishan; report section files); `fixtures/synthetic_rollouts.jsonl` and `tools/validate.py` added; merge checkpoints M1–M4 and round shards fixed | Pinaksh |
 | 4 Dec 2026 | Interfaces v1.1, after a review of the plan. I2: sampler block adds `adapter_sha256`, `prompt_variant`, `git_commit`; exact shard rule and part paths. I3: one prepass file per scored rollout file and policy (`data/r{s}/prepass-{policy}.jsonl`), meta adds `weights_sha256`, `rollouts`, `rollouts_sha256` (replacing `adapter` and `round`); table of the four prepass files. I5/I8: staleness control `b2-r2-fresh`, seven evaluation rows. New I9: `models/models.lock` lists every GGUF. Section 5: round-1 policy pilot rule, staleness control, gates at M1–M4. Section 7: owner and date for every open item; Q5 added as item 8. `tools/validate.py` checks the new keys, shard coverage, the lock, prepass-to-rollout hashes and adapter data hashes | Pinaksh |
 | 4 Dec 2026 | Interfaces v1.2, after a second review. The scorer takes `--split`/`--shard` like the validator (the M1 fixture and the pilot are no longer rejected); the 3-task fixture is defined as `--split train --shard k/71`; `train.py` fails when it has nothing to learn from; G = 8 on train and 16 on held-out; lock entries have fixed names and each hash is checked against its own name; a prepass's `weights_sha256` must match its adapter's `meta.json`; pilot and evaluation paths must name the policy in `sampler.adapter`; the M1 fixture must give at least one DPO pair; the summary has exactly the seven model names and is recomputed from the scored evaluation rollouts; `b2-r2-fresh` runs the same number of optimizer steps as `b2-r2`. `team/WORKFLOW.md` added (the order of work on one page); code-style decision moved to the kickoff call | Pinaksh |

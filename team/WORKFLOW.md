@@ -1,6 +1,6 @@
 # Workflow: from today to submission
 
-Team: **Pinaksh Kumar** (inference lead and integrator), **Reehan Sarmah** (RL lead), **Ishaan Kumar** (experiments and analysis lead).
+Team: **Pinaksh Kumar** (inference lead and integrator), **Reehan Sarmah** (RL lead), **Ishan Kumar** (experiments and analysis lead).
 Deadline: **Thu 10 Dec 2026, 23:59 IST**. Internal freeze at 20:00 that day. A viva follows.
 
 This page gives the order of work. The details are in the documents it points to.
@@ -44,19 +44,19 @@ On GitHub, create an empty **private** repository (no README, no licence), then:
 ```bash
 git remote add origin <repository URL>
 git push -u origin main
-git branch pinaksh && git branch reehan && git branch ishaan
-git push -u origin pinaksh reehan ishaan
+git branch pinaksh && git branch reehan && git branch ishan
+git push -u origin pinaksh reehan ishan
 git checkout pinaksh
 ```
 
-On GitHub, Settings → Collaborators: invite Reehan and Ishaan.
+On GitHub, Settings → Collaborators: invite Reehan and Ishan.
 On the drive, create `LDLS-Final-Data/` with the folders `models/`, `data/r0/parts/`, `data/r1/parts/`, `data/r1/pilot/`, `data/eval/` and `adapters/`, and share it with both as editors.
 
 ### Step 2. Pinaksh sends the repository link and the team kit
 
 Post them in the team chat, with the time of the kickoff call (step 4).
 
-### Step 3. Reehan and Ishaan set up (about 15 minutes)
+### Step 3. Reehan and Ishan set up (about 15 minutes)
 
 Follow `START-HERE.md` in the kit:
 1. Accept the invitation, clone, and switch to your own branch.
@@ -79,8 +79,8 @@ Decide these, and Pinaksh records them in `PLAN.md` the same day:
 We start a day after the plan's first day. Today, do the **Thu 3 and Fri 4 boxes** in your brief, Thu 3 first. What must exist by tonight:
 - **Pinaksh:** the GGUF and `models/models.lock`, the A1 sampler with C1 passed, `sampler/README.md`, merged at **M1 (20:00)**. The night run needs it, so this one cannot slip.
 - **Reehan:** GPU decision, Bhaskera route, `rl/losses.py`, C2–C4 tests, `rl/prepass.py`, `rl/train.py --dry-run`. Merge as soon as reviewed; these must be on `main` before prepass 1 on Sat 5.
-- **Ishaan:** `env/lab/` with the verifier tests passing, `exp/score.py` (with `--split` and `--shard`), pair mining, calibration, pass@k. Merge as soon as reviewed; these must be on `main` before scoring starts on Sat 5 morning.
-- **All three, tonight:** build the sampler from `sampler/README.md`, check the model hash, and run your round-0 shard (Pinaksh 1/3, Reehan 2/3, Ishaan 3/3). Upload your part to the drive.
+- **Ishan:** `env/lab/` with the verifier tests passing, `exp/score.py` (with `--split` and `--shard`), pair mining, calibration, pass@k. Merge as soon as reviewed; these must be on `main` before scoring starts on Sat 5 morning.
+- **All three, tonight:** build the sampler from `sampler/README.md`, check the model hash, and run your round-0 shard (Pinaksh 1/3, Reehan 2/3, Ishan 3/3). Upload your part to the drive.
 
 ## 2. Every work session
 
@@ -93,12 +93,12 @@ We start a day after the plan's first day. Today, do the **Thu 3 and Fri 4 boxes
 
 ```
 Pinaksh: GGUF + models.lock ─────────────────────────────► everyone
-All laptops: round-0 shards ──► Ishaan: scored round 0, pairs ──► Reehan
+All laptops: round-0 shards ──► Ishan: scored round 0, pairs ──► Reehan
 Reehan: prepass-base, adapters dpo-r1 / b2-r1 / naive-r1 ──► Pinaksh
-Pinaksh: adapter GGUFs, C5 ──► Pinaksh + Ishaan: pilot ──► round-1 policy chosen
-All laptops: round-1 shards ──► Ishaan: scored round 1, pairs ──► Reehan
+Pinaksh: adapter GGUFs, C5 ──► Pinaksh + Ishan: pilot ──► round-1 policy chosen
+All laptops: round-1 shards ──► Ishan: scored round 1, pairs ──► Reehan
 Reehan: prepass-b2-r1 (round 1 and round 0), adapters dpo-r2 / b2-r2 / b2-r2-fresh ──► Pinaksh
-Pinaksh: GGUFs ──► All laptops: evaluation shards, 7 models ──► Ishaan: summary, plots
+Pinaksh: GGUFs ──► All laptops: evaluation shards, 7 models ──► Ishan: summary, plots
 Everyone ──► report sections, slides, README ──► review, zip, submission
 ```
 
@@ -106,7 +106,7 @@ The exact file names, receivers, checks and due times are in the hand-off table,
 
 ## 4. Day by day
 
-| Day | Pinaksh | Reehan | Ishaan | Merge point and night run |
+| Day | Pinaksh | Reehan | Ishan | Merge point and night run |
 |---|---|---|---|---|
 | **Fri 4** | Setup, kickoff; GGUF and lock; A1 sampler, C1, naive timings; 3-task fixture; `tools/chain_check.sh` | GPU and Bhaskera decisions; losses; C2–C4; prepass and training dry runs | `env/`, verifier tests; score, pairs, calibration, pass@k | **M1 20:00** (sampler). Night: round 0, three shards |
 | **Sat 5** | Chain check once all M1 parts are merged; adapter conversion script; A2 option proposed | Prepass 1; round 1: `dpo-r1`, `b2-r1`, `naive-r1` | Score round 0, calibrate (the 60% rule), pairs to Reehan by midday | |
@@ -128,7 +128,7 @@ The receiver checks the hash before using the file. Before every sampling run, c
 
 ## 6. Joining our parts (M1–M4)
 
-1. Before a checkpoint, push your branch and open a pull request into `main` titled "M1: reehan" (and so on), with the reviewer from `team/MERGE.md`. Pinaksh's part is reviewed by Ishaan, Reehan's by Pinaksh, and Ishaan's by Reehan.
+1. Before a checkpoint, push your branch and open a pull request into `main` titled "M1: reehan" (and so on), with the reviewer from `team/MERGE.md`. Pinaksh's part is reviewed by Ishan, Reehan's by Pinaksh, and Ishan's by Reehan.
 2. The reviewer runs it from its README, checks the formats and tests, and approves.
 3. Pinaksh merges with "Create a merge commit" and runs the checks on `main`: validator, tests, and from M1 on, `tools/chain_check.sh`.
 4. Pinaksh posts "M1 merged"; everyone runs `git fetch origin && git merge origin/main` on their own branch.
@@ -156,7 +156,7 @@ A part that is late is merged as soon as it is ready; a checkpoint never waits f
 |---|---|---|
 | until 12:00 | Last pushes and pull requests | All |
 | 14:00 | M4 merged; zip built from the M4 commit | Pinaksh |
-| 14:00–17:00 | Review gates G1–G6 (`team/REVIEW.md`); rerun from the unzipped archive and its README | Pinaksh reviews; Reehan and Ishaan rerun |
+| 14:00–17:00 | Review gates G1–G6 (`team/REVIEW.md`); rerun from the unzipped archive and its README | Pinaksh reviews; Reehan and Ishan rerun |
 | 17:00–19:00 | Owners fix findings on their own branches; small pull requests merged | All |
 | 20:00 | Freeze; final commit hash in the chat; zip rebuilt from it and checked | Pinaksh |
 | 20:00–23:00 | Submission in the format the course asks for (open item 5) | All |

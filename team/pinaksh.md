@@ -2,14 +2,14 @@
 
 **You own:** the CPU sampler (Part A, 20%), checks C1 and C5 (part of Part B's 25%), analysis question Q4, the model files, the shared tools, and the joining of our three parts (merges and the final review).
 **Your paths:** `sampler/`, `models/`, `scripts/`, `checks/`, `tools/`, `fixtures/`, `results/timing.csv`, `results/c1/`, `results/c5/`, `report/sections/sampler.tex`, and the shared files listed in `team/README.md`.
-**You receive:** adapters from Reehan (I5); scored rollouts from Ishaan (to pick the round-1 policy).
+**You receive:** adapters from Reehan (I5); scored rollouts from Ishan (to pick the round-1 policy).
 **You deliver:** the GGUF and its lock file, rollout files in format I2, timing records (I7), adapter GGUFs, C1 and C5 results, and the merged, reviewed repository.
 
 Tick each box when its "done when" holds.
 
 ## Thu 3 Dec: model, build, template check, team setup
 
-- [ ] Create the private GitHub repository, push the skeleton to `main`, create the branches `pinaksh`, `reehan`, `ishaan`, and add both as collaborators. Create the shared drive folder `LDLS-Final-Data/` and share it.
+- [ ] Create the private GitHub repository, push the skeleton to `main`, create the branches `pinaksh`, `reehan`, `ishan`, and add both as collaborators. Create the shared drive folder `LDLS-Final-Data/` and share it.
 - [ ] Request access to `meta-llama/Llama-3.2-1B-Instruct` on Hugging Face (all three of us do this).
 - [ ] `scripts/build_llamacpp.sh`: clone llama.cpp at tag `b12286` (commit `77e2db8c`), CPU-only Release build. *Done when* the script builds from scratch on a clean folder and prints the commit.
 - [ ] `models/`: download the HF checkpoint at one pinned revision (record the commit hash), `convert_hf_to_gguf.py` to f16, `llama-quantize … Q4_K_M`. Write `models/models.lock` in plain `sha256sum` format (`PLAN.md` I9), and record the HF revision in `models/README.md`. Upload the GGUF to the drive. *Done when* the GGUF runs in llama.cpp and its hash is in the lock file.
@@ -27,7 +27,7 @@ Tick each box when its "done when" holds.
 - [ ] Naive mode: G independent runs per task, no prefix sharing, no `seq_cp`; same output format.
 - [ ] `checks/c1_rescore/`: teacher-force 20 stored completions through llama.cpp with the same model, settings and batch layout as sampling, and compare per-token logprobs with `behavior_logprobs`. *Done when* every token is within **1e-3**; save the per-token differences to `results/c1/`. If it fails, look first at the batch size and the `seq_cp` layout (a different batch size can select a different matmul kernel).
 - [ ] Timing harness → `results/timing.csv` (I7): rollouts per hour, prefill tokens per task, decode tokens/s, peak RSS, threads, host. Naive vs A1 on the same tasks. Follow the Project 1 run hygiene.
-- [ ] Share `fixtures/rollouts_small.jsonl`: the real sampler on `--split train --shard 1/71 --n 8` (T01-01, T09-02, T18-03). Once Ishaan's scorer and pair miner are ready, check that the three tasks give at least one DPO pair; if not, use `--shard 2/71`, then 3/71, and so on. Record the k used in `fixtures/README.md`. Also share `sampler/README.md` (how to build and run on any laptop). *Done when* the file validates with `--lock models/models.lock --split train --shard k/71` and both teammates can build and run the sampler.
+- [ ] Share `fixtures/rollouts_small.jsonl`: the real sampler on `--split train --shard 1/71 --n 8` (T01-01, T09-02, T18-03). Once Ishan's scorer and pair miner are ready, check that the three tasks give at least one DPO pair; if not, use `--shard 2/71`, then 3/71, and so on. Record the k used in `fixtures/README.md`. Also share `sampler/README.md` (how to build and run on any laptop). *Done when* the file validates with `--lock models/models.lock --split train --shard k/71` and both teammates can build and run the sampler.
 - [ ] `tools/chain_check.sh` (the M1 gate in `MERGE.md`): sampler output → score → pairs → prepass dry run → training dry run, `tools/validate.py` after each step, all output in `$TMPDIR/chain/`. Take each command from the owner's README. *Done when* it passes on `main` after the three M1 merges.
 - [ ] Merge M1 (see `MERGE.md`).
 
@@ -46,7 +46,7 @@ Tick each box when its "done when" holds.
 - [ ] Convert `dpo-r1`, `b2-r1`, `naive-r1` to GGUF, add them to `models/models.lock`, and upload.
 - [ ] `checks/c5_roundtrip/`: on 20 fixed prompts, greedy outputs of (Q4_K_M base + adapter GGUF via `--lora`) vs (HF model with the adapter merged, on CPU). Compare **token IDs**, not text. Report the agreement rate, and the perplexity of each on a fixed text sample. Save to `results/c5/`.
 - [ ] Rerun C1 with the adapter loaded (it must still hold, since round-1 rollouts use it).
-- [ ] Pilot (`PLAN.md` section 5): sample `dpo-r1` on `--split train --shard 1/7 --n 8` → `data/r1/pilot/dpo-r1.jsonl` while Ishaan samples `b2-r1`. Ishaan scores both; the higher mean reward wins, a difference below 0.02 goes to `b2-r1`. Log both means and the choice in `PLAN.md` section 8 before M2.
+- [ ] Pilot (`PLAN.md` section 5): sample `dpo-r1` on `--split train --shard 1/7 --n 8` → `data/r1/pilot/dpo-r1.jsonl` while Ishan samples `b2-r1`. Ishan scores both; the higher mean reward wins, a difference below 0.02 goes to `b2-r1`. Log both means and the choice in `PLAN.md` section 8 before M2.
 - [ ] Round-1 rollouts overnight from the chosen policy, `--shard k/3` on each laptop, parts named `data/r1/parts/shard-{k}.jsonl`.
 - [ ] Build the A2 option.
 
@@ -75,7 +75,7 @@ Tick each box when its "done when" holds.
 ## Integrator duties
 
 - Own the shared files (`PLAN.md`, `.gitignore`, `.gitattributes`, `team/README.md`, `MERGE.md`, `REVIEW.md`, `VIVA.md`, `WORKFLOW.md`). Apply agreed interface changes and log them in `PLAN.md` section 8.
-- Run the four merges and their gates (`MERGE.md`). You review Reehan's `rl/` before each merge; Ishaan reviews your `sampler/`.
+- Run the four merges and their gates (`MERGE.md`). You review Reehan's `rl/` before each merge; Ishan reviews your `sampler/`.
 - Chase the open items in `PLAN.md` section 7 by their dates, and record each decision there the same day.
 - Final review and zip (`REVIEW.md`).
 

@@ -1,6 +1,6 @@
-# Progress: Ishaan Kumar (experiments and analysis lead)
+# Progress: Ishan Kumar (experiments and analysis lead)
 
-Update this at the end of every work session. The others read it with `git show origin/ishaan:team/progress/ishaan.md`.
+Update this at the end of every work session. The others read it with `git show origin/ishan:team/progress/ishan.md`.
 
 ## Status
 

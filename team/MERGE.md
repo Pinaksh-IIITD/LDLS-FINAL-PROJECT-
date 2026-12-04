@@ -4,9 +4,9 @@ We build separately, each on our own branch, and join the parts on `main` at fou
 
 | Part | Reviewer |
 |---|---|
-| `sampler/`, `checks/`, `models/`, `scripts/`, `tools/` (Pinaksh) | Ishaan |
+| `sampler/`, `checks/`, `models/`, `scripts/`, `tools/` (Pinaksh) | Ishan |
 | `rl/`, `adapters/`, `gpu_budget.csv` (Reehan) | Pinaksh |
-| `env/`, `exp/`, `plots/`, `data/`, `results/eval/` (Ishaan) | Reehan |
+| `env/`, `exp/`, `plots/`, `data/`, `results/eval/` (Ishan) | Reehan |
 
 ## The four checkpoints
 
@@ -89,7 +89,7 @@ It should not happen. If it does, the owner of the file resolves it on their own
 |---|---|---|
 | until 12:00 | Last pushes and pull requests | All |
 | 14:00 | M4 merged | Pinaksh |
-| 14:00–17:00 | Full review (`REVIEW.md`). Pinaksh builds the zip from the M4 commit; Reehan and Ishaan unzip it on their laptops and rerun from its `README.md` alone (G4) | Pinaksh reviews; Reehan and Ishaan rerun |
+| 14:00–17:00 | Full review (`REVIEW.md`). Pinaksh builds the zip from the M4 commit; Reehan and Ishan unzip it on their laptops and rerun from its `README.md` alone (G4) | Pinaksh reviews; Reehan and Ishan rerun |
 | 17:00–19:00 | Owners fix findings on their own branches; small pull requests merged | All |
 | 20:00 | Freeze: no more pushes. Final commit hash posted in the chat; the zip is rebuilt from that commit, and if anything changed since the review, G1, G3 and the G4 smoke steps are rerun on the new zip (`REVIEW.md` section 3) | Pinaksh |
 | 20:00–23:00 | Each member submits on Classroom, in the format the course asks for (open item 5) | All |

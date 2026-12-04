@@ -28,7 +28,7 @@ The viva may ask any of us about any part. Each question has a short answer to s
 16. **Why do zero-variance groups give nothing?** If all 8 completions have the same reward, every advantage is 0. DPO gets no pair from them either.
 17. **How is stale data reused in round 2?** Its stored µ is from round 0; the new π_old is the round-1 policy (`b2-r1`), so w = min(π_old_new/µ_r0, C) per token. The π_old values come from `data/r0/prepass-b2-r1.jsonl`.
 
-## Experiments and analysis (Ishaan's part)
+## Experiments and analysis (Ishan's part)
 
 18. **How does the verifier decide a reward?** It parses the last ```sql block (one SELECT/WITH), runs it read-only with a timeout and a row cap on all three databases, and gives 1 only if the result matches the gold query's result on all three (test-suite execution match).
 19. **Why calibrate?** A task gives a gradient only if its group has mixed rewards: probability u(p) = 1 − p^G − (1−p)^G. If most tasks have k = 0 or 8, training learns from almost nothing.
