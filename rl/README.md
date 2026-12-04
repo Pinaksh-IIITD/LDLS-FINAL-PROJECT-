@@ -92,9 +92,24 @@ On `fixtures/synthetic_rollouts.jsonl`, `exp/mine_pairs.py` finds no pair (its w
 
 ## Real runs (GPU, PARAM Rudra)
 
-The base model is a local folder of the pinned Hugging Face revision; `--base` takes the `snapshots/<revision>` folder, and the revision is read from that path (or given with `--revision`).
+`rl/job.sh` runs one script on one GPU for at most 40 minutes (reservation `bhaskera`). It sources `master/env.sh`, then points every cache (`HF_HOME`, `HF_DATASETS_CACHE`, `TORCH_HOME`, `TRITON_CACHE_DIR`, `TORCHINDUCTOR_CACHE_DIR`, `TMPDIR`) into `group_5`, works offline, and passes `--base` (the local `snapshots/<revision>` folder of the pinned model, revision `9213176726f574b556790deb65791e0c5aa438b6`) to the script. Its log is `rl_<jobid>.out`. `rl/tests/test_job.py` runs it on CPU.
 
-| Run | Command (after `--base <snapshot>`) |
+Set-up, once, on the login node (the repository is public, so no login is stored on the shared account):
+
+```bash
+G=/scratch/ldls-iiitd/ldls2026/group_5
+git clone https://github.com/Pinaksh-IIITD/LDLS-FINAL-PROJECT-.git $G/repo && git -C $G/repo checkout reehan
+```
+
+Data files come from the shared drive and are copied in with `scp -P 4422 <file> ldls-iiitd@paramrudra.iuac.res.in:$G/repo/<same path>`; check their SHA-256 after copying. Each run, from `$G/repo`:
+
+```bash
+sbatch rl/job.sh rl/prepass.py --rollouts data/r0/rollouts.jsonl
+squeue -j <jobid>; tail -f rl_<jobid>.out
+sacct -j <jobid> --format=JobID,State,Elapsed -X     # minutes for gpu_budget.csv
+```
+
+| Run | Arguments to `sbatch rl/job.sh` |
 |---|---|
 | Prepass 1 | `rl/prepass.py --rollouts data/r0/rollouts.jsonl` → `data/r0/prepass-base.jsonl` |
 | `dpo-r1` | `rl/train.py --loss dpo --round 1 --out adapters/dpo-r1 --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass-base.jsonl --pairs data/r0/pairs.jsonl` |
@@ -106,4 +121,4 @@ The base model is a local folder of the pinned Hugging Face revision; `--base` t
 
 LoRA dropout is 0 in every run (team decision of 4 Dec, logged in `PLAN.md` section 8). With dropout on, the training forward pass differs from the prepass forward pass, so ρ ≠ 1 at the first step and the π_old of I3 would not be the policy being trained; `train.py` stops if `|log ρ| > 0.01` on the first B2 batch. DPO uses 0 too, so all runs share one LoRA setting. The value is written to `meta.json` (`hyperparameters.lora_dropout`) and `adapter_config.json`; `--lora-dropout` exists only for an ablation.
 
-Every job: CPU smoke test first, one GPU, at most 40 minutes (`--resume` continues from `adapters/{name}/checkpoints/last.pt`, saved every 10 steps), and a row in `gpu_budget.csv` (`date,purpose,minutes,outcome,gpu_type,job_id`). The SLURM job script and the round-2 DPO reference choice are still to come (Sat 5 and Sun 6).
+Every job: CPU smoke test first, one GPU, at most 40 minutes (`--resume` continues from `adapters/{name}/checkpoints/last.pt`, saved every 10 steps), and a row in `gpu_budget.csv` (`date,purpose,minutes,outcome,gpu_type,job_id`). The round-2 DPO reference choice is still to come (Sun 6).
