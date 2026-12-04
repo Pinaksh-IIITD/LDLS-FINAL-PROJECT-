@@ -1,0 +1,91 @@
+# Experiments: scoring, calibration, pairs, evaluation and plots
+
+Owner: Ishan Kumar. These scripts turn the sampler's raw rollouts into scored rollouts, calibration, DPO pairs, the held-out evaluation and the plots. The file formats are those of `PLAN.md` section 3 (interfaces v1.2).
+
+## Requirements
+
+Python 3.9 or newer, run from the repository root. Scoring, calibration and pairs use only the standard library and the lab kit in `env/lab/` (copied unchanged from the Lec27 `lab.zip`). The plots need `matplotlib`; the tests need `pytest`.
+
+```bash
+python env/lab/tools/test_verifier.py --env env/lab/solutions/sql_env.py   # 21/21 must pass
+python -m pytest exp -q
+```
+
+## Scripts
+
+| Script | Input | Output |
+|---|---|---|
+| `exp/score.py` | raw parts `data/r{n}/parts/shard-{k}.jsonl` (I2 without `rewards`) | `data/r{n}/rollouts.jsonl` (I2 with `rewards`) |
+| `exp/calibrate.sh` | scored rollouts | `data/r{n}/calibration/`: `report.txt` (k histogram, zero-gradient fraction, pass rate by tier), `passrate_train.csv`, `passrate_hist_train.csv`, `keep_train.jsonl` |
+| `exp/mine_pairs.py` | scored rollouts | `data/r{n}/pairs.jsonl` (I4) |
+| `exp/eval.py` | scored `data/eval/{model}/rollouts.jsonl` for the seven models | `results/eval/{model}.jsonl` and `results/eval/summary.csv` (I8) |
+| `exp/plots.py` | `data/`, `results/`, `adapters/*/train_log.csv` | `plots/*.png`, `plots/pass_table.tex`, `plots/numbers.json` |
+| `exp/passk.py` | (library) | the unbiased pass@k estimator used by `exp/eval.py` |
+
+### `exp/score.py`
+
+Checks the parts before joining them and stops without writing anything if a check fails:
+- every task appears once (no duplicate `task_id` across the parts);
+- with `--split`, the parts hold exactly the tasks of that split, or of shard `k/N` with `--shard` (the rule of `tools/validate.py` and `PLAN.md` I2);
+- G = 8 completions on the train split and 16 on the held-out split, equal to `sampler.G`;
+- the same model and adapter hashes, `prompt_variant`, round and sampling settings in every row.
+
+It then sorts the rows into the order of `env/lab/data/tasks.jsonl`, scores every completion with the reference verifier `env/lab/solutions/sql_env.py` through the lab's `safe_reward` (a thread with a 5 s timeout; a timeout or crash scores 0 and is counted), and prints the mean reward and the zero-variance fraction.
+
+```bash
+python exp/score.py data/r0/parts/shard-1.jsonl data/r0/parts/shard-2.jsonl data/r0/parts/shard-3.jsonl --split train --out data/r0/rollouts.jsonl
+python exp/score.py data/r1/pilot/b2-r1.jsonl --split train --shard 1/7 --out data/r1/pilot/b2-r1.jsonl   # scored in place: the raw file stays on the drive
+python exp/score.py data/eval/base/parts/shard-*.jsonl --split heldout --out data/eval/base/rollouts.jsonl
+python tools/validate.py data/r0/rollouts.jsonl --lock models/models.lock --split train
+```
+
+### `exp/calibrate.sh`
+
+Runs the lab's `calibrate.py` with the reference verifier and copies its outputs (which the lab writes to `env/lab/out/`) into the given folder.
+
+```bash
+sh exp/calibrate.sh data/r0/rollouts.jsonl data/r0/calibration
+```
+
+If more than about 60% of tasks have k = 0 or k = 8, tell the team before mining pairs (`team/ishan.md`, Sat 5).
+
+### `exp/mine_pairs.py`
+
+The lab's `mine_pairs.py` with the lab's settings (2 pairs per task, maximum length ratio 1.5, seed 0), with three changes: it reads the stored `rewards` instead of scoring again, it adds `chosen_idx` and `rejected_idx` (for a text that appears more than once, the first index with that reward), and it breaks length ties in rollout order, so the output is the same on every run.
+
+```bash
+python exp/mine_pairs.py data/r0/rollouts.jsonl --out data/r0/pairs.jsonl
+python tools/validate.py data/r0/pairs.jsonl --rollouts data/r0/rollouts.jsonl
+```
+
+### `exp/eval.py`
+
+Counts the correct completions `c` of each held-out task (n = 16) for `base`, `dpo-r1`, `b2-r1`, `naive-r1`, `dpo-r2`, `b2-r2` and the control `b2-r2-fresh`, and writes pass@1 and pass@8 with the unbiased estimator 1 − C(n−c, k)/C(n, k), averaged over the 40 tasks. It stops if a model has a missing task, a wrong number of rewards, or a `sampler.adapter` that does not match its folder.
+
+```bash
+python exp/eval.py
+python tools/validate.py results/eval/*.jsonl results/eval/summary.csv
+```
+
+### `exp/plots.py`
+
+Makes each plot whose inputs exist and reports the others as skipped, so it can be rerun as the data arrives:
+
+| File | Plot | Inputs |
+|---|---|---|
+| `timing.png` | rollouts per hour: naive vs A1 vs A1 + A2 | `results/timing.csv` |
+| `q1_log_ratio.png` | histogram of per-token log(π_old/µ) at round 0, fraction truncated at C = 2 | `data/r0/rollouts.jsonl`, `data/r0/prepass-base.jsonl` |
+| `curves_dpo.png`, `curves_b2.png` | DPO loss, margin, accuracy; B2 clip fraction, mean w_t, KL | `adapters/*/train_log.csv` |
+| `rounds.png` | mean train reward and zero-variance fraction per round | `data/r*/rollouts.jsonl` |
+| `q2_ess.png` | sequence weights W_i of round-0 data under `b2-r1`, and ESS/N for sequence and per-token truncated weights | `data/r0/rollouts.jsonl`, `data/r0/prepass-b2-r1.jsonl` |
+| `pass_table.tex` | the held-out pass@1 / pass@8 table, `b2-r2-fresh` as a separate control row | `results/eval/summary.csv` |
+
+The numbers behind the plots go to `plots/numbers.json`, which the report reads, so no number is typed by hand.
+
+```bash
+python exp/plots.py
+```
+
+## Tests
+
+`python -m pytest exp -q` runs every script on `fixtures/synthetic_rollouts.jsonl` or on files made from it, and checks the outputs with `tools/validate.py`. Note: with the lab's length ratio of 1.5, the synthetic fixture gives no DPO pair (its wrong answers are much shorter than its right ones; the lab's own `mine_pairs.py` gives the same result), so the pair test uses a copy with length-matched wrong answers.

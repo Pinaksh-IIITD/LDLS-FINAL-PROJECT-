@@ -1,0 +1,205 @@
+# Makes every required plot whose input files exist, plus plots/numbers.json and plots/pass_table.tex for the report.
+import argparse
+import csv
+import json
+import math
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+C = 2.0
+COLORS = {"dpo-r1": "#f47230", "dpo-r2": "#6a4ce2", "b2-r1": "#00b894", "naive-r1": "#f2a600", "b2-r2": "#008a17",
+          "b2-r2-fresh": "#ec4647"}
+ONE = "#257de0"
+INK = "#3c3c3c"
+plt.rcParams.update({"font.size": 9, "axes.edgecolor": "#b0b0b0", "axes.labelcolor": INK, "text.color": INK,
+                     "xtick.color": INK, "ytick.color": INK, "axes.spines.top": False, "axes.spines.right": False,
+                     "axes.grid": True, "grid.color": "#e6e6e6", "grid.linewidth": 0.6, "axes.axisbelow": True,
+                     "lines.linewidth": 1.5, "legend.frameon": False, "savefig.dpi": 200})
+
+
+def read_jsonl(path):
+    return [json.loads(line) for line in Path(path).read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def read_csv(path):
+    with open(path, newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def save(fig, out, name):
+    fig.tight_layout()
+    fig.savefig(out / name)
+    plt.close(fig)
+    print(f"written: {out / name}")
+
+
+def log_ratios(rollouts, prepass):
+    old = {r["task_id"]: r["old_logprobs"] for r in read_jsonl(prepass)}
+    seqs = []
+    for r in read_jsonl(rollouts):
+        for mu, pi in zip(r["behavior_logprobs"], old[r["task_id"]]):
+            seqs.append([p - m for p, m in zip(pi, mu)])
+    return seqs
+
+
+def ess_fraction(log_w):
+    top = max(log_w)
+    w = [math.exp(x - top) for x in log_w]
+    return sum(w) ** 2 / sum(x * x for x in w) / len(w)
+
+
+def timing_plot(root, out):
+    path = root / "results" / "timing.csv"
+    if not path.is_file():
+        return None
+    rows = read_csv(path)
+    fig, ax = plt.subplots(figsize=(5, 0.5 + 0.45 * len(rows)))
+    ax.barh([r["mode"] for r in rows], [float(r["rollouts_per_hour"]) for r in rows], color=ONE, height=0.5)
+    ax.invert_yaxis()
+    ax.grid(axis="y", visible=False)
+    ax.set_xlabel("rollouts per hour")
+    ax.set_title("Sampler throughput: naive vs A1 vs A1 + A2", loc="left")
+    save(fig, out, "timing.png")
+    return {r["mode"]: float(r["rollouts_per_hour"]) for r in rows}
+
+
+def q1_plot(root, out):
+    rollouts, prepass = root / "data" / "r0" / "rollouts.jsonl", root / "data" / "r0" / "prepass-base.jsonl"
+    if not (rollouts.is_file() and prepass.is_file()):
+        return None
+    x = [v for s in log_ratios(rollouts, prepass) for v in s]
+    mean = sum(x) / len(x)
+    std = math.sqrt(sum((v - mean) ** 2 for v in x) / len(x))
+    trunc = sum(1 for v in x if v > math.log(C)) / len(x)
+    fig, ax = plt.subplots(figsize=(5, 3))
+    ax.hist(x, bins=80, color=ONE, edgecolor="white", linewidth=0.3)
+    ax.axvline(math.log(C), color=INK, linewidth=1, linestyle="--")
+    ax.annotate(f"log C (C = {C:g}): {trunc:.2%} of tokens truncated", (math.log(C), ax.get_ylim()[1] * 0.9),
+                xytext=(-4, 0), textcoords="offset points", fontsize=8, ha="right")
+    ax.set_yscale("log")
+    ax.set_xlabel("per-token log(π_old / µ), round 0")
+    ax.set_ylabel("tokens")
+    ax.set_title("Round 0: bf16 π_old vs Q4_K_M µ", loc="left")
+    save(fig, out, "q1_log_ratio.png")
+    return {"tokens": len(x), "mean": mean, "std": std, "truncated_fraction": trunc}
+
+
+def curves_plot(root, out, kind, models, cols):
+    logs = {m: read_csv(root / "adapters" / m / "train_log.csv") for m in models
+            if (root / "adapters" / m / "train_log.csv").is_file()}
+    if not logs:
+        return None
+    fig, axes = plt.subplots(1, len(cols), figsize=(3.2 * len(cols), 2.8))
+    for ax, col in zip(axes, cols):
+        for m, rows in logs.items():
+            x, y = [int(r["step"]) for r in rows], [float(r[col]) for r in rows]
+            ax.plot(x, y, color=COLORS[m], label=m)
+            ax.annotate(m, (x[-1], y[-1]), xytext=(3, 0), textcoords="offset points", fontsize=7, va="center")
+        ax.set_title(col.replace("_", " "), loc="left")
+        ax.set_xlabel("step")
+    if len(logs) > 1:
+        axes[0].legend(fontsize=8)
+    else:
+        fig.suptitle(next(iter(logs)), x=0.01, ha="left")
+    save(fig, out, f"curves_{kind}.png")
+    return sorted(logs)
+
+
+def rounds_plot(root, out):
+    found = {}
+    for n in range(10):
+        path = root / "data" / f"r{n}" / "rollouts.jsonl"
+        if path.is_file():
+            rows = read_jsonl(path)
+            rewards = [v for r in rows for v in r["rewards"]]
+            flat = sum(1 for r in rows if len(set(r["rewards"])) == 1)
+            found[f"round {n}"] = {"mean_reward": sum(rewards) / len(rewards), "zero_variance_fraction": flat / len(rows)}
+    if not found:
+        return None
+    fig, axes = plt.subplots(1, 2, figsize=(6, 2.6))
+    for ax, key, title in zip(axes, ["mean_reward", "zero_variance_fraction"], ["mean train reward", "zero-variance fraction"]):
+        values = [v[key] for v in found.values()]
+        ax.bar(list(found), values, color=ONE, width=0.5)
+        for i, v in enumerate(values):
+            ax.annotate(f"{v:.3f}", (i, v), xytext=(0, 2), textcoords="offset points", ha="center", fontsize=8)
+        ax.set_ylim(0, 1)
+        ax.grid(axis="x", visible=False)
+        ax.set_title(title, loc="left")
+    save(fig, out, "rounds.png")
+    return found
+
+
+def q2_plot(root, out):
+    rollouts, prepass = root / "data" / "r0" / "rollouts.jsonl", root / "data" / "r0" / "prepass-b2-r1.jsonl"
+    if not (rollouts.is_file() and prepass.is_file()):
+        return None
+    seqs = log_ratios(rollouts, prepass)
+    log_w = [sum(s) for s in seqs]
+    tokens = [min(v, math.log(C)) for s in seqs for v in s]
+    numbers = {"sequences": len(log_w), "ess_fraction_sequence": ess_fraction(log_w),
+               "ess_fraction_token_truncated": ess_fraction(tokens)}
+    fig, axes = plt.subplots(1, 2, figsize=(7, 2.8), gridspec_kw={"width_ratios": [3, 2]})
+    axes[0].hist([v / math.log(10) for v in log_w], bins=50, color=ONE, edgecolor="white", linewidth=0.3)
+    axes[0].set_xlabel("log10 W_i (sequence weight)")
+    axes[0].set_ylabel("completions")
+    axes[0].set_title("Round-0 sequence weights under b2-r1", loc="left")
+    labels = ["sequence W_i", "per-token, truncated"]
+    values = [numbers["ess_fraction_sequence"], numbers["ess_fraction_token_truncated"]]
+    axes[1].bar(labels, values, color=ONE, width=0.5)
+    for i, v in enumerate(values):
+        axes[1].annotate(f"{v:.3f}", (i, v), xytext=(0, 2), textcoords="offset points", ha="center", fontsize=8)
+    axes[1].set_ylim(0, 1.05)
+    axes[1].grid(axis="x", visible=False)
+    axes[1].set_title("ESS / N", loc="left")
+    save(fig, out, "q2_ess.png")
+    return numbers
+
+
+def pass_table(root, out):
+    path = root / "results" / "eval" / "summary.csv"
+    if not path.is_file():
+        return None
+    rows = read_csv(path)
+    lines = ["\\begin{tabular}{lrr}", "\\hline", "Model & pass@1 & pass@8 \\\\", "\\hline"]
+    for r in rows:
+        name = r["model"] + (" (control)" if r["model"] == "b2-r2-fresh" else "")
+        if r["model"] == "b2-r2-fresh":
+            lines.append("\\hline")
+        lines.append(f"{name} & {float(r['pass@1']):.3f} & {float(r['pass@8']):.3f} \\\\")
+    lines += ["\\hline", "\\end{tabular}"]
+    (out / "pass_table.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(f"written: {out / 'pass_table.tex'}")
+    return {r["model"]: {"pass@1": float(r["pass@1"]), "pass@8": float(r["pass@8"])} for r in rows}
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Make the required plots from data/, results/ and adapters/.")
+    ap.add_argument("--root", default=str(ROOT))
+    ap.add_argument("--out", default=None, help="default: <root>/plots")
+    args = ap.parse_args()
+    root = Path(args.root)
+    out = Path(args.out) if args.out else root / "plots"
+    out.mkdir(parents=True, exist_ok=True)
+    numbers = {
+        "timing": timing_plot(root, out),
+        "q1": q1_plot(root, out),
+        "curves_dpo": curves_plot(root, out, "dpo", ["dpo-r1", "dpo-r2"], ["loss", "margin", "accuracy"]),
+        "curves_b2": curves_plot(root, out, "b2", ["b2-r1", "naive-r1", "b2-r2", "b2-r2-fresh"], ["clip_frac", "mean_w", "kl"]),
+        "rounds": rounds_plot(root, out),
+        "q2": q2_plot(root, out),
+        "pass": pass_table(root, out),
+    }
+    for name, value in numbers.items():
+        if value is None:
+            print(f"skipped {name}: input files not found")
+    (out / "numbers.json").write_text(json.dumps(numbers, indent=1) + "\n", encoding="utf-8")
+    print(f"written: {out / 'numbers.json'}")
+
+
+if __name__ == "__main__":
+    main()
