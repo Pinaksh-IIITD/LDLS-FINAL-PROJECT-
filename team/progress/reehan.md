@@ -5,7 +5,7 @@ Update this at the end of every work session. The others read it with `git show 
 ## Status
 
 - Working on: M1 pull request for `rl/` (losses, C2–C4, prepass, training dry runs); round-0 shard 2/3 tonight once `sampler/README.md` is on `main`.
-- Next: model download into `group_5` on PARAM Rudra (needs my Hugging Face token), the TA's sample job (first GPU job), the SLURM job script for prepass and training, then prepass 1 when the scored round-0 rollouts arrive.
+- Next: the SLURM job script for prepass and training (CPU smoke test first), the Colab backup check, then prepass 1 when the scored round-0 rollouts arrive.
 - Waiting for (from whom): `sampler/README.md`, `models/models.lock` and `fixtures/rollouts_small.jsonl` (Pinaksh, M1); `exp/score.py` and `exp/mine_pairs.py` (Ishan) for the chain check; scored `data/r0/rollouts.jsonl` and `data/r0/pairs.jsonl` (Ishan, Sat 5 midday).
 - Questions for the team:
   1. On PARAM Rudra, `master/env.sh` sets `HF_HOME`, `HF_HUB_CACHE`, `TORCH_HOME` and `UV_CACHE_DIR` to the shared `master/cache` without a fallback, so they must be exported again into `group_5` after sourcing it, before any download.
@@ -18,6 +18,8 @@ Update this at the end of every work session. The others read it with `git show 
 ## Log (newest first)
 
 ### 2026-12-04
+- First GPU jobs (TA sample job, `group_5/sample/`, own 2,000-row alpaca file, local model folder, LoRA dropout 0, no merged export; dataset, Triton, inductor caches and TMPDIR exported into `group_5`, `HF_HUB_OFFLINE=1`). Job 817651 failed: with `--cpus-per-task=24` Ray could not start the worker (Bhaskera asks for 32 CPUs per GPU worker); cancelled after 7:15. Job 817654 with the guide's flags (`--gres=gpu:1 --time=00:40:00`) completed in 4:04 on one A100 (rpgpu005, reservation `bhaskera`): queue wait under 1 minute, 21 steps, loss 2.32 to 0.05, about 8,500 tok/s, peak GPU memory 4.5 GiB. Both rows in `gpu_budget.csv`.
+- PARAM Rudra: course environment checked by hand (Python 3.12.16, torch 2.6.0+cu124, transformers 5.11.0, PEFT 0.22.0, huggingface_hub 1.16.1). Model `meta-llama/Llama-3.2-1B-Instruct` downloaded on the login node into `group_5/cache/hf/hub` (2.4 GB, weights, configs and tokenizer only), revision `9213176726f574b556790deb65791e0c5aa438b6`; every cache exported into `group_5` after sourcing `master/env.sh`. `--base` for real runs: `/scratch/ldls-iiitd/ldls2026/group_5/cache/hf/hub/models--meta-llama--Llama-3.2-1B-Instruct/snapshots/9213176726f574b556790deb65791e0c5aa438b6`. Partition `gpu`: 4 idle, 8 mixed, 10 reserved nodes; reservation `bhaskera` on `rpgpu[005-006]` until 27 Dec.
 - Clone on branch `reehan` at `8e7db89` (same as `main`); kit not yet unzipped into the clone (I run the kit steps myself).
 - WSL memory: `%USERPROFILE%\.wslconfig` set to `memory=5GB`, `swap=0`; after `wsl --shutdown`, `free -h` shows 4.8 GiB total, 0 B swap, 4.4 GiB available.
 - WSL (Ubuntu 24.04, Python 3.12.3) environment `~/ldls-venv`: torch 2.6.0+cpu, transformers 5.11.0, PEFT 0.22.0, TRL 1.19.0, Bhaskera 3.0.0 (`3e2af08`, editable install).
