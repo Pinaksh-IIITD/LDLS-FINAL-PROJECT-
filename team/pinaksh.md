@@ -75,7 +75,7 @@ Tick each box when its "done when" holds.
 ## Integrator duties
 
 - Own the shared files (`PLAN.md`, `.gitignore`, `.gitattributes`, `team/README.md`, `MERGE.md`, `REVIEW.md`, `VIVA.md`, `WORKFLOW.md`). Apply agreed interface changes and log them in `PLAN.md` section 8.
-- Run the four merges and their gates (`MERGE.md`). You review Reehan's `rl/` before each merge; Ishan reviews your `sampler/`.
+- Run the four merges and their gates (`MERGE.md`). You review Reehan's `rl/` and Ishan's `env/`, `exp/` and `plots/` before each merge, and check your own `sampler/` against the same list.
 - Chase the open items in `PLAN.md` section 7 by their dates, and record each decision there the same day.
 - Final review and zip (`REVIEW.md`).
 

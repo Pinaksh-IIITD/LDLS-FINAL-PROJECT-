@@ -1,12 +1,12 @@
 # Joining our parts
 
-We build separately, each on our own branch, and join the parts on `main` at four checkpoints. No two people own the same path (`team/README.md` section 2, machine-readable in `team/owners.txt`), so the merges have no conflicts. Pinaksh runs the merges; each part is reviewed by one other member first.
+We build separately, each on our own branch, and join the parts on `main` at four checkpoints. No two people own the same path (`team/README.md` section 2, machine-readable in `team/owners.txt`), so the merges have no conflicts. Reehan and Ishan push to their own branches; Pinaksh reviews all three parts (the sampler included) and runs the merges.
 
 | Part | Reviewer |
 |---|---|
-| `sampler/`, `checks/`, `models/`, `scripts/`, `tools/` (Pinaksh) | Ishan |
+| `sampler/`, `checks/`, `models/`, `scripts/`, `tools/` (Pinaksh) | Pinaksh |
 | `rl/`, `adapters/`, `gpu_budget.csv` (Reehan) | Pinaksh |
-| `env/`, `exp/`, `plots/`, `data/`, `results/eval/` (Ishan) | Reehan |
+| `env/`, `exp/`, `plots/`, `data/`, `results/eval/` (Ishan) | Pinaksh |
 
 ## The four checkpoints
 
@@ -34,7 +34,7 @@ Check, and comment on the pull request:
 - It touches only its owner's paths, adds no file over 20 MB, no secrets (tokens, passwords), no absolute paths from one laptop, and no AI-tool names.
 - You can explain what it does. This is also our viva preparation.
 
-Approve when these hold. Small problems can be fixed after the merge; anything that breaks a format or a check blocks the merge.
+Approve when these hold. Everyone is welcome to read and comment on the other pull requests too; it is the best viva preparation. Small problems can be fixed after the merge; anything that breaks a format or a check blocks the merge.
 
 ## Merging (Pinaksh)
 

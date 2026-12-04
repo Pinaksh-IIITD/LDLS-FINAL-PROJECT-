@@ -128,7 +128,7 @@ The receiver checks the hash before using the file. Before every sampling run, c
 
 ## 6. Joining our parts (M1–M4)
 
-1. Before a checkpoint, push your branch and open a pull request into `main` titled "M1: reehan" (and so on), with the reviewer from `team/MERGE.md`. Pinaksh's part is reviewed by Ishan, Reehan's by Pinaksh, and Ishan's by Reehan.
+1. Before a checkpoint, push your branch and open a pull request into `main` titled "M1: reehan" (and so on), with the reviewer from `team/MERGE.md`. Pinaksh reviews all three parts.
 2. The reviewer runs it from its README, checks the formats and tests, and approves.
 3. Pinaksh merges with "Create a merge commit" and runs the checks on `main`: validator, tests, and from M1 on, `tools/chain_check.sh`.
 4. Pinaksh posts "M1 merged"; everyone runs `git fetch origin && git merge origin/main` on their own branch.
