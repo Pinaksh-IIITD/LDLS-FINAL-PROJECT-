@@ -4,8 +4,8 @@ Update this at the end of every work session. The others read it with `git show 
 
 ## Status
 
-- Working on: M1 pull request for `rl/` (losses, C2–C4, prepass, training dry runs); round-0 shard 2/3 tonight once `sampler/README.md` is on `main`.
-- Next: the SLURM job script for prepass and training (CPU smoke test first), the Colab backup check, then prepass 1 when the scored round-0 rollouts arrive.
+- Working on: M1 pull request #3 for `rl/` (open, waiting for review); GPU route checked end to end with `rl/job.sh`; round-0 shard 2/3 as soon as `sampler/README.md` is on `main`.
+- Next: Colab backup check, Q5 proposal and the round-2 DPO reference (both by Sun 6), then prepass 1 when the scored round-0 rollouts arrive.
 - Waiting for (from whom): `sampler/README.md`, `models/models.lock` and `fixtures/rollouts_small.jsonl` (Pinaksh, M1); `exp/score.py` and `exp/mine_pairs.py` (Ishan) for the chain check; scored `data/r0/rollouts.jsonl` and `data/r0/pairs.jsonl` (Ishan, Sat 5 midday).
 - Questions for the team:
   1. On PARAM Rudra, `master/env.sh` sets `HF_HOME`, `HF_HUB_CACHE`, `TORCH_HOME` and `UV_CACHE_DIR` to the shared `master/cache` without a fallback, so they must be exported again into `group_5` after sourcing it, before any download.
@@ -16,6 +16,11 @@ Update this at the end of every work session. The others read it with `git show 
 |---|---|---|---|---|
 
 ## Log (newest first)
+
+### 2026-12-05
+- Sampler still not on any branch (Pinaksh's log unchanged since 3 Dec); round 0, scoring, prepass 1 and the round-1 runs wait for it. Asked in the team chat.
+- `rl/job.sh` (SLURM, one GPU, 40 minutes, every cache in `group_5`, offline, `--base` set to the local model folder) with a CPU smoke test, `rl/tests/test_job.py`. The reservation refuses `--mem=64G`, so the script takes the default memory.
+- Repository cloned on the cluster at `group_5/repo` (branch `reehan`). GPU smoke test of our own code on the real Llama in bf16, on the 3-task synthetic fixture (copied to `group_5/smoke/`, SHA-256 checked): prepass job 818377 completed in 2:16 (3 tasks, 653 tokens); B2 job 818378 with `--max-steps 2` completed in 1:47, passed the ρ check before the first update (|log ρ| ≤ 0.01 on GPU), KL 0 at step 1 and positive at step 2, clip fraction 0. Mean w is about 2e-4 because the fixture's behaviour logprobs are made up and not Llama's; on real round-0 data w should be near 1. Peak host memory 0.4 GB. Both rows in `gpu_budget.csv`.
 
 ### 2026-12-04
 - First GPU jobs (TA sample job, `group_5/sample/`, own 2,000-row alpaca file, local model folder, LoRA dropout 0, no merged export; dataset, Triton, inductor caches and TMPDIR exported into `group_5`, `HF_HUB_OFFLINE=1`). Job 817651 failed: with `--cpus-per-task=24` Ray could not start the worker (Bhaskera asks for 32 CPUs per GPU worker); cancelled after 7:15. Job 817654 with the guide's flags (`--gres=gpu:1 --time=00:40:00`) completed in 4:04 on one A100 (rpgpu005, reservation `bhaskera`): queue wait under 1 minute, 21 steps, loss 2.32 to 0.05, about 8,500 tok/s, peak GPU memory 4.5 GiB. Both rows in `gpu_budget.csv`.
