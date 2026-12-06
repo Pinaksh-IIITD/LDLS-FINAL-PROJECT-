@@ -1,0 +1,61 @@
+{
+ "inputs": {
+  "data/r0/pilot/base-r0.scored.jsonl": "61c2cdfe47202a761aadb27a6d8156c385456b66e47ed4598fe61e0efab1669c",
+  "data/r0/pilot/fewshot-1of7.scored.jsonl": "862f7f1d6cd4974d908a9b9d03d5488c24551f751863ed562294d689c31850e4"
+ },
+ "variant_whole_file": {
+  "tasks": 31,
+  "flat": 29,
+  "k0": 29,
+  "kG": 0,
+  "correct": 3,
+  "completions": 248,
+  "length": 32,
+  "multi_sql": 93,
+  "flat_share": 0.9355,
+  "mean_reward": 0.0121,
+  "flat_by_tier": {
+   "1": "4/6",
+   "2": "7/7",
+   "3": "9/9",
+   "4": "9/9"
+  }
+ },
+ "common_tasks": 31,
+ "base_on_common": {
+  "tasks": 31,
+  "flat": 17,
+  "k0": 17,
+  "kG": 0,
+  "correct": 28,
+  "completions": 248,
+  "length": 6,
+  "multi_sql": 4,
+  "flat_share": 0.5484,
+  "mean_reward": 0.1129,
+  "flat_by_tier": {
+   "1": "1/6",
+   "2": "1/7",
+   "3": "6/9",
+   "4": "9/9"
+  }
+ },
+ "variant_on_common": {
+  "tasks": 31,
+  "flat": 29,
+  "k0": 29,
+  "kG": 0,
+  "correct": 3,
+  "completions": 248,
+  "length": 32,
+  "multi_sql": 93,
+  "flat_share": 0.9355,
+  "mean_reward": 0.0121,
+  "flat_by_tier": {
+   "1": "4/6",
+   "2": "7/7",
+   "3": "9/9",
+   "4": "9/9"
+  }
+ }
+}

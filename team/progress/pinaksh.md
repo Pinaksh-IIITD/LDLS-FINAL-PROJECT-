@@ -4,9 +4,9 @@ Update this at the end of every work session. The others read it with `git show 
 
 ## Status
 
-- Working on: round-0 shard 1/3 (tonight, performance mode, no swap).
+- Working on: round 0 is complete; all three shards checked and scored as a check (log below).
 - Next: Mon 7: the A2 proposal (open item 7), the `dpo-r1` pilot (`--shard 1/7`), the timing rows (naive and A1), C5 and C1 with an adapter once `dpo-r1`, `b2-r1` and `naive-r1` exist, then M2 at 18:00.
-- Waiting for (from whom): round-0 shards 2/3 (Reehan) and 3/3 (Ishan), tonight. Each of you: please confirm that the sampler builds and runs on your laptop (the fixture task in my brief is done only then), and that your Hugging Face access is approved (open item 2). Mine is still pending.
+- Waiting for (from whom): Ishan: the official scored round 0, the calibration and the tier retune (130 of 212 tasks have k = 0, over the 60% rule), then the pairs (Mon 7 09:00).
 - Questions for the team: the A2 option (open item 7, decide at M2).
 
 ## Hand-offs I made
@@ -14,11 +14,27 @@ Update this at the end of every work session. The others read it with `git show 
 | Date and time | File (drive or repository path) | SHA-256 (first 12) | Rows | For |
 |---|---|---|---|---|
 | 2026-12-06 12:28 | `fixtures/rollouts_small.jsonl` (repository) | 869cea053e68 | 3 | Reehan, Ishan |
+| 2026-12-06 15:45 | `data/r0/parts/shard-1.jsonl` (drive `LDLS-Final-Data/data/r0/parts/`) | 3347bf09486e | 71 | Ishan |
 | 2026-12-06 12:28 | `models/llama-3.2-1b-instruct-Q4_K_M.gguf` (drive `LDLS-Final-Data/models/`; hash in `models/models.lock`) | 59a46f096af5 | – | All |
 
 ## Log (newest first)
 
+### 2026-12-06 (night: round 0 complete, calibration check)
+- Shards 2/3 (Reehan, `fcc17dc454c4`, 71 rows) and 3/3 (Ishan, `e7ab47aeca77`, 70 rows) downloaded from the drive. Both hashes match the hand-offs, and each shard passes `tools/validate.py --split train --shard k/3`.
+- Check scoring with `exp/score.py` (unchanged) on all three shards: 212 tasks, 1,696 completions, mean reward 0.119, 130 tasks with k = 0 (61.3%) and none with k = 8. The 60% rule allows at most 127, so it calls for a retune. Tasks with k = 0 by shard: 44, 41, 45; by tier: 10/40, 18/50, 45/60, 57/62. Eight train templates (T16, T18, T21, T22, T24, T25, T26, T27; 71 tasks) have no correct answer at all. The scorer writes the same bytes on every run (SHA-256 `61c2cdfe4720`), so Ishan's official `data/r0/rollouts.jsonl` should match my copy, `data/r0/pilot/base-r0.scored.jsonl`.
+- Few-shot summary redone on all 31 pilot tasks (`sampler/fewshot-pilot.json`, `PLAN.md` section 8): 29 tasks with k = 0 against 17 for base, and 3/248 correct answers against 28/248. Few-shot stays out, so the fix is the tier retune.
+- For the retune: `env/lab/data/make_tasks.py` draws every template from one random stream (seed 2026), so generating the tasks again with other counts would also change the 40 held-out tasks. The retune must leave the held-out rows byte-identical.
+- Second review: the sampler checks the prompts against the task list (`--tasks`); `tools/validate.py` requires one `mode` across the files of one call and takes `--policy`; both round-1 pilots run on my laptop (`PLAN.md` section 5). Tools and sampler tests: 25 passed. Dropping the eight all-wrong templates is withdrawn: it keeps the same 82 mixed tasks and 84 pairs and only changes the percentages. The retune I support replaces about 16 all-wrong questions with easier ones chosen before sampling, with new task IDs, keeping every template family (Ishan decides).
+
+### 2026-12-06 (evening: few-shot pilot and review fixes)
+- Few-shot prompt variant tried on train shard 1/7 and not adopted (`PLAN.md` section 8): it lowered the reward and gave far fewer usable tasks. The 1B model copies the pattern of the examples and writes several SQL statements in one answer. Pilot files saved in `data/r0/pilot/` (to upload); summary in `sampler/fewshot-pilot.json`, made by `sampler/compare_prompts.py`. Redo the summary on the joined round-0 file, where all 31 pilot tasks have base rollouts with the same seeds.
+- Correction: the held-out questions use years from 2010 to 2025, not only 2023 to 2025 as I first said. I read them while writing the examples; this is disclosed in `PLAN.md` section 8.
+- Fixes after a review: the sampler stops when `--adapter` does not match the weights it loads; `tools/validate.py` checks the adapter against `model_file`, the `a2` setting, and one `prompt_variant` across training and evaluation files. New tests for each fail on the broken case. Sampler, tools and the random-adapter round trip pass.
+- For the report (`report/sections/sampler.tex`): C1 holds exactly only in the sampling layout; rescoring each completion alone moves some logprobs by up to 0.585 nats (`results/c1/fixture-full-layout.json`). So the CPU–GPU gap in Q1 includes numerical layout effects as well as the Q4_K_M quantization. Also state that the GPU jobs of 4–5 Dec were set-up and smoke tests on synthetic data, and that C1–C4 passed on CPU before the first training job.
+
 ### 2026-12-06 (M1)
+- Open item 2 closed: all three of us have Hugging Face access to `meta-llama/Llama-3.2-1B-Instruct`.
+- Round-0 shard 1/3 started on my laptop (performance mode, swap off, GGUF hash checked).
 - M1 merged on `main` (8db2608) at 14:16, before the 16:00 deadline: Reehan's `rl/` (PR #3, reviewed at 2eb11e6) and my part (PR #4, reviewed at 5ca8e9a). `pinaksh` and `reehan` fast-forwarded to `main`.
 - Fix before merging PR #4 (5ca8e9a): the scripts are executable in git, `tools/chain_check.sh` also runs under `sh`, and SLURM logs (`rl_*.out`) are ignored.
 - On the merged `main`: the build from `sampler/README.md` works from a clean copy; all test suites pass (sampler, scripts, checks, tools, rl, exp; `exp/tests/test_plots.py` needs matplotlib in my environment); `sh tools/chain_check.sh` passes (1 pair; dpo, b2 and naive_b2 take 2 steps each).

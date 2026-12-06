@@ -10,7 +10,7 @@ Tick each box when its "done when" holds.
 ## Thu 3 Dec: model, build, template check, team setup
 
 - [x] Create the private GitHub repository, push the skeleton to `main`, create the branches `pinaksh`, `reehan`, `ishan`, and add both as collaborators. Create the shared drive folder `LDLS-Final-Data/` and share it.
-- [ ] Request access to `meta-llama/Llama-3.2-1B-Instruct` on Hugging Face (all three of us do this).
+- [x] Request access to `meta-llama/Llama-3.2-1B-Instruct` on Hugging Face (all three of us do this).
 - [x] `scripts/build_llamacpp.sh`: clone llama.cpp at tag `b12286` (commit `77e2db8c`), CPU-only Release build. *Done when* the script builds from scratch on a clean folder and prints the commit.
 - [x] `models/`: download the HF checkpoint at one pinned revision (record the commit hash), `convert_hf_to_gguf.py` to f16, `llama-quantize … Q4_K_M`. Write `models/models.lock` in plain `sha256sum` format (`PLAN.md` I9), and record the HF revision in `models/README.md`. Upload the GGUF to the drive. *Done when* the GGUF runs in llama.cpp and its hash is in the lock file.
 - [x] `checks/i1_template/`: render 5 real prompts (`render_prompt(task)` from the lab kit) with the HF chat template, `add_generation_prompt=True`, `date_string="26 Jul 2024"`; tokenize the same text with the GGUF's tokenizer (special tokens parsed). *Done when* the token IDs are identical for all 5 prompts, and the result is saved.
