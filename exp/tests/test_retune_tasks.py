@@ -17,8 +17,8 @@ def generate(out):
     lab.main()
 
 
-def retune(path):
-    return subprocess.run([sys.executable, str(ROOT / "exp" / "retune_tasks.py"), "--tasks", str(path)],
+def retune(path, *extra):
+    return subprocess.run([sys.executable, str(ROOT / "exp" / "retune_tasks.py"), "--tasks", str(path), *map(str, extra)],
                           capture_output=True, text=True)
 
 
@@ -49,3 +49,27 @@ def test_a_second_retune_is_refused(tmp_path):
     done = retune(copy)
     assert done.returncode != 0 and "already retuned" in done.stderr
     assert copy.read_bytes() == TASKS.read_bytes()
+
+
+def test_the_scored_check_needs_one_row_of_eight_zeros(tmp_path):
+    out = tmp_path / "tasks.jsonl"
+    generate(out)
+    before = out.read_bytes()
+    ids = [json.loads(x)["task_id"] for x in before.decode().splitlines() if '"split": "train"' in x]
+    cases = {
+        "duplicate": [{"task_id": t, "rewards": [1] + [0] * 7} for t in ids] + [{"task_id": t, "rewards": [0] * 8} for t in ids],
+        "nan": [{"task_id": t, "rewards": [float("nan")] * 8} for t in ids],
+        "short": [{"task_id": t, "rewards": [0] * 7} for t in ids],
+        "missing": [],
+    }
+    for name, rows in cases.items():
+        scored = tmp_path / f"{name}.jsonl"
+        scored.write_text("".join(json.dumps(r) + "\n" for r in rows))
+        done = retune(out, "--scored", scored)
+        assert done.returncode != 0 and "not all-wrong" in done.stderr, name
+        assert out.read_bytes() == before
+    scored = tmp_path / "zeros.jsonl"
+    scored.write_text("".join(json.dumps({"task_id": t, "rewards": [0] * 8}) + "\n" for t in ids))
+    done = retune(out, "--scored", scored)
+    assert done.returncode == 0, done.stderr
+    assert out.read_bytes() == TASKS.read_bytes()

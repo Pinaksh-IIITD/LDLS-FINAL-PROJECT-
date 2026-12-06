@@ -1,8 +1,10 @@
 # After a retune of the train task list: writes the old rollout rows of the tasks that stay, in task-list order,
 # so that "sampler --resume" on that file samples only the new tasks. Every kept row must have exactly the
 # prompt_ids of the new sampler/prompts.jsonl. With --new it instead copies the rows of the new tasks only.
-# Usage: keep_rows.py --out FILE OLD.jsonl...            (before sampling)
-#        keep_rows.py --new --out FILE FULL.jsonl OLD.jsonl...  (after sampling)
+# --expect lists the new task IDs (comma-separated): the train tasks with no old row must be exactly these, so a
+# missing or wrong old file cannot turn kept tasks into new ones.
+# Usage: keep_rows.py --expect IDS --out FILE OLD.jsonl...            (before sampling)
+#        keep_rows.py --expect IDS --new --out FILE FULL.jsonl OLD.jsonl...  (after sampling)
 import argparse
 import json
 import sys
@@ -13,6 +15,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("files", nargs="+")
 ap.add_argument("--out", required=True)
 ap.add_argument("--new", action="store_true")
+ap.add_argument("--expect", required=True, help="comma-separated IDs of the new train tasks")
 ap.add_argument("--prompts", default=str(root / "sampler" / "prompts.jsonl"))
 args = ap.parse_args()
 
@@ -42,11 +45,21 @@ if len({p["prompt_variant"] for p in train}) != 1:
 
 if Path(args.out).exists():
     fail(f"{args.out} exists")
+expect = set(args.expect.split(","))
+if not expect <= {p["task_id"] for p in train}:
+    fail(f"--expect names tasks that are not train tasks: {sorted(expect - {p['task_id'] for p in train})}")
+
+
+def check_missing(ids):
+    if set(ids) != expect:
+        fail(f"train tasks with no old row differ from --expect: unexpected {sorted(set(ids) - expect)}, "
+             f"not missing {sorted(expect - set(ids))}")
 
 if args.new:
     full = read_rows(args.files[:1])
     old = read_rows(args.files[1:])
     picked = [p for p in train if p["task_id"] not in old]
+    check_missing(p["task_id"] for p in picked)
     lines = []
     for p in picked:
         if p["task_id"] not in full:
@@ -63,6 +76,7 @@ old = read_rows(args.files)
 kept = [p for p in train if p["task_id"] in old]
 new = [p["task_id"] for p in train if p["task_id"] not in old]
 dropped = sorted(set(old) - {p["task_id"] for p in train})
+check_missing(new)
 lines = []
 for p in kept:
     row, line = old[p["task_id"]]

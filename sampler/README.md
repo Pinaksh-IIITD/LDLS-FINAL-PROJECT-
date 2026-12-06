@@ -117,7 +117,7 @@ It teacher-forces the first tasks of the file (at least 20 completions) in the s
 
 ## 5. Check C5
 
-C5 compares the adapter converted to GGUF with the Hugging Face model with the same adapter merged. It runs after a GPU round, on the laptop, once `adapters/NAME/` (the PEFT files) and `adapters/NAME.gguf` exist and the GGUF is listed in `models/models.lock`.
+C5 compares the adapter converted to GGUF with the Hugging Face model with the same adapter merged. It runs after a GPU round, on the laptop, once `adapters/NAME/` (the PEFT files) and `adapters/NAME.gguf` exist, the GGUF is listed in `models/models.lock`, and the latest `models/conversions.csv` row for NAME and the route matches the GGUF and the current `adapter_model.safetensors` and `adapter_config.json` (that is, the GGUF was made by `scripts/convert_adapter.sh` from these exact files).
 
 ```bash
 PY=python scripts/convert_adapter.sh dpo-r1                  # adapters/dpo-r1.gguf (LoRA route)
@@ -161,9 +161,10 @@ python checks/i1_template/check_i1.py  # I1: llama-tokenize vs Hugging Face IDs 
 When some train tasks are replaced by new ones (new task IDs, the held-out rows unchanged), only the new tasks are sampled. Render the prompts again and check I1 as above, then:
 
 ```bash
-python sampler/keep_rows.py --out data/r0/parts/retune-all.jsonl data/r0/parts/shard-{1,2,3}.jsonl
+new=$(echo T04-1{1,2,3,4} T11-1{1,2,3,4} T12-1{1,2,3,4} T13-1{1,2,3,4} | tr ' ' ,)  # the 16 new IDs of exp/retune_tasks.py
+python sampler/keep_rows.py --expect "$new" --out data/r0/parts/retune-all.jsonl data/r0/parts/shard-{1,2,3}.jsonl
 build/bin/sampler --split train --n 8 --round 0 --threads 4 --resume --out data/r0/parts/retune-all.jsonl
-python sampler/keep_rows.py --new --out data/r0/parts/retune-new.jsonl data/r0/parts/retune-all.jsonl data/r0/parts/shard-{1,2,3}.jsonl
+python sampler/keep_rows.py --expect "$new" --new --out data/r0/parts/retune-new.jsonl data/r0/parts/retune-all.jsonl data/r0/parts/shard-{1,2,3}.jsonl
 ```
 
-The first command copies the old rows of the tasks that stay, in task-list order, and stops if any of them has `prompt_ids` that differ from the new `sampler/prompts.jsonl`; it prints the counts and the new and dropped task IDs. `--resume` then samples only the tasks that are missing, with the usual seeds (`seed:round:task_id:i`), so the kept rows are exactly the old rows. The last command copies the rows of the new tasks to their own file.
+`--expect` lists the new task IDs; both commands stop, writing nothing, unless the train tasks with no old row are exactly these (a shard file left out, or a row under the wrong ID, would otherwise turn a kept task into a new one). The first command copies the old rows of the tasks that stay, in task-list order, and stops if any of them has `prompt_ids` that differ from the new `sampler/prompts.jsonl`; it prints the counts and the new and dropped task IDs. `--resume` then samples only the tasks that are missing, with the usual seeds (`seed:round:task_id:i`), so the kept rows are exactly the old rows. The last command copies the rows of the new tasks to their own file.

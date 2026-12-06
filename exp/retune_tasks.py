@@ -18,7 +18,7 @@ seed = 20261206
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--tasks", default=str(root / "env" / "lab" / "data" / "tasks.jsonl"))
-ap.add_argument("--scored", help="scored round-0 rollouts: every dropped task must have no correct completion")
+ap.add_argument("--scored", help="scored round-0 rollouts: every dropped task must have exactly one row with 8 rewards, all 0")
 args = ap.parse_args()
 
 
@@ -46,11 +46,12 @@ for tid, n in drop.items():
         fail(f"{tid} has only {len(own)} tasks")
     gone += own[-n:]
 if args.scored:
-    hits = {}
-    for line in open(args.scored):
-        r = json.loads(line)
-        hits[r["task_id"]] = sum(1 for x in r["rewards"] if x > 0)
-    bad = [t for t in gone if hits.get(t) != 0]
+    rows = [json.loads(line) for line in open(args.scored) if line.strip()]
+    bad = []
+    for t in gone:
+        own = [r["rewards"] for r in rows if r["task_id"] == t]
+        if len(own) != 1 or len(own[0]) != 8 or any(type(x) not in (int, float) or x != 0 for x in own[0]):
+            bad.append(t)
     if bad:
         fail(f"not all-wrong in {args.scored}: {bad}")
 

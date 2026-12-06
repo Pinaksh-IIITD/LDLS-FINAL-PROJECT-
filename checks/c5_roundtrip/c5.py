@@ -6,6 +6,7 @@
 # The rows are spread evenly over the rollout file. Writes results/c5/NAME.json and results/c5/NAME.jsonl.
 # Usage: c5.py NAME [--route lora|merge] [--rollouts FILE] [--n 20] [--max 384] [--threads 4] [--with-base]
 import argparse
+import csv
 import hashlib
 import json
 import math
@@ -167,11 +168,20 @@ else:
     model, lora = root / "models" / f"{args.name}-merged-Q4_K_M.gguf", None
 gguf_file = lora or model
 gguf_sha = check_lock(gguf_file)
+weights_sha = sha256(weights)
+config_sha = sha256(adapter_dir / "adapter_config.json")
+ledger = root / "models" / "conversions.csv"
+records = [r for r in csv.DictReader(open(ledger)) if r["name"] == args.name and r["route"] == args.route] \
+    if ledger.exists() else []
+if not records or (records[-1]["gguf_sha256"], records[-1]["weights_sha256"], records[-1].get("config_sha256")) != \
+        (gguf_sha, weights_sha, config_sha):
+    fail(f"{gguf_file.name} is not the latest conversion of the current adapters/{args.name} weights and config "
+         f"(models/conversions.csv)")
 
 per, summary = compare(items, run_gguf(items, model, lora), run_hf(items, adapter_dir))
 result = {
     "check": "C5", "adapter": args.name, "route": args.route, "gguf": str(gguf_file.relative_to(root)),
-    "gguf_sha256": gguf_sha, "weights_sha256": sha256(weights), "base_gguf_sha256": sha256(base_gguf),
+    "gguf_sha256": gguf_sha, "weights_sha256": weights_sha, "config_sha256": config_sha, "base_gguf_sha256": sha256(base_gguf),
     "hf_dtype": "bfloat16, float32 logits", "rollouts": args.rollouts, "rollouts_sha256": sha256(args.rollouts),
     "sample": "completion 0 of each picked row", "max_new_tokens": args.max, "threads": args.threads,
     "tasks": [x["id"] for x in items],
