@@ -4,9 +4,9 @@ Update this at the end of every work session. The others read it with `git show 
 
 ## Status
 
-- Working on: M1 pull request #3 for `rl/` (open, waiting for review); GPU route checked end to end with `rl/job.sh`; round-0 shard 2/3 as soon as `sampler/README.md` is on `main`.
-- Next: Colab backup check, Q5 proposal and the round-2 DPO reference (both by Sun 6), then prepass 1 when the scored round-0 rollouts arrive.
-- Waiting for (from whom): `sampler/README.md`, `models/models.lock` and `fixtures/rollouts_small.jsonl` (Pinaksh, M1); `exp/score.py` and `exp/mine_pairs.py` (Ishan) for the chain check; scored `data/r0/rollouts.jsonl` and `data/r0/pairs.jsonl` (Ishan, Sat 5 midday).
+- Working on: round-0 shard 2/3 done (hand-off below); PR #3 merged at M1, review fixes in `d5cec60`.
+- Next: prepass 1 and `dpo-r1`, `b2-r1`, `naive-r1` as soon as the scored round-0 rollouts and pairs arrive; Q5 proposal (open item 8, by M2 Mon 7 18:00); round-2 DPO reference; Colab backup check.
+- Waiting for (from whom): scored `data/r0/rollouts.jsonl` and `data/r0/pairs.jsonl` (Ishan, after all three shards are in).
 - Questions for the team:
   1. On PARAM Rudra, `master/env.sh` sets `HF_HOME`, `HF_HUB_CACHE`, `TORCH_HOME` and `UV_CACHE_DIR` to the shared `master/cache` without a fallback, so they must be exported again into `group_5` after sourcing it, before any download.
 
@@ -14,8 +14,13 @@ Update this at the end of every work session. The others read it with `git show 
 
 | Date and time | File (drive or repository path) | SHA-256 (first 12) | Rows | For |
 |---|---|---|---|---|
+| 2026-12-06 16:44 | `data/r0/parts/shard-2.jsonl` (drive `LDLS-Final-Data/data/r0/parts/`) | fcc17dc454c4 | 71 | Ishan (scoring), Pinaksh |
 
 ## Log (newest first)
+
+### 2026-12-06
+- Round 0, shard 2/3 on my laptop (i5-1135G7, 4 physical cores, WSL 4.8 GiB, swap 0, charger in): sampler built from `main` `8db2608` (llama.cpp `b12286`, `77e2db8c`, 14 min while the tests ran), GGUF hash OK against `models/models.lock`. `--threads 4`, 16:17 to 16:44 IST: wall 27:09, 71 rows, 568 completions (544 stop, 24 length), 67,753 completion tokens, about 42 tok/s, peak RSS 1,497,692 kB (1.43 GiB), exit 0. `tools/validate.py --lock models/models.lock --split train --shard 2/3`: OK. SHA-256 `fcc17dc454c4ec6da290fb9fbc4ff2cdb5561858b6ea3a269a40fd64ba650c6f`. Held-out evaluation share (about 1,490 completions, 2.6 times as many) should take about 70 minutes at the same speed.
+- PR #3 review fixes (`d5cec60`): tests for the KL term, the one-token shift in `completion_logprobs` and the Σ|y_i| normaliser in `b2_step` (each one fails on a deliberately broken version of the code); `dpo_reference` is `base`; `nvidia-smi || true` in `rl/job.sh`. `rl/tests`: 29 passed.
 
 ### 2026-12-05
 - Sampler still not on any branch (Pinaksh's log unchanged since 3 Dec); round 0, scoring, prepass 1 and the round-1 runs wait for it. Asked in the team chat.
