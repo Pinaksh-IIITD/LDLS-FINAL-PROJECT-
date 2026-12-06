@@ -9,7 +9,7 @@ Tick each box when its "done when" holds.
 
 ## Thu 3 Dec: environment end to end
 
-- [ ] Request access to `meta-llama/Llama-3.2-1B-Instruct` on Hugging Face.
+- [x] Request access to `meta-llama/Llama-3.2-1B-Instruct` on Hugging Face.
 - [x] `env/lab/`: copy the lab kit's `lab/` folder unchanged (from `lab.zip`; leave out `out/`, `__pycache__/` and hidden folders). Keeping the folder layout means the lab tools still find `env/sqlkit.py` and the databases.
 - [x] Run the verifier tests with the reference verifier `env/lab/solutions/sql_env.py` (`tools/test_verifier.py`). *Done when* all 21 labelled completions give the expected reward. Then hand-write a correct and a wrong completion for 3 real train tasks and check the rewards (1 and 0).
 - [x] `exp/passk.py`: the unbiased estimator `pass@k = 1 − C(n−c, k)/C(n, k)` (Chen et al. 2021), averaged over tasks. (Open item 3: the cited `train/common.py` is missing, so we write our own.) *Done when* a test matches a brute-force count over all k-subsets for small n.
@@ -22,11 +22,11 @@ Tick each box when its "done when" holds.
 - [x] `exp/mine_pairs.py`: the lab's `mine_pairs.py` extended to add `task_id`, `chosen_idx`, `rejected_idx` (indices into the rollout row; for repeated texts keep the first index), with the lab's settings: 2 pairs per task, maximum length ratio 1.5, seed 0. Output `data/r{n}/pairs.jsonl` (I4).
 - [x] `exp/eval.py`: from scored evaluation rollouts (n = 16 per task, all 40 held-out tasks) to `results/eval/{model}.jsonl` and `results/eval/summary.csv` with pass@1 and pass@8, at least 3 decimals, model names exactly as in `PLAN.md` I8. *Done when* `python tools/validate.py results/eval/summary.csv` (which recomputes the table from the scored rollouts) passes on fixture data.
 - [x] Plot scripts written and run on the fixture data, so they only need the real files later.
-- [ ] Build the sampler from `sampler/README.md` (after M1) and check the GGUF hash against `models/models.lock`.
+- [x] Build the sampler from `sampler/README.md` (after M1) and check the GGUF hash against `models/models.lock`.
 
 ## Fri 4 night: round 0
 
-- [ ] Sample your shard (`--shard 3/3`) on your laptop (charger in, performance mode). Upload it as `data/r0/parts/shard-3.jsonl` after `python tools/validate.py <part> --lock models/models.lock --split train --shard 3/3` passes.
+- [x] Sample your shard (`--shard 3/3`) on your laptop (charger in, performance mode). Upload it as `data/r0/parts/shard-3.jsonl` after `python tools/validate.py <part> --lock models/models.lock --split train --shard 3/3` passes.
 
 ## Sat 5 Dec: score, calibrate, pairs
 
