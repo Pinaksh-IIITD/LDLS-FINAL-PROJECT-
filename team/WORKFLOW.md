@@ -106,14 +106,15 @@ The exact file names, receivers, checks and due times are in the hand-off table,
 
 ## 4. Day by day
 
+Revised on Sun 6 Dec, because the sampler missed M1 on Fri 4 (`PLAN.md` sections 5 and 8). M4 and the submission do not move.
+
 | Day | Pinaksh | Reehan | Ishan | Merge point and night run |
 |---|---|---|---|---|
-| **Fri 4** | Setup, kickoff; GGUF and lock; A1 sampler, C1, naive timings; 3-task fixture; `tools/chain_check.sh` | GPU and Bhaskera decisions; losses; C2–C4; prepass and training dry runs | `env/`, verifier tests; score, pairs, calibration, pass@k | **M1 20:00** (sampler). Night: round 0, three shards |
-| **Sat 5** | Chain check once all M1 parts are merged; adapter conversion script; A2 option proposed | Prepass 1; round 1: `dpo-r1`, `b2-r1`, `naive-r1` | Score round 0, calibrate (the 60% rule), pairs to Reehan by midday | |
-| **Sun 6** | Convert round-1 adapters; C5; C1 with the adapter; pilot `dpo-r1` | Training-curve checks; round-2 code; Q5 proposal | Q1 histogram; pilot `b2-r1`; score both pilots; choose the round-1 policy with Pinaksh | **M2 18:00**. Night: round-1 shards |
-| **Mon 7** | A2 build and measurements; convert round-2 adapters; load check; zip rehearsal | Prepass 2; `dpo-r2`, `b2-r2`, `b2-r2-fresh` (same step count) | Score round 1, pairs; Q2 (ESS), Q3 | **M3 20:00**. Night: evaluation, 7 models × 40 tasks × 16 |
-| **Tue 8** | Q4 | Q5 ablation | Score evaluation; `summary.csv`; all plots | |
-| **Wed 9** | Report section `sampler.tex`; slides for it | Report section `rl.tex`; slides for it | Report assembly; slides; README test from a zip of `main` | Viva practice, all three |
+| **Fri 4 – Sat 5** | Setup, kickoff; review and merge of `exp/` | GPU and Bhaskera decisions; losses; C2–C4; prepass and training dry runs; first GPU jobs | `env/`, verifier tests; score, pairs, calibration, pass@k (merged) | M1 missed (sampler late) |
+| **Sun 6** | GGUF and lock; A1 sampler, C1; 3-task fixture; `tools/chain_check.sh`; review of `rl/` | M1 pull request merged; build and run the sampler from `sampler/README.md`; Q5 proposal | Build and run the sampler from `sampler/README.md`; `exp` tests on the real fixture | **M1 16:00** (sampler). Evening: round 0, three shards |
+| **Mon 7** | Adapter conversion script, C5; convert round-1 adapters; C1 with the adapter; pilot `dpo-r1`; naive mode, timing harness | Prepass 1; round 1: `dpo-r1`, `b2-r1`, `naive-r1` | Score round 0, calibrate (the 60% rule), pairs to Reehan by 09:00; Q1 histogram; pilot `b2-r1`; score both pilots; choose the round-1 policy with Pinaksh | **M2 18:00**. Evening: round-1 shards |
+| **Tue 8** | A2 build and measurements; timings; convert round-2 adapters; load check; zip rehearsal | Training-curve checks; prepass 2; `dpo-r2`, `b2-r2`, `b2-r2-fresh` (same step count) | Score round 1, pairs by 09:00; Q2 (ESS), Q3 | **M3 20:00**. Night: evaluation, 7 models × 40 tasks × 16 |
+| **Wed 9** | Q4; report section `sampler.tex`; slides for it | Q5 ablation; report section `rl.tex`; slides for it | Score evaluation; `summary.csv`; all plots; report assembly; slides; README test from a zip of `main` | Viva practice, all three |
 | **Thu 10** | M4, review, zip, submission | Rerun test from the zip | Rerun test from the zip | **M4 14:00**, freeze 20:00, submit by 23:00 |
 
 ## 5. Every hand-off, in five steps

@@ -1,0 +1,85 @@
+# Smoke tests of the scripts: the llama.cpp build, the adapter conversion (LoRA route, on a random adapter made on CPU) and the timing harness.
+import csv
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+MODEL = ROOT / "models" / "llama-3.2-1b-instruct-Q4_K_M.gguf"
+HF = ROOT / "models" / "hf"
+
+
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def run(args, cwd=ROOT, **env):
+    return subprocess.run([str(a) for a in args], cwd=cwd, env=dict(os.environ, **env), capture_output=True, text=True)
+
+
+def test_build_is_at_the_pinned_commit():
+    done = run(["scripts/build_llamacpp.sh"])
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "llama.cpp b12286 77e2db8cabdb83f8da59d8584a381b2299d8a171" in done.stdout.splitlines()
+    for name in ["sampler", "llama-quantize", "llama-tokenize"]:
+        assert (ROOT / "build" / "bin" / name).exists()
+
+
+@pytest.mark.skipif(not ((HF / "model.safetensors").exists() and MODEL.exists()),
+                    reason="needs models/hf (scripts/make_model.sh) and the GGUF")
+def test_lora_route_on_a_random_adapter(tmp_path):
+    for name in ["build", "third_party", "tools", "env"]:
+        (tmp_path / name).symlink_to(ROOT / name)
+    for name in ["scripts", "sampler", "checks"]:
+        shutil.copytree(ROOT / name, tmp_path / name, ignore=shutil.ignore_patterns("tests", "__pycache__"))
+    (tmp_path / "models").mkdir()
+    (tmp_path / "models" / "hf").symlink_to(HF)
+    (tmp_path / "models" / MODEL.name).symlink_to(MODEL)
+    lock = tmp_path / "models" / "models.lock"
+    shutil.copy(ROOT / "models" / "models.lock", lock)
+
+    done = run([sys.executable, "checks/c5_roundtrip/random_adapter.py", "models/hf", "adapters/test-random"], cwd=tmp_path)
+    assert done.returncode == 0, done.stderr
+    done = run(["scripts/convert_adapter.sh", "test-random"], cwd=tmp_path, PY=sys.executable)
+    assert done.returncode == 0, done.stdout + done.stderr
+    gguf = tmp_path / "adapters" / "test-random.gguf"
+    digest = sha256(gguf)
+    assert f"{digest}  adapters/test-random.gguf" in lock.read_text().splitlines()
+    row = list(csv.DictReader(open(tmp_path / "models" / "conversions.csv")))[-1]
+    assert (row["name"], row["route"], row["gguf_sha256"]) == ("test-random", "lora", digest)
+    assert row["weights_sha256"] == sha256(tmp_path / "adapters" / "test-random" / "adapter_model.safetensors")
+
+    out = tmp_path / "lora.jsonl"
+    done = run(["build/bin/sampler", "--split", "train", "--shard", "1/212", "--n", "8", "--lora", gguf, "--out", out],
+               cwd=tmp_path)
+    assert done.returncode == 0, done.stderr
+    done = run([sys.executable, "tools/validate.py", out, "--lock", lock, "--split", "train", "--shard", "1/212"])
+    assert done.returncode == 0, done.stdout + done.stderr
+    s = json.loads(out.read_text().splitlines()[0])["sampler"]
+    assert (s["adapter"], s["adapter_sha256"]) == ("test-random", digest)
+    done = run(["build/bin/sampler", "--rescore", out, "--lora", gguf, "--out", tmp_path / "c1.csv"], cwd=tmp_path)
+    assert done.returncode == 0, done.stderr
+    assert json.loads(done.stdout.strip().splitlines()[-1])["pass_1e-3"]
+
+
+@pytest.mark.skipif(not MODEL.exists(), reason="needs the GGUF")
+def test_timing_harness_writes_one_i7_row(tmp_path):
+    out = tmp_path / "timing.csv"
+    done = run(["scripts/timing.sh", "a1", "1/212"], TIMING_CSV=str(out), ALLOW_SWAP="1")
+    assert done.returncode == 0, done.stderr
+    done = run([sys.executable, "tools/validate.py", "--kind", "timing", out])
+    assert done.returncode == 0, done.stdout + done.stderr
+    rows = list(csv.DictReader(open(out)))
+    assert len(rows) == 1
+    assert (rows[0]["mode"], rows[0]["tasks"], rows[0]["rollouts"]) == ("a1", "1", "8")
+    assert float(rows[0]["peak_rss_mb"]) > 0
