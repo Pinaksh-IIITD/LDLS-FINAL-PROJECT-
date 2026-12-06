@@ -27,6 +27,10 @@ def break_row(r, change):
         r["sampler"]["G"] = 4
     elif change == "top_k":
         r["sampler"]["top_k"] = 40
+    elif change == "base labelled b2-r1":
+        r["sampler"]["adapter"] = "b2-r1"
+    elif change == "a2 outside a1+a2":
+        r["sampler"]["a2"] = "on"
 
 
 def test_fixtures_pass():
@@ -40,7 +44,9 @@ def test_fixtures_pass():
                                              ("missing logprob", "logprobs"),
                                              ("short length", "finish is 'length'"),
                                              ("wrong G", "sampler.G"),
-                                             ("top_k", "sampler.top_k")])
+                                             ("top_k", "sampler.top_k"),
+                                             ("base labelled b2-r1", "the base model labelled as an adapter"),
+                                             ("a2 outside a1+a2", "sampler.a2")])
 def test_broken_rows_fail(tmp_path, change, message):
     rows = [json.loads(line) for line in FIXTURE.read_text(encoding="utf-8").splitlines()]
     break_row(rows[0], change)
@@ -48,6 +54,38 @@ def test_broken_rows_fail(tmp_path, change, message):
     bad.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
     done = validate(bad)
     assert done.returncode != 0 and message in done.stdout + done.stderr
+
+
+def test_mixed_prompt_variants_fail(tmp_path):
+    rows = [json.loads(line) for line in FIXTURE.read_text(encoding="utf-8").splitlines()]
+    for r in rows:
+        r["sampler"]["prompt_variant"] = "fewshot"
+    other = tmp_path / "fewshot.jsonl"
+    other.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    assert validate(other).returncode == 0
+    done = validate(FIXTURE, other)
+    assert done.returncode != 0 and "one prompt_variant" in done.stdout
+
+
+def test_mixed_modes_fail(tmp_path):
+    rows = [json.loads(line) for line in FIXTURE.read_text(encoding="utf-8").splitlines()]
+    for r in rows:
+        r["sampler"]["mode"], r["sampler"]["a2"] = "a1+a2", "on"
+    other = tmp_path / "a2.jsonl"
+    other.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    assert validate(other).returncode == 0
+    done = validate(FIXTURE, other)
+    assert done.returncode != 0 and "one mode" in done.stdout
+
+
+def test_policy():
+    assert validate(FIXTURE, "--policy", "base").returncode == 0
+    done = validate(FIXTURE, "--policy", "b2-r1")
+    assert done.returncode != 0 and "--policy is b2-r1" in done.stdout
+
+
+def test_all_fixtures_together_pass():
+    assert validate(*sorted((ROOT / "fixtures").glob("*.jsonl"))).returncode == 0
 
 
 def test_wrong_shard_fails():

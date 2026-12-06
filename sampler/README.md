@@ -73,6 +73,7 @@ grep "Maximum resident" data/r0/parts/shard-1.log
 # With an adapter (pilot, round 1, evaluation): add --lora
 mkdir -p data/r1/pilot
 build/bin/sampler --split train --shard 1/7 --n 8 --round 1 --lora adapters/b2-r1.gguf --out data/r1/pilot/b2-r1.jsonl
+python tools/validate.py data/r1/pilot/b2-r1.jsonl --policy b2-r1 --lock models/models.lock --split train --shard 1/7
 
 # Held-out evaluation of one model, your shard (round 0 for every model, so all seven use the same seeds)
 mkdir -p data/eval/dpo-r1/parts
@@ -91,8 +92,9 @@ Set `--threads` to the number of **physical** cores (`lscpu`: "Core(s) per socke
 | `--n G` | Completions per task: 8 for training rounds (default on `train`), 16 for evaluation (default on `heldout`) |
 | `--round R` | Round number, written to the file and part of every seed. Default 0 |
 | `--lora FILE` | Adapter GGUF, applied at scale 1. The adapter name is the file name without `.gguf` |
-| `--adapter NAME` | Adapter name, for a merged fallback model passed with `--model` (`PLAN.md` I5) |
+| `--adapter NAME` | Optional check of the adapter name. The name always comes from the weights: the `--lora` file name without `.gguf`, or `{name}` of a merged fallback model `{name}-merged-Q4_K_M.gguf` passed with `--model` (`PLAN.md` I5, I9). The sampler stops if `NAME` differs, so the base model can never be labelled as an adapter |
 | `--model FILE` | Default `models/llama-3.2-1b-instruct-Q4_K_M.gguf` |
+| `--tasks FILE` | The task list the prompts must match (default `env/lab/data/tasks.jsonl`): the same task IDs in the same order in each split, and each prompt holds its task's question. The sampler stops otherwise, so a changed task list is never sampled with stale prompts |
 | `--mode a1\|naive` | Default `a1` |
 | `--seed S` | Default 12345. Keep the default |
 | `--threads T` | Default 4 |

@@ -12,7 +12,9 @@ SETTINGS = {"temperature": 1.0, "top_k": 0, "top_p": 1.0, "min_p": 0.0, "repeat_
 SAMPLER_KEYS = ["model_file", "model_sha256", "hf_repo", "hf_revision", "quant", "llama_cpp", "temperature", "top_k",
                 "top_p", "min_p", "repeat_penalty", "G", "max_tokens", "round", "seed", "adapter", "adapter_sha256",
                 "prompt_variant", "mode", "a2", "threads", "host", "git_commit"]
-SAME_KEYS = ["model_sha256", "hf_revision", "quant", "llama_cpp", "round", "adapter", "adapter_sha256", "prompt_variant"]
+SAME_KEYS = ["model_sha256", "hf_revision", "quant", "llama_cpp", "round", "adapter", "adapter_sha256", "prompt_variant",
+             "mode", "a2"]
+BASE_FILE = "llama-3.2-1b-instruct-Q4_K_M.gguf"
 MODES = {"naive", "a1", "a1+a2", "synthetic"}
 PREPASS_META = ["policy", "weights_sha256", "rollouts", "rollouts_sha256", "dtype", "hf_revision", "job_id"]
 DPO_COLS = ["step", "loss", "margin", "accuracy", "lr"]
@@ -25,6 +27,8 @@ G_FOR = {"train": 8, "heldout": 16}
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
 errors = []
 prompts = {}
+variants = {}
+modes = {}
 
 
 def err(where, msg):
@@ -188,6 +192,21 @@ def rollouts(path, args):
             err(w, "sampler.adapter_sha256 is set but sampler.adapter is null")
         if not isinstance(s.get("prompt_variant"), str) or not s.get("prompt_variant"):
             err(w, "sampler.prompt_variant must be a non-empty string")
+        if (s.get("a2") is not None) != (s.get("mode") == "a1+a2"):
+            err(w, f"sampler.a2 is {s.get('a2')} with mode {s.get('mode')}: it is set exactly when mode is a1+a2")
+        if s.get("mode") != "synthetic":
+            name, model_file = s.get("adapter"), s.get("model_file")
+            if name is None and model_file != BASE_FILE:
+                err(w, f"sampler.adapter is null, so sampler.model_file must be the base {BASE_FILE}, not {model_file}")
+            if name is not None and a is not None and model_file != BASE_FILE:
+                err(w, f"an adapter loaded with --lora needs the base model {BASE_FILE}, not {model_file}")
+            if name is not None and a is None and model_file != f"{name}-merged-Q4_K_M.gguf":
+                err(w, f"sampler.adapter is {name} with no adapter_sha256 and model_file {model_file}: "
+                       f"the base model labelled as an adapter (I2 allows only {name}-merged-Q4_K_M.gguf here)")
+            variants.setdefault(s.get("prompt_variant"), str(path))
+            modes.setdefault(s.get("mode"), str(path))
+        if args.policy is not None and s.get("adapter") != (None if args.policy == "base" else args.policy):
+            err(w, f"sampler.adapter is {s.get('adapter')}, but --policy is {args.policy}")
         if lock is not None:
             want = by_name.get(s.get("model_file"))
             if want is None:
@@ -205,7 +224,7 @@ def rollouts(path, args):
             first = same
         elif same != first:
             err(w, f"sampler fields differ from row 1: {same} vs {first}")
-        key = (s.get("prompt_variant"), r["task_id"])
+        key = (s.get("prompt_variant"), s.get("mode") == "synthetic", r["task_id"])
         if key in prompts and prompts[key][1] != r.get("prompt_ids"):
             err(w, f"prompt_ids differ from {prompts[key][0]} for the same task and prompt_variant")
         prompts.setdefault(key, (str(path), r.get("prompt_ids")))
@@ -461,6 +480,7 @@ def main():
     ap.add_argument("--rollouts", help="scored rollout file to check prepass or pairs against")
     ap.add_argument("--lock", help="models/models.lock: every model_sha256 and adapter_sha256 must be listed")
     ap.add_argument("--split", choices=["train", "heldout"], help="the file must hold every task of this split once")
+    ap.add_argument("--policy", help="rollouts: every row must come from this policy (base or an adapter name)")
     ap.add_argument("--shard", type=shard_arg, help="with --split: only the tasks of shard k/N")
     ap.add_argument("--tasks-file", default="env/lab/data/tasks.jsonl", help="the lab's task list")
     ap.add_argument("--root", default=".", help="repository root, for adapters/, data/ and results/ paths")
@@ -493,6 +513,11 @@ def main():
                 print("  " + e)
         else:
             print(f"OK   {f} ({kind}, {len(rows)} rows)")
+    for key, seen in (("prompt_variant", variants), ("mode", modes)):
+        if len(seen) > 1:
+            bad += 1
+            print(f"FAIL rollout files checked together must use one {key} (I2; check A2 and naive measurement files "
+                  "in their own call): " + ", ".join(f"{v} in {f}" for v, f in seen.items()))
     sys.exit(1 if bad else 0)
 
 
