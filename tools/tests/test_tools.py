@@ -84,6 +84,10 @@ def test_policy():
     assert done.returncode != 0 and "--policy is b2-r1" in done.stdout
 
 
+def test_all_fixtures_together_pass():
+    assert validate(*sorted((ROOT / "fixtures").glob("*.jsonl"))).returncode == 0
+
+
 def test_wrong_shard_fails():
     assert validate(FIXTURE, "--split", "train", "--shard", "2/71").returncode != 0
 
