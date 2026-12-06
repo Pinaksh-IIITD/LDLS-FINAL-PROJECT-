@@ -54,7 +54,8 @@ Most of this gate is one set of validator calls. Passing several rollout files i
 
 ```bash
 python tools/validate.py data/r0/rollouts.jsonl data/r1/rollouts.jsonl --lock models/models.lock --split train
-python tools/validate.py data/r1/pilot/*.jsonl --lock models/models.lock --split train --shard 1/7
+python tools/validate.py data/r1/pilot/dpo-r1.jsonl --policy dpo-r1 --lock models/models.lock --split train --shard 1/7
+python tools/validate.py data/r1/pilot/b2-r1.jsonl --policy b2-r1 --lock models/models.lock --split train --shard 1/7
 python tools/validate.py data/eval/*/rollouts.jsonl --lock models/models.lock --split heldout
 python tools/validate.py data/r0/rollouts.jsonl data/r1/rollouts.jsonl data/r1/pilot/*.jsonl data/eval/*/rollouts.jsonl
 python tools/validate.py data/r0/prepass-*.jsonl --rollouts data/r0/rollouts.jsonl
@@ -90,7 +91,7 @@ At 20:00: no more pushes. Post the final commit hash in the team chat. A tag (`f
 
 The zip is built from the committed files only, so local files (kit files, models, caches) cannot leak into it. `.gitattributes` marks `team/` and `PLAN.md` as `export-ignore`, so the zip holds only the project itself.
 
-Build it from an exact commit, never from a branch name that may move. Rehearse it once at M3 (Mon 7) so that surprises show up early; on Thu 10 build it from the M4 commit for the review, and rebuild it from the frozen commit at 20:00. If any fix was merged after the review, rerun G1, G3 and the G4 smoke steps on the new zip.
+Build it from an exact commit, never from a branch name that may move. Rehearse it once at M3 (Tue 8) so that surprises show up early; on Thu 10 build it from the M4 commit for the review, and rebuild it from the frozen commit at 20:00. If any fix was merged after the review, rerun G1, G3 and the G4 smoke steps on the new zip.
 
 ```bash
 sha=$(git rev-parse main) && echo "$sha"

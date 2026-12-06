@@ -9,8 +9,8 @@ Tick each box when its "done when" holds.
 
 ## Thu 3 Dec: model, build, template check, team setup
 
-- [ ] Create the private GitHub repository, push the skeleton to `main`, create the branches `pinaksh`, `reehan`, `ishan`, and add both as collaborators. Create the shared drive folder `LDLS-Final-Data/` and share it.
-- [ ] Request access to `meta-llama/Llama-3.2-1B-Instruct` on Hugging Face (all three of us do this).
+- [x] Create the private GitHub repository, push the skeleton to `main`, create the branches `pinaksh`, `reehan`, `ishan`, and add both as collaborators. Create the shared drive folder `LDLS-Final-Data/` and share it.
+- [x] Request access to `meta-llama/Llama-3.2-1B-Instruct` on Hugging Face (all three of us do this).
 - [x] `scripts/build_llamacpp.sh`: clone llama.cpp at tag `b12286` (commit `77e2db8c`), CPU-only Release build. *Done when* the script builds from scratch on a clean folder and prints the commit.
 - [x] `models/`: download the HF checkpoint at one pinned revision (record the commit hash), `convert_hf_to_gguf.py` to f16, `llama-quantize … Q4_K_M`. Write `models/models.lock` in plain `sha256sum` format (`PLAN.md` I9), and record the HF revision in `models/README.md`. Upload the GGUF to the drive. *Done when* the GGUF runs in llama.cpp and its hash is in the lock file.
 - [x] `checks/i1_template/`: render 5 real prompts (`render_prompt(task)` from the lab kit) with the HF chat template, `add_generation_prompt=True`, `date_string="26 Jul 2024"`; tokenize the same text with the GGUF's tokenizer (special tokens parsed). *Done when* the token IDs are identical for all 5 prompts, and the result is saved.
@@ -28,8 +28,8 @@ Tick each box when its "done when" holds.
 - [x] `checks/c1_rescore/`: teacher-force 20 stored completions through llama.cpp with the same model, settings and batch layout as sampling, and compare per-token logprobs with `behavior_logprobs`. *Done when* every token is within **1e-3**; save the per-token differences to `results/c1/`. If it fails, look first at the batch size and the `seq_cp` layout (a different batch size can select a different matmul kernel).
 - [ ] Timing harness → `results/timing.csv` (I7): rollouts per hour, prefill tokens per task, decode tokens/s, peak RSS, threads, host. Naive vs A1 on the same tasks. Follow the Project 1 run hygiene.
 - [ ] Share `fixtures/rollouts_small.jsonl`: the real sampler on `--split train --shard 1/71 --n 8` (T01-01, T09-02, T18-03). Once Ishan's scorer and pair miner are ready, check that the three tasks give at least one DPO pair; if not, use `--shard 2/71`, then 3/71, and so on. Record the k used in `fixtures/README.md`. Also share `sampler/README.md` (how to build and run on any laptop). *Done when* the file validates with `--lock models/models.lock --split train --shard k/71` and both teammates can build and run the sampler.
-- [ ] `tools/chain_check.sh` (the M1 gate in `MERGE.md`): sampler output → score → pairs → prepass dry run → training dry run, `tools/validate.py` after each step, all output in `$TMPDIR/chain/`. Take each command from the owner's README. *Done when* it passes on `main` after the three M1 merges.
-- [ ] Merge M1 (see `MERGE.md`).
+- [x] `tools/chain_check.sh` (the M1 gate in `MERGE.md`): sampler output → score → pairs → prepass dry run → training dry run, `tools/validate.py` after each step, all output in `$TMPDIR/chain/`. Take each command from the owner's README. *Done when* it passes on `main` after the three M1 merges.
+- [x] Merge M1 (see `MERGE.md`).
 
 ## Fri 4 night: round 0
 
