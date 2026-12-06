@@ -4,20 +4,28 @@ Update this at the end of every work session. The others read it with `git show 
 
 ## Status
 
-- Working on: Ishan's work too, while he is unavailable (from 6 Dec night; `PLAN.md` section 2). Round-0 retune applied (`exp/retune_tasks.py`); the 196 kept rows are ready; the 16 new tasks are sampled right after the retune commit.
-- Next: sample the 16 new tasks (128 answers); official scored `data/r0/rollouts.jsonl` (212 tasks), calibration, pairs to Reehan by Mon 7 09:00; then C5/C1 on the first adapter, the pilots, A2 proposal, timing rows, Q1, M2 at 18:00 (full list: my checklist).
-- Waiting for (from whom): Reehan: round-1 adapters after the pairs; the review fixes listed in the handoff.
+- Working on: Ishan's work too, while he is unavailable (from 6 Dec night; `PLAN.md` section 2). Round 0 after the retune is done: scored rollouts and pairs are on the drive for Reehan (7 Dec 00:45).
+- Next: C5/C1 on the first adapter, the pilots `dpo-r1` and `b2-r1`, A2 proposal, timing rows, Q1 and the round-0 plots; M2 at 18:00 (`final-project-checklist.md` section 1).
+- Waiting for (from whom): Reehan: prepass 1 and the round-1 adapters; the review fixes listed in the handoff. Ishan and Reehan: agreement to the take-over.
 - Questions for the team: the A2 option (open item 7, decide at M2).
 
 ## Hand-offs I made
 
 | Date and time | File (drive or repository path) | SHA-256 (first 12) | Rows | For |
 |---|---|---|---|---|
+| 2026-12-07 00:45 | `data/r0/rollouts.jsonl` (drive `LDLS-Final-Data/data/r0/`; scored, 212 tasks) | a5046c4817b8 | 212 | Reehan |
+| 2026-12-07 00:45 | `data/r0/pairs.jsonl` (drive `LDLS-Final-Data/data/r0/`) | 849a0f41ca52 | 99 | Reehan |
+| 2026-12-07 00:45 | `data/r0/parts/retune-new.jsonl` (drive `LDLS-Final-Data/data/r0/parts/`; the 16 new tasks, raw) | 5e62b8562624 | 16 | Reehan |
 | 2026-12-06 12:28 | `fixtures/rollouts_small.jsonl` (repository) | 869cea053e68 | 3 | Reehan, Ishan |
 | 2026-12-06 15:45 | `data/r0/parts/shard-1.jsonl` (drive `LDLS-Final-Data/data/r0/parts/`) | 3347bf09486e | 71 | Ishan |
 | 2026-12-06 12:28 | `models/llama-3.2-1b-instruct-Q4_K_M.gguf` (drive `LDLS-Final-Data/models/`; hash in `models/models.lock`) | 59a46f096af5 | – | All |
 
 ## Log (newest first)
+
+### 2026-12-07 (early: round 0 after the retune)
+- Sampled the 16 new tasks at `42d40aa` (6 min, 1.5 GB RSS); joined with the 196 kept rows; validated with `--split train`; the kept rows score exactly as before.
+- Result: 117/212 all wrong (55%), 95 mixed, 99 pairs from 73 tasks, mean reward 0.136; 13 of the 16 new tasks are mixed. Shared prefix 570.
+- `exp/calibrate.sh` passes the task list (Ishan's open fix); exp tests pass. Files on the drive; hashes in the table above.
 
 ### 2026-12-06 (night: take-over and retune)
 - Ishan is unavailable for now; I take over his paths until he returns (`PLAN.md` section 2, `team/owners.txt`, `team/README.md` section 2).

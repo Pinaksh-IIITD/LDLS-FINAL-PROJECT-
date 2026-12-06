@@ -41,7 +41,7 @@ python tools/validate.py data/r0/rollouts.jsonl --lock models/models.lock --spli
 
 ### `exp/calibrate.sh`
 
-Runs the lab's `calibrate.py` with the reference verifier and copies its outputs (which the lab writes to `env/lab/out/`) into the given folder.
+Runs the lab's `calibrate.py` with the reference verifier and copies its outputs (which the lab writes to `env/lab/out/`) into the given folder. The task list is passed explicitly: `env/lab/data/tasks.jsonl` by default, or the fourth argument (the same file `score.py` reads with `--tasks-file`).
 
 ```bash
 sh exp/calibrate.sh data/r0/rollouts.jsonl data/r0/calibration
