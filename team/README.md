@@ -67,19 +67,19 @@ In the "Receiver checks" column, `validate` means `python tools/validate.py`, an
 
 | Hand-off | Files | From → to | Receiver checks | Due |
 |---|---|---|---|---|
-| Base GGUF and lock | `models/llama-3.2-1b-instruct-Q4_K_M.gguf`, `models/models.lock` | Pinaksh → both | `sha256sum -c --ignore-missing models/models.lock` | Thu 3 night |
-| 3 real tasks from the sampler | `fixtures/rollouts_small.jsonl` (`--split train --shard k/71`, k in `fixtures/README.md`) | Pinaksh → both | `validate fixtures/rollouts_small.jsonl LOCK --split train --shard k/71` | Fri 4 |
-| Sampler build steps | `sampler/README.md` | Pinaksh → both | Builds and runs on your laptop | Fri 4, M1 |
-| Raw round-0 parts | `data/r0/parts/shard-{1,2,3}.jsonl` | each laptop → Ishan | `validate <part> LOCK --split train --shard k/3` | Sat 5 morning |
-| Scored round-0 rollouts and pairs | `data/r0/rollouts.jsonl`, `data/r0/pairs.jsonl` | Ishan → Reehan | `validate data/r0/rollouts.jsonl LOCK --split train`; `validate data/r0/pairs.jsonl --rollouts data/r0/rollouts.jsonl` | Sat 5 midday |
-| Prepass 1 | `data/r0/prepass-base.jsonl` | Reehan → Ishan | `validate data/r0/prepass-base.jsonl --rollouts data/r0/rollouts.jsonl` | Sat 5 |
-| Round-1 adapters | `adapters/{dpo-r1,b2-r1,naive-r1}/`, weights on the drive | Reehan → Pinaksh | `validate adapters/<name>`; `sha256sum` of the weights equals `weights_sha256` | Sat 5 night / Sun 6 |
-| Adapter GGUFs | `adapters/<name>.gguf`, new lines in `models/models.lock` | Pinaksh → both | `sha256sum -c --ignore-missing models/models.lock` | Sun 6 |
-| Pilot and round-1 choice | `data/r1/pilot/{dpo-r1,b2-r1}.jsonl` | Pinaksh and Ishan → Ishan scores → team | `validate <file> LOCK --split train --shard 1/7` | Sun 6, before M2 |
-| Raw round-1 parts → scored → pairs | `data/r1/parts/shard-{k}.jsonl` → `data/r1/rollouts.jsonl`, `data/r1/pairs.jsonl` | laptops → Ishan → Reehan | As for round 0 | Mon 7 morning |
-| Prepass 2 | `data/r1/prepass-b2-r1.jsonl`, `data/r0/prepass-b2-r1.jsonl` (and `data/r1/prepass-dpo-r1.jsonl` only if needed, `PLAN.md` I3) | Reehan → Ishan | `validate <prepass> --rollouts data/r{s}/rollouts.jsonl`, with the matching round | Mon 7 |
-| Round-2 adapters and GGUFs | `adapters/{dpo-r2,b2-r2,b2-r2-fresh}/`, then `adapters/<name>.gguf` | Reehan → Pinaksh → both | As for round 1 | Mon 7 evening |
-| Raw evaluation parts | `data/eval/{model}/parts/shard-{k}.jsonl` (7 models) | each laptop → Ishan | `validate <part> LOCK --split heldout --shard k/3` | Tue 8 morning |
+| Base GGUF and lock | `models/llama-3.2-1b-instruct-Q4_K_M.gguf`, `models/models.lock` | Pinaksh → both | `sha256sum -c --ignore-missing models/models.lock` | Sun 6 morning |
+| 3 real tasks from the sampler | `fixtures/rollouts_small.jsonl` (`--split train --shard k/71`, k in `fixtures/README.md`) | Pinaksh → both | `validate fixtures/rollouts_small.jsonl LOCK --split train --shard k/71` | Sun 6, M1 |
+| Sampler build steps | `sampler/README.md` | Pinaksh → both | Builds and runs on your laptop | Sun 6, M1 |
+| Raw round-0 parts | `data/r0/parts/shard-{1,2,3}.jsonl` | each laptop → Ishan | `validate <part> LOCK --split train --shard k/3` | Sun 6 evening |
+| Scored round-0 rollouts and pairs | `data/r0/rollouts.jsonl`, `data/r0/pairs.jsonl` | Ishan → Reehan | `validate data/r0/rollouts.jsonl LOCK --split train`; `validate data/r0/pairs.jsonl --rollouts data/r0/rollouts.jsonl` | Mon 7, 09:00 |
+| Prepass 1 | `data/r0/prepass-base.jsonl` | Reehan → Ishan | `validate data/r0/prepass-base.jsonl --rollouts data/r0/rollouts.jsonl` | Mon 7 morning |
+| Round-1 adapters | `adapters/{dpo-r1,b2-r1,naive-r1}/`, weights on the drive | Reehan → Pinaksh | `validate adapters/<name>`; `sha256sum` of the weights equals `weights_sha256` | Mon 7 midday |
+| Adapter GGUFs | `adapters/<name>.gguf`, new lines in `models/models.lock` | Pinaksh → both | `sha256sum -c --ignore-missing models/models.lock` | Mon 7 afternoon |
+| Pilot and round-1 choice | `data/r1/pilot/{dpo-r1,b2-r1}.jsonl` | Pinaksh and Ishan → Ishan scores → team | `validate <file> LOCK --split train --shard 1/7` | Mon 7, before M2 |
+| Raw round-1 parts → scored → pairs | `data/r1/parts/shard-{k}.jsonl` → `data/r1/rollouts.jsonl`, `data/r1/pairs.jsonl` | laptops → Ishan → Reehan | As for round 0 | Tue 8, 09:00 |
+| Prepass 2 | `data/r1/prepass-b2-r1.jsonl`, `data/r0/prepass-b2-r1.jsonl` (and `data/r1/prepass-dpo-r1.jsonl` only if needed, `PLAN.md` I3) | Reehan → Ishan | `validate <prepass> --rollouts data/r{s}/rollouts.jsonl`, with the matching round | Tue 8 morning |
+| Round-2 adapters and GGUFs | `adapters/{dpo-r2,b2-r2,b2-r2-fresh}/`, then `adapters/<name>.gguf` | Reehan → Pinaksh → both | As for round 1 | Tue 8 afternoon |
+| Raw evaluation parts | `data/eval/{model}/parts/shard-{k}.jsonl` (7 models) | each laptop → Ishan | `validate <part> LOCK --split heldout --shard k/3` | Wed 9 morning |
 
 ## 5. Changing an interface or a shared file
 
