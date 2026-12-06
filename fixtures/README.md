@@ -18,7 +18,7 @@ python tools/validate.py fixtures/rollouts_small.jsonl --lock models/models.lock
 
 | | |
 |---|---|
-| SHA-256 | `a5dde77449db707870b470e7db328af7e835d38e054849eb59fd9cbceaf17314` |
+| SHA-256 | `869cea053e68c79e722896f0b8423eabeeab3876402394b137424eaeba659444` |
 | Model | `models/llama-3.2-1b-instruct-Q4_K_M.gguf` (hash in `models/models.lock`) |
 | Host, threads | `ASUS-ROG-GL553VE`, 4 threads |
 
