@@ -1,0 +1,132 @@
+# CPU sampler
+
+`build/bin/sampler` samples rollouts on the CPU with llama.cpp (tag `b12286`) and writes them in format I2 v1.2 (`PLAN.md` section 3). It has three modes:
+
+| Mode | What it does |
+|---|---|
+| `a1` (default) | Shared-prefix batched sampling. The longest common **token** prefix of all 252 prompts is prefilled once and kept in the KV cache (sequence 0). For each task, the prefix is copied to sequence 1 with `llama_memory_seq_cp`, the task's own suffix is prefilled, sequence 1 is copied to sequences 2..G, and the G completions are decoded together, one token each per step. |
+| `naive` | The baseline: G separate runs per task, each prefilling the full prompt and decoding alone. No prefix sharing, no `seq_cp`. Same output format. |
+| `--rescore` | Check C1: teacher-forces stored completions with the same layout as sampling and compares every token's logprob with `behavior_logprobs`. |
+
+Sampling does not use the llama.cpp sampler chain. For every token, the sampler takes the raw logits, computes the log-softmax at T = 1 in double precision, draws the token from that distribution with its own random number generator, and logs the token and its logprob. Each completion has its own generator (64-bit Mersenne Twister), seeded from `seed:round:task_id:i`, so a completion does not depend on the other completions of the task or on the order of the tasks. A completion stops at an end-of-generation token (`<|eot_id|>` = 128009, `<|eom_id|>` = 128008 or `<|end_of_text|>` = 128001), which is kept in `token_ids` with its logprob and removed from the text in `completions`, or after 384 tokens (`finish = "length"`). The text in `completions` is the exact text of the tokens, the same as the Hugging Face tokenizer's `decode(token_ids)`: the sampler joins the token pieces itself, because llama.cpp's own detokenizer applies a clean-up rule from the GGUF that removes the space before punctuation (" ," becomes ",") and so changes the text.
+
+The prompts come from `sampler/prompts.jsonl`: the text of every task's prompt rendered with the Hugging Face chat template (`PLAN.md` I1, `date_string = "26 Jul 2024"`), with the Hugging Face token IDs. The sampler tokenizes each text with the GGUF's tokenizer and stops if any prompt differs from the Hugging Face IDs, so the I1 check runs again at every start. You do not need Hugging Face access to sample.
+
+## 1. Build
+
+### Linux
+
+```bash
+sudo apt install build-essential cmake git python3
+scripts/build_llamacpp.sh
+```
+
+The script clones llama.cpp at tag `b12286` into `third_party/llama.cpp`, checks that it is at commit `77e2db8c`, and builds `build/bin/sampler`, `build/bin/llama-quantize` and `build/bin/llama-tokenize` (CPU only, Release, `GGML_NATIVE=ON`, OpenMP). It prints the llama.cpp commit at the end; the full log is `build/build.log`. A first build takes about 4 to 8 minutes. If the build fails, the script prints the first errors.
+
+`JOBS=2 scripts/build_llamacpp.sh` uses fewer cores (if the laptop runs short of memory while compiling).
+
+### Windows (WSL)
+
+The sampler runs inside WSL 2 with Ubuntu 24.04 (Python 3.12).
+
+1. In PowerShell as administrator: `wsl --install -d Ubuntu-24.04`, then restart and create the Ubuntu user.
+2. In Ubuntu, clone the repository **inside the Linux file system** (for example `~/LDLS-FINAL-PROJECT-`), not under `/mnt/c`, which is much slower.
+3. Install the tools and build:
+
+```bash
+sudo apt update
+sudo apt install build-essential cmake git python3 python3-venv
+cd ~/LDLS-FINAL-PROJECT-
+scripts/build_llamacpp.sh
+```
+
+4. WSL gives Linux half of the computer's memory by default, and uses a swap file. For sampling runs, create `C:\Users\<you>\.wslconfig` with these lines, then run `wsl --shutdown` in PowerShell and open Ubuntu again:
+
+```
+[wsl2]
+memory=6GB
+swap=0
+```
+
+## 2. Get the model
+
+Download `models/llama-3.2-1b-instruct-Q4_K_M.gguf` from the shared drive `LDLS-Final-Data/models/` into `models/`, then check it against the lock file:
+
+```bash
+sha256sum -c --ignore-missing models/models.lock
+```
+
+It must print `OK` for every file you have. Do this before every sampling run. Adapter GGUFs (`adapters/<name>.gguf`) come from the same drive folder and are in the same lock file.
+
+## 3. Run
+
+Run from the repository root. Before a real run: charger in, performance power mode, other programs closed, no swap (`sudo swapoff -a` on Linux; `swap=0` on WSL). `/usr/bin/time -v` records the peak memory (it must stay under about 4.5 GB).
+
+```bash
+# Round 0, your shard (Pinaksh 1/3, Reehan 2/3, Ishan 3/3)
+mkdir -p data/r0/parts
+/usr/bin/time -v build/bin/sampler --split train --shard 1/3 --n 8 --round 0 --threads 4 \
+    --out data/r0/parts/shard-1.jsonl 2> data/r0/parts/shard-1.log
+python tools/validate.py data/r0/parts/shard-1.jsonl --lock models/models.lock --split train --shard 1/3
+grep "Maximum resident" data/r0/parts/shard-1.log
+
+# With an adapter (pilot, round 1, evaluation): add --lora
+mkdir -p data/r1/pilot
+build/bin/sampler --split train --shard 1/7 --n 8 --round 1 --lora adapters/b2-r1.gguf --out data/r1/pilot/b2-r1.jsonl
+
+# Held-out evaluation of one model, your shard (round 0 for every model, so all seven use the same seeds)
+mkdir -p data/eval/dpo-r1/parts
+build/bin/sampler --split heldout --shard 1/3 --n 16 --lora adapters/dpo-r1.gguf \
+    --out data/eval/dpo-r1/parts/shard-1.jsonl
+```
+
+The sampler writes one row per task as soon as the task is done and prints one progress line per task. If a run stops (power, crash), start the same command again with `--resume`: it keeps the finished tasks and samples only the rest. Without `--resume` it refuses to overwrite an existing file.
+
+Set `--threads` to the number of **physical** cores (`lscpu`: "Core(s) per socket"). Keep the same value for the whole run.
+
+| Option | Meaning |
+|---|---|
+| `--split train\|heldout` | Which tasks (required) |
+| `--shard k/N` | The tasks at positions i (in `env/lab/data/tasks.jsonl` order, within the split) with i mod N = k − 1 (`PLAN.md` I2). Default `1/1` |
+| `--n G` | Completions per task: 8 for training rounds (default on `train`), 16 for evaluation (default on `heldout`) |
+| `--round R` | Round number, written to the file and part of every seed. Default 0 |
+| `--lora FILE` | Adapter GGUF, applied at scale 1. The adapter name is the file name without `.gguf` |
+| `--adapter NAME` | Adapter name, for a merged fallback model passed with `--model` (`PLAN.md` I5) |
+| `--model FILE` | Default `models/llama-3.2-1b-instruct-Q4_K_M.gguf` |
+| `--mode a1\|naive` | Default `a1` |
+| `--seed S` | Default 12345. Keep the default |
+| `--threads T` | Default 4 |
+| `--out FILE` | Output file (required) |
+| `--resume` | Continue an unfinished output file |
+| `--stats FILE` | Also write the run's timing summary (`results/timing.csv` columns) to FILE |
+
+The sampling settings (T = 1, top_k 0, top_p 1, min_p 0, no repetition penalty, 384 tokens) are fixed in the code and cannot be changed by an option.
+
+## 4. Check C1
+
+C1 must run on the machine that sampled, with the same build and model. The number of threads does not matter (the fixture gives the same logprobs with 2, 4 and 8 threads).
+
+```bash
+checks/c1_rescore/run_c1.sh fixtures/rollouts_small.jsonl fixture
+checks/c1_rescore/run_c1.sh data/r1/parts/shard-1.jsonl r1-shard-1 --lora adapters/b2-r1.gguf
+```
+
+It teacher-forces the first tasks of the file (at least 20 completions) in the same batch layout as sampling and writes the per-token differences to `results/c1/<name>.csv` and a summary to `results/c1/<name>.json`; it fails unless every token is within 1e-3. It also rescores the same completions one at a time in a single batch each (`<name>-full-layout.*`). That layout gives different logprobs, because llama.cpp quantizes activations to 8 bits before the Q4 matrix products and a different batch layout changes the rounding, so C1 must always use the sampling layout.
+
+## 5. Tests
+
+```bash
+python -m pytest sampler/tests checks/tests scripts/tests tools/tests
+```
+
+The smoke tests run the sampler on one or two train tasks with G = 8 (format I2, the Hugging Face prompt IDs and text, the fixture repeated exactly on the laptop that sampled it, C1, `--resume`, naive mode), check I1 on every prompt, repeat C1 on the fixture, rebuild llama.cpp, convert a random adapter made on CPU and sample with it, write one timing row, and check that `tools/validate.py` rejects broken rows. They need the build and the GGUF. The tests that need the Hugging Face files in `models/hf` are skipped without them, the C1 fixture test runs only on the laptop that sampled the fixture, and the chain check runs once `rl/` is on `main`. They take several minutes, because they run the model on the CPU.
+
+## 6. For Pinaksh: model files and prompts
+
+These steps need Hugging Face access to `meta-llama/Llama-3.2-1B-Instruct` (log in once with `hf auth login`).
+
+```bash
+PY=python scripts/make_model.sh        # download at the pinned revision, convert, quantize, update models/models.lock
+python sampler/render_prompts.py       # sampler/prompts.jsonl from the chat template
+python checks/i1_template/check_i1.py  # I1: llama-tokenize vs Hugging Face IDs for every prompt
+```

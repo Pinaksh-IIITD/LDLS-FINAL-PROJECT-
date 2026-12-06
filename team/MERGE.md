@@ -12,10 +12,12 @@ We build separately, each on our own branch, and join the parts on `main` at fou
 
 | Checkpoint | When | Must be on `main` afterwards | Why then |
 |---|---|---|---|
-| **M1** | Fri 4 Dec 20:00 | Sampler A1 with C1 passed, `sampler/README.md`, `models/models.lock`, `tools/validate.py`, `tools/chain_check.sh`; `env/lab/`, `exp/score.py`, calibration and pair-mining scripts; `rl/losses.py`, C2–C4 tests, `prepass.py`, `train.py --dry-run`. **Gate:** the chain check below passes on `main` | All three laptops run the sampler for round 0 that night, and scoring starts the next morning |
-| **M2** | Sun 6 Dec 18:00 | Adapter conversion and C5; round-1 adapter metadata, logs and `gpu_budget.csv` rows; scored round-0 data, calibration, pairs, `data/r0/prepass-base.jsonl`; Q1 and training-curve plots; scored pilot files. **Gate:** the round-1 policy is chosen by the pilot rule (`PLAN.md` section 5) and logged in `PLAN.md` section 8 | Round-1 rollouts run that night with an adapter |
-| **M3** | Mon 7 Dec 20:00 | Sampler evaluation mode (`--split heldout --n 16`); `exp/eval.py`; metadata of `dpo-r2`, `b2-r2`, `b2-r2-fresh`; round-1 data and prepass 2. **Gates:** the load check below passes on all three laptops; the zip rehearsal (`REVIEW.md` section 3) passes on `main` | All three laptops run the held-out evaluation that night |
+| **M1** | Sun 6 Dec 16:00 | Sampler A1 with C1 passed, `sampler/README.md`, `models/models.lock`, `tools/validate.py`, `tools/chain_check.sh`; `env/lab/`, `exp/score.py`, calibration and pair-mining scripts; `rl/losses.py`, C2–C4 tests, `prepass.py`, `train.py --dry-run`. **Gate:** the chain check below passes on `main` | All three laptops run the sampler for round 0 that evening, and scoring starts the next morning |
+| **M2** | Mon 7 Dec 18:00 | Adapter conversion and C5; round-1 adapter metadata, logs and `gpu_budget.csv` rows; scored round-0 data, calibration, pairs, `data/r0/prepass-base.jsonl`; Q1 and training-curve plots; scored pilot files. **Gate:** the round-1 policy is chosen by the pilot rule (`PLAN.md` section 5) and logged in `PLAN.md` section 8 | Round-1 rollouts run that evening with an adapter |
+| **M3** | Tue 8 Dec 20:00 | Sampler evaluation mode (`--split heldout --n 16`); `exp/eval.py`; metadata of `dpo-r2`, `b2-r2`, `b2-r2-fresh`; round-1 data and prepass 2. **Gates:** the load check below passes on all three laptops; the zip rehearsal (`REVIEW.md` section 3) passes on `main` | All three laptops run the held-out evaluation that night |
 | **M4 (final)** | Thu 10 Dec 14:00 | Everything | Review, zip and submission |
+
+These are the dates revised on Sun 6 Dec (`PLAN.md` section 8); the first ones were M1 Fri 4 20:00, M2 Sun 6 18:00 and M3 Mon 7 20:00.
 
 A part that is late for a checkpoint is merged as soon as it is ready, with the same steps. A checkpoint never waits for unfinished extras.
 
@@ -63,7 +65,7 @@ and build the sampler from `sampler/README.md`. Push `main`, post "M1 merged" in
 
 ## M1 gate: the chain check
 
-Each part passing its own tests does not prove that the parts fit together. At M1, after the three merges, run the whole CPU chain once on the real 3-task file, with `tools/validate.py` after every step. Pinaksh writes `tools/chain_check.sh` on Fri 4 from the exact commands in `sampler/README.md`, `exp/README.md` and `rl/README.md`; it writes only into `$TMPDIR/chain/` and stops at the first failure.
+Each part passing its own tests does not prove that the parts fit together. At M1, after the three merges, run the whole CPU chain once on the real 3-task file, with `tools/validate.py` after every step. Pinaksh writes `tools/chain_check.sh` on Sun 6 from the exact commands in `sampler/README.md`, `exp/README.md` and `rl/README.md`; it writes only into `$TMPDIR/chain/` and stops at the first failure.
 
 | Step | Produces | Check after the step |
 |---|---|---|

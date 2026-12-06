@@ -179,28 +179,29 @@ Each lead can start on day 1 without waiting for the others:
 
 The spec plans 10 days; we have 8. The GPU queue fills near the deadline, so the first GPU job must run by Sat 5 Dec.
 
-Merge checkpoints (`team/MERGE.md`): **M1 Fri 4 Dec 20:00**, **M2 Sun 6 Dec 18:00**, **M3 Mon 7 Dec 20:00**, **M4 Thu 10 Dec 14:00** (final). Overnight sampling is split by shard: Pinaksh `--shard 1/3`, Reehan `2/3`, Ishan `3/3`.
+**Revised Sun 6 Dec.** The sampler missed M1 on Fri 4, so round 0 has not run. M1 moves to Sun 6, and the work after it moves by about one day. M4 and the submission do not move (section 8).
+
+Merge checkpoints (`team/MERGE.md`): **M1 Sun 6 Dec 16:00**, **M2 Mon 7 Dec 18:00**, **M3 Tue 8 Dec 20:00**, **M4 Thu 10 Dec 14:00** (final, unchanged). The first dates were M1 Fri 4 20:00, M2 Sun 6 18:00 and M3 Mon 7 20:00. Sampling runs are split by shard: Pinaksh `--shard 1/3`, Reehan `2/3`, Ishan `3/3`. If a laptop cannot run its shard, Pinaksh runs it.
 
 | Day | Pinaksh (inference) | Reehan (RL) | Ishan (experiments) |
 |---|---|---|---|
-| Thu 3 | Request HF access; build llama.cpp b12286; convert and quantize; chat-template token check (I1) | Request HF access; set up the GPU environment (PARAM Rudra with the course Bhaskera set-up, section 6; Colab as backup); run the TA's sample job | Request HF access; set up `env/`, run the verifier tests and the environment end to end |
-| Fri 4 | A1 sampler with logprobs; check C1; naive baseline timings; share the fixture | DPO and B2 losses; checks C2–C4 on CPU; prepass script | Scoring, calibration and pair-mining wrappers; pass@k evaluation on fixtures |
-| Fri 4 night | Round-0 rollouts, 212 train tasks × 8, split across the three laptops | | |
-| Sat 5 | Help with the GPU smoke test | Prepass 1; round 1: DPO, B2, naive B2 (CPU smoke test before each job) | Calibrate (retune if more than 60% of tasks have k = 0 or 8); mine pairs; round-0 plots |
-| Sun 6 | Adapter to GGUF; check C5; pilot for `dpo-r1`; choose the round-1 policy; round-1 rollouts overnight; A2 option | Training-curve checks; prepare round 2 | Log(π_old/µ) histogram; truncation fraction (analysis Q1); pilot for `b2-r1`, score both pilots |
-| Mon 7 | A2 measurements; Part A plots; M3 load check; zip rehearsal | Prepass 2 (`b2-r1` on round-1 and round-0 rollouts); round 2: iterative DPO, B2 with fresh plus reweighted stale data, and the fresh-only B2 control | ESS of stale data (Q2); DPO vs PG data efficiency (Q3) |
-| Mon 7 night | Held-out evaluation, 7 models (6 required + `b2-r2-fresh`) × 40 tasks × 16 samples, split across the three laptops | | |
-| Tue 8 | Architecture question (Q4) from Part A data | Own ablation (Q5), within the GPU reserve | pass@1 and pass@8 table; all required plots |
-| Wed 9 | Report sections: sampler and checks | Report sections: losses, checks and training | Report assembly; slides; README rerun test from a clean copy |
-| Thu 10 | Final checks; internal freeze at 20:00; submit before 23:00. Viva preparation for all three. | | |
+| Thu 3 – Sat 5 (done) | Repository, team kit, plan v1.2; review and merge of `exp/` | DPO and B2 losses; checks C2–C4 on CPU; prepass and training dry runs; first GPU jobs on PARAM Rudra; M1 pull request | `env/`, verifier tests; scoring, calibration and pair-mining wrappers; pass@k; plots (merged on Fri 4) |
+| Sun 6 | Build llama.cpp b12286; convert and quantize; chat-template token check (I1); A1 sampler with logprobs; check C1; `sampler/README.md`; share the fixture; `tools/chain_check.sh`; **M1 16:00** | Build and run the sampler from `sampler/README.md`; Colab backup check; Q5 proposal | Build and run the sampler from `sampler/README.md`; rerun the `exp` tests on the real fixture |
+| Sun 6 evening | Round-0 rollouts, 212 train tasks × 8, split across the three laptops | | |
+| Mon 7 | Adapter to GGUF (script tested first on a random CPU adapter); check C5; C1 with an adapter; pilot for `dpo-r1`; naive mode; timing harness | Prepass 1; round 1: DPO, B2, naive B2 (CPU smoke test before each job) | Calibrate (retune if more than 60% of tasks have k = 0 or 8); mine pairs by 09:00; round-0 plots; Log(π_old/µ) histogram; truncation fraction (analysis Q1); pilot for `b2-r1`, score both pilots |
+| Mon 7 evening | Round-1 rollouts from the chosen policy (after M2 18:00), split across the three laptops | | |
+| Tue 8 | A2 build and measurements; timing rows for naive, A1 and A1 + A2; convert round-2 adapters; M3 load check; zip rehearsal | Training-curve checks; prepass 2 (`b2-r1` on round-1 and round-0 rollouts); round 2: iterative DPO, B2 with fresh plus reweighted stale data, and the fresh-only B2 control | Score round 1 and mine pairs by 09:00; ESS of stale data (Q2); DPO vs PG data efficiency (Q3) |
+| Tue 8 night | Held-out evaluation, 7 models (6 required + `b2-r2-fresh`) × 40 tasks × 16 samples, split across the three laptops (after M3 20:00) | | |
+| Wed 9 | Architecture question (Q4) from Part A data; report sections: sampler and checks | Own ablation (Q5), within the GPU reserve; report sections: losses, checks and training | Score the evaluation; pass@1 and pass@8 table; all required plots; report assembly; slides; README rerun test from a clean copy |
+| Thu 10 | Final checks; M4 at 14:00; internal freeze at 20:00; submit before 23:00. Viva preparation for all three. | | |
 
 Bonus items (third round, KTO, 3B QLoRA, asynchronous loop) are attempted only after the main path is done, and never at its expense.
 
 ### Rules for the critical path (v1.2)
 
-**Choosing the round-1 sampling policy (Sun 6, before M2).** The spec asks for round-1 rollouts "from the better of DPO and B2". Pilot: `dpo-r1` (Pinaksh's laptop) and `b2-r1` (Ishan's laptop) each sample the train tasks of `--shard 1/7` (31 tasks × 8, the same settings and prompt), written to `data/r1/pilot/dpo-r1.jsonl` and `data/r1/pilot/b2-r1.jsonl`. Ishan scores both (`exp/score.py --split train --shard 1/7`). The higher mean reward wins. A difference below 0.02 counts as a tie and goes to `b2-r1`, so that B2-r2, our main method, trains on fresh data from its own policy. The held-out split is never used for this choice. The two means and the choice go into section 8.
+**Choosing the round-1 sampling policy (Mon 7, before M2).** The spec asks for round-1 rollouts "from the better of DPO and B2". Pilot: `dpo-r1` (Pinaksh's laptop) and `b2-r1` (Ishan's laptop) each sample the train tasks of `--shard 1/7` (31 tasks × 8, the same settings and prompt), written to `data/r1/pilot/dpo-r1.jsonl` and `data/r1/pilot/b2-r1.jsonl`. Ishan scores both (`exp/score.py --split train --shard 1/7`). The higher mean reward wins. A difference below 0.02 counts as a tie and goes to `b2-r1`, so that B2-r2, our main method, trains on fresh data from its own policy. The held-out split is never used for this choice. The two means and the choice go into section 8.
 
-**Staleness control for Q2.** `b2-r2-fresh` is B2 from the same `b2-r1` start, with the same settings, on fresh round-1 data only, and it runs **exactly as many optimizer steps as `b2-r2`** (same batch size; it goes through the fresh data more than once to reach that count). Otherwise `b2-r2`, with about twice the data, would get about twice the updates, and a difference could come from more training rather than from the stale data. Set against `b2-r2` (fresh plus reweighted stale data), it answers the spec's question "does adding stale data in round 2 help or hurt?". Both runs report their step counts, which must be equal. It costs about 20 GPU minutes on Mon 7 and one more evaluation model on Mon 7 night. It does not replace Q5, our own ablation (open item 8).
+**Staleness control for Q2.** `b2-r2-fresh` is B2 from the same `b2-r1` start, with the same settings, on fresh round-1 data only, and it runs **exactly as many optimizer steps as `b2-r2`** (same batch size; it goes through the fresh data more than once to reach that count). Otherwise `b2-r2`, with about twice the data, would get about twice the updates, and a difference could come from more training rather than from the stale data. Set against `b2-r2` (fresh plus reweighted stale data), it answers the spec's question "does adding stale data in round 2 help or hurt?". Both runs report their step counts, which must be equal. It costs about 20 GPU minutes on Tue 8 and one more evaluation model on Tue 8 night. It does not replace Q5, our own ablation (open item 8).
 
 **Gates at the merge checkpoints** (`team/MERGE.md`). M1: the whole CPU chain runs on the real 3-task fixture, from sampler output to the training dry run, with `tools/validate.py` between every step and at least one update for each loss. M2: the round-1 policy is chosen by the rule above. M3: every laptop loads and generates with all seven evaluation models before the overnight run, and the submission zip is built once as a rehearsal. M4: the final checks run on the unzipped archive of the reviewed commit (`team/REVIEW.md`).
 
@@ -224,13 +225,13 @@ Bonus items (third round, KTO, 3B QLoRA, asynchronous loop) are attempted only a
 | # | Item | Owner | Decide by |
 |---|---|---|---|
 | 1 | Main GPU and backup | Decided 4 Dec: PARAM Rudra, Colab as backup (section 1) | Done |
-| 2 | Approved Hugging Face access to `meta-llama/Llama-3.2-1B-Instruct` | Each member requests; Pinaksh confirms all three are approved | Fri 4, M1 |
+| 2 | Approved Hugging Face access to `meta-llama/Llama-3.2-1B-Instruct` | Each member requests; Pinaksh confirms all three are approved | Sun 6, M1 |
 | 3 | The Lec27 `train/` folder (`common.py`, `dpo_sql.py`, `sample_rollouts.py`), cited by the spec but missing from `lab.zip`. Until it arrives we use our own pass@k and TRL's default sigmoid DPO (briefs) | Pinaksh asks the professor | Ask Fri 4 |
 | 4 | How the losses use Bhaskera | Decided 4 Dec: Bhaskera's model loading and LoRA set-up with our own loss loop (section 1) | Done |
-| 5 | Viva date and format, submission format (team repository and/or individual zips, contribution video), report and slide templates | Pinaksh asks the professor or watches Classroom | Mon 7, M3 (the zip rehearsal needs it) |
-| 6 | Code style for this project (earlier projects: simple names, simple flow, no comments) | All three; Pinaksh records it here | Fri 4, at the kickoff call, before any code is written |
-| 7 | The A2 option (grammar, pruning or prompt-lookup speculative decoding) | Pinaksh proposes, team agrees | Sat 5 |
-| 8 | Q5, our own ablation: one of β, ε, C, std normalisation of A (Dr. GRPO), LoRA targets or rank, or the round-2 DPO reference | Reehan proposes, team agrees | Sun 6, M2 (the run is on Tue 8) |
+| 5 | Viva date and format, submission format (team repository and/or individual zips, contribution video), report and slide templates | Pinaksh asks the professor or watches Classroom | Tue 8, M3 (the zip rehearsal needs it) |
+| 6 | ~~Code style for this project~~ **Closed 6 Dec:** simple names, plain functions, one short header comment per file, no docstrings, a smoke test for every script (the style `rl/` and `exp/` already use) | All three; Pinaksh records it here | Closed Sun 6 |
+| 7 | The A2 option (grammar, pruning or prompt-lookup speculative decoding) | Pinaksh proposes, team agrees | Mon 7, M2 |
+| 8 | Q5, our own ablation: one of β, ε, C, std normalisation of A (Dr. GRPO), LoRA targets or rank, or the round-2 DPO reference | Reehan proposes, team agrees | Mon 7, M2 (the run is on Wed 9) |
 
 A short email to the professor, who invited direct questions, could settle items 3 and 5 at once.
 
@@ -246,3 +247,5 @@ A short email to the professor, who invited direct questions, could settle items
 | 4 Dec 2026 | Review roles: Pinaksh reviews all three parts' pull requests before merging (previously each part had one other member as reviewer). Interfaces unchanged (v1.2) | Pinaksh |
 | 4 Dec 2026 | Decisions recorded in section 1: bf16 LoRA instead of QLoRA; Bhaskera's model loading with our own loss loop and one shared loader (open item 4 closed); PARAM Rudra as main GPU with Colab as backup (open item 1 closed); WSL with Python 3.12 on Windows laptops. Section 6 adds cache paths on the shared login. Interfaces unchanged (v1.2) | Pinaksh |
 | 4 Dec 2026 | Decision recorded in section 1: LoRA dropout 0 for every run, so that ρ = 1 at the first step (I3). Interfaces unchanged (v1.2) | Pinaksh |
+| 6 Dec 2026 | Schedule revised, because the sampler missed M1 on Fri 4: M1 Sun 6 16:00, M2 Mon 7 18:00, M3 Tue 8 20:00; M4 (Thu 10 14:00) and the submission unchanged. Section 5 (table and rules), the dates of open items 2, 5, 7 and 8, the checkpoint table in `team/MERGE.md`, the day table in `team/WORKFLOW.md` and the due times in `team/README.md` section 4 moved to match. Interfaces unchanged (v1.2) | Pinaksh |
+| 6 Dec 2026 | Code style decided (open item 6 closed): simple names, plain functions, one short header comment per file, no docstrings, a smoke test for every script. Existing code in `rl/` and `exp/` already follows it. Interfaces unchanged (v1.2) | Pinaksh |
