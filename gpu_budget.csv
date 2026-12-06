@@ -1,0 +1,5 @@
+date,purpose,minutes,outcome,gpu_type,job_id
+2026-12-04,TA sample job (Bhaskera SFT sanity check; --cpus-per-task 24),8,failed: Ray worker needs 32 CPUs; startup timed out; cancelled,A100,817651
+2026-12-04,TA sample job (Bhaskera SFT sanity check; guide flags),5,completed: 21 LoRA steps; loss 2.32 to 0.05,A100,817654
+2026-12-05,GPU smoke test: rl/prepass.py on the 3-task synthetic fixture (real Llama; bf16),3,completed: 3 tasks; 653 tokens; 2:16 incl. start-up,A100,818377
+2026-12-05,GPU smoke test: rl/train.py --loss b2 --max-steps 2 on the fixture,2,completed: rho check passed; 2 steps; 1:47 incl. start-up,A100,818378
