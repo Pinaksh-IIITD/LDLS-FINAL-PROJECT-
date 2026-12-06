@@ -115,15 +115,38 @@ checks/c1_rescore/run_c1.sh data/r1/parts/shard-1.jsonl r1-shard-1 --lora adapte
 
 It teacher-forces the first tasks of the file (at least 20 completions) in the same batch layout as sampling and writes the per-token differences to `results/c1/<name>.csv` and a summary to `results/c1/<name>.json`; it fails unless every token is within 1e-3. It also rescores the same completions one at a time in a single batch each (`<name>-full-layout.*`). That layout gives different logprobs, because llama.cpp quantizes activations to 8 bits before the Q4 matrix products and a different batch layout changes the rounding, so C1 must always use the sampling layout.
 
-## 5. Tests
+## 5. Check C5
+
+C5 compares the adapter converted to GGUF with the Hugging Face model with the same adapter merged. It runs after a GPU round, on the laptop, once `adapters/NAME/` (the PEFT files) and `adapters/NAME.gguf` exist and the GGUF is listed in `models/models.lock`.
+
+```bash
+PY=python scripts/convert_adapter.sh dpo-r1                  # adapters/dpo-r1.gguf (LoRA route)
+python checks/c5_roundtrip/c5.py dpo-r1 --with-base          # results/c5/dpo-r1.json and .jsonl
+python checks/c5_roundtrip/c5.py dpo-r1 --route merge        # only if the LoRA route does not convert
+```
+
+It takes 20 rows spread evenly over the round-0 rollout file (`--rollouts`, default `data/r0/rollouts.jsonl`) and gives both models the same prompt token IDs. `build/bin/c5_greedy` decodes greedily with llama.cpp on the Q4_K_M base with `--lora` (or on the merged fallback model); the Hugging Face side decodes greedily from the merged model. Both stop at an end-of-generation token or after 384 tokens. The JSON reports:
+
+| Key | Meaning |
+|---|---|
+| `identical`, `agreement_rate` | Prompts whose greedy token IDs are identical, and their share |
+| `mean_prefix_share` | Mean share of the tokens before the first difference |
+| `top1_agreement` | Under teacher forcing on the fixed sample, the share of positions where both models have the same top token |
+| `ppl_gguf`, `ppl_hf` | Perplexity of each model on the fixed sample: completion 0 of the same 20 rows |
+| `ppl_behavior` | The same perplexity from the stored `behavior_logprobs` (the base model in the sampling layout) |
+| `base` | With `--with-base`: the same comparison without the adapter, as a reference for the Q4_K_M quantization alone |
+
+Greedy outputs of Q4_K_M and bfloat16 models part at near-ties (for example a line break against a space between SQL clauses), so exact agreement over long outputs is lower than the top-1 agreement; the `base` reference shows how much of the gap comes from the quantization and not from the conversion. The Hugging Face side runs in bfloat16, as in training (float32 needs about 7.8 GB of memory, over the 4.5 GB limit), and computes the logits in float32 so that bfloat16 rounding of the logits makes no false ties. It takes about one minute per prompt on the laptop, so about 20 minutes, or 40 minutes with `--with-base`.
+
+## 6. Tests
 
 ```bash
 python -m pytest sampler/tests checks/tests scripts/tests tools/tests
 ```
 
-The smoke tests run the sampler on one or two train tasks with G = 8 (format I2, the Hugging Face prompt IDs and text, the fixture repeated exactly on the laptop that sampled it, C1, `--resume`, naive mode), check I1 on every prompt, repeat C1 on the fixture, rebuild llama.cpp, convert a random adapter made on CPU and sample with it, write one timing row, and check that `tools/validate.py` rejects broken rows. They need the build and the GGUF. The tests that need the Hugging Face files in `models/hf` are skipped without them, the C1 fixture test runs only on the laptop that sampled the fixture, and the chain check runs once `rl/` is on `main`. They take several minutes, because they run the model on the CPU.
+The smoke tests run the sampler on one or two train tasks with G = 8 (format I2, the Hugging Face prompt IDs and text, the fixture repeated exactly on the laptop that sampled it, C1, `--resume`, naive mode), check I1 on every prompt, repeat C1 on the fixture, rebuild llama.cpp, convert a random adapter made on CPU, sample with it and run C5 on two prompts, write one timing row, and check that `tools/validate.py` rejects broken rows. They need the build and the GGUF. The tests that need the Hugging Face files in `models/hf` are skipped without them, the C1 fixture test runs only on the laptop that sampled the fixture, and the chain check runs once `rl/` is on `main`. They take several minutes, because they run the model on the CPU.
 
-## 6. For Pinaksh: model files and prompts
+## 7. For Pinaksh: model files and prompts
 
 These steps need Hugging Face access to `meta-llama/Llama-3.2-1B-Instruct` (log in once with `hf auth login`).
 
@@ -132,3 +155,15 @@ PY=python scripts/make_model.sh        # download at the pinned revision, conver
 python sampler/render_prompts.py       # sampler/prompts.jsonl from the chat template
 python checks/i1_template/check_i1.py  # I1: llama-tokenize vs Hugging Face IDs for every prompt
 ```
+
+### After a retune of the train tasks
+
+When some train tasks are replaced by new ones (new task IDs, the held-out rows unchanged), only the new tasks are sampled. Render the prompts again and check I1 as above, then:
+
+```bash
+python sampler/keep_rows.py --out data/r0/parts/retune-all.jsonl data/r0/parts/shard-{1,2,3}.jsonl
+build/bin/sampler --split train --n 8 --round 0 --threads 4 --resume --out data/r0/parts/retune-all.jsonl
+python sampler/keep_rows.py --new --out data/r0/parts/retune-new.jsonl data/r0/parts/retune-all.jsonl data/r0/parts/shard-{1,2,3}.jsonl
+```
+
+The first command copies the old rows of the tasks that stay, in task-list order, and stops if any of them has `prompt_ids` that differ from the new `sampler/prompts.jsonl`; it prints the counts and the new and dropped task IDs. `--resume` then samples only the tasks that are missing, with the usual seeds (`seed:round:task_id:i`), so the kept rows are exactly the old rows. The last command copies the rows of the new tasks to their own file.
