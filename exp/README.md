@@ -86,6 +86,16 @@ The numbers behind the plots go to `plots/numbers.json`, which the report reads,
 python exp/plots.py
 ```
 
+### `exp/retune_tasks.py`
+
+The round-0 retune (`PLAN.md` section 8, 6 Dec). Round 0 left 130 of 212 train tasks with no correct completion (61.3%, over the 60% rule), so one batch of 16 all-wrong train tasks was replaced by 16 easier tasks. The script is run once on the list from `env/lab/data/make_tasks.py` (seed 2026) and edits `env/lab/data/tasks.jsonl`; the generator itself is unchanged, because it draws all templates from one random stream and running it again with other counts would also change the held-out tasks.
+
+- Dropped: the highest-numbered tasks of zero-solve templates that lie after train position 142: T18 (2), T21 (3), T22 (3), T24 (2), T26 (3), T27 (3). Every template keeps at least seven tasks, and the 3-task fixture stays train `--shard 1/71`.
+- Added: 4 tasks each from T04 (single-table filter), T11 (single-table count), T12 and T13 (one join), made by the lab's own templates and quality filters with a separate random stream (seed 20261206). They get new IDs (T04-11 to T13-14) and are appended at the end of the train order.
+- The 40 held-out rows stay byte-identical. With `--scored`, the script stops unless every dropped task has no correct completion in that file.
+
+`exp/tests/test_retune_tasks.py` rebuilds the committed list from the generator plus the retune, byte for byte. Only the 16 new tasks are sampled (`sampler/README.md` section 7); the other 196 rows are the round-0 rows as sampled.
+
 ## Tests
 
 `python -m pytest exp -q` runs every script on `fixtures/synthetic_rollouts.jsonl` or on files made from it, and checks the outputs with `tools/validate.py`. Note: with the lab's length ratio of 1.5, the synthetic fixture gives no DPO pair (its wrong answers are much shorter than its right ones; the lab's own `mine_pairs.py` gives the same result), so the pair test uses a copy with length-matched wrong answers.

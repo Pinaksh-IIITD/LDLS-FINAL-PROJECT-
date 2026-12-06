@@ -4,9 +4,9 @@ Update this at the end of every work session. The others read it with `git show 
 
 ## Status
 
-- Working on: the one retune batch (16 all-wrong train tasks replaced). Ready to sample the 16 new tasks (8 answers each, base settings) as soon as Ishan's task list is pushed; C5 is ready for the first adapter.
-- Next: sample the 16 new tasks and hand Ishan the 128 answers with their hash; then Mon 7: C5 and C1 on the first adapter, the A2 proposal (open item 7), the `dpo-r1` and `b2-r1` pilots (`--shard 1/7`), the timing rows (naive and A1), then M2 at 18:00.
-- Waiting for (from whom): Ishan: the frozen task list for the retune (16 replaced IDs, 16 new questions: 8 single-table, 8 one-join; every train template family kept; the 40 held-out rows byte-identical), then the 212-task file, counts and pairs (Mon 7 09:00).
+- Working on: Ishan's work too, while he is unavailable (from 6 Dec night; `PLAN.md` section 2). Round-0 retune applied (`exp/retune_tasks.py`); the 196 kept rows are ready; the 16 new tasks are sampled right after the retune commit.
+- Next: sample the 16 new tasks (128 answers); official scored `data/r0/rollouts.jsonl` (212 tasks), calibration, pairs to Reehan by Mon 7 09:00; then C5/C1 on the first adapter, the pilots, A2 proposal, timing rows, Q1, M2 at 18:00 (full list: my checklist).
+- Waiting for (from whom): Reehan: round-1 adapters after the pairs; the review fixes listed in the handoff.
 - Questions for the team: the A2 option (open item 7, decide at M2).
 
 ## Hand-offs I made
@@ -18,6 +18,10 @@ Update this at the end of every work session. The others read it with `git show 
 | 2026-12-06 12:28 | `models/llama-3.2-1b-instruct-Q4_K_M.gguf` (drive `LDLS-Final-Data/models/`; hash in `models/models.lock`) | 59a46f096af5 | – | All |
 
 ## Log (newest first)
+
+### 2026-12-06 (night: take-over and retune)
+- Ishan is unavailable for now; I take over his paths until he returns (`PLAN.md` section 2, `team/owners.txt`, `team/README.md` section 2).
+- Retune applied with `exp/retune_tasks.py` (README in `exp/`): 16 all-wrong tasks dropped from T18, T21, T22, T24, T26, T27 (all after train position 142, so the fixture stays `--shard 1/71`); 16 new tasks from T04, T11 (single-table) and T12, T13 (one join) with the lab's templates and filters (seed 20261206), appended to the train order. Held-out rows byte-identical; I1 passes on all 252 prompts; `sampler/keep_rows.py` keeps 196 rows, every prompt ID checked. `tasks.jsonl` SHA-256 `2962a50610bb`.
 
 ### 2026-12-06 (late night: retune batch and C5)
 - Agreed plan: one retune batch only. The base prompt and the original round-0 baseline (130/212 tasks with k = 0, 82 mixed tasks, 84 pairs) are kept. No second retune.
