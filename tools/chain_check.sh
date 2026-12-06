@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # M1 gate (team/MERGE.md): fixture rollouts -> score -> pairs -> prepass dry run -> training dry runs, validated after every step.
 # Writes only into $TMPDIR/chain/ and stops at the first failure. SAMPLE=1 samples the 3 tasks again instead of using the fixture.
+[ -n "${BASH_VERSION:-}" ] || exec bash "$0" "$@"
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
