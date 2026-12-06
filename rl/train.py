@@ -251,7 +251,7 @@ def main(argv=None):
             "normalisation": "mean over pairs" if args.loss == "dpo" else "sum over tokens / tokens of kept completions, for both the policy-gradient and the KL term",
             "kl": None if args.loss == "dpo" else "k3 = kappa - 1 - log kappa, kappa = pi_ref / pi_theta per token",
             "naive": "w = 1, pi_old = mu" if naive else None,
-            "dpo_reference": rounds[0]["policy"] + " (ref_logprobs of the prepass)" if args.loss == "dpo" else None,
+            "dpo_reference": "base (ref_logprobs of the prepass, I3)" if args.loss == "dpo" else None,
             "lora_r": LORA["r"], "lora_alpha": LORA["alpha"], "lora_dropout": args.lora_dropout,
             "lora_targets": TARGETS, "dtype": DTYPE, "optimizer": "AdamW, weight decay 0",
             "grad_clip": args.grad_clip, "seed": args.seed, "init_adapter": args.init_adapter,
