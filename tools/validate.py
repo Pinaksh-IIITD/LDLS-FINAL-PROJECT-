@@ -224,7 +224,7 @@ def rollouts(path, args):
             first = same
         elif same != first:
             err(w, f"sampler fields differ from row 1: {same} vs {first}")
-        key = (s.get("prompt_variant"), r["task_id"])
+        key = (s.get("prompt_variant"), s.get("mode") == "synthetic", r["task_id"])
         if key in prompts and prompts[key][1] != r.get("prompt_ids"):
             err(w, f"prompt_ids differ from {prompts[key][0]} for the same task and prompt_variant")
         prompts.setdefault(key, (str(path), r.get("prompt_ids")))
