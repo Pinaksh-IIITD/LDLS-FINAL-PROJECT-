@@ -56,6 +56,17 @@ def test_rejects_duplicates_mixed_samplers_and_wrong_g(tmp_path):
     assert not out.exists()
 
 
+def test_rejects_parts_from_another_mode_or_a2(tmp_path):
+    rows = rows_of(FIXTURE)
+    out = tmp_path / "rollouts.jsonl"
+    for key, value in (("mode", "naive"), ("a2", {"draft": 4})):
+        write(tmp_path / "a.jsonl", rows[:2])
+        write(tmp_path / "b.jsonl", [dict(rows[2], sampler=dict(rows[2]["sampler"], **{key: value}))])
+        done = run("exp/score.py", tmp_path / "a.jsonl", tmp_path / "b.jsonl", "--out", out)
+        assert done.returncode == 1, key
+        assert "sampler differs" in done.stdout and repr(key) in done.stdout, done.stdout
+        assert not out.exists()
+
 def test_split_and_shard_must_match(tmp_path):
     out = tmp_path / "rollouts.jsonl"
     done = run("exp/score.py", FIXTURE, "--out", out, "--split", "train", "--shard", "1/71")

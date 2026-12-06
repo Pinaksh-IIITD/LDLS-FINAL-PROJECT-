@@ -38,11 +38,17 @@ def save(fig, out, name):
 
 
 def log_ratios(rollouts, prepass):
-    old = {r["task_id"]: r["old_logprobs"] for r in read_jsonl(prepass)}
+    pre, rows = read_jsonl(prepass), read_jsonl(rollouts)
+    ids = [r["task_id"] for r in rows]
+    if len(set(ids)) != len(ids) or sorted(ids) != sorted(r["task_id"] for r in pre):
+        raise SystemExit(f"{prepass} and {rollouts} do not hold the same tasks once each")
+    old = {r["task_id"]: r["old_logprobs"] for r in pre}
     seqs = []
-    for r in read_jsonl(rollouts):
-        for mu, pi in zip(r["behavior_logprobs"], old[r["task_id"]]):
-            seqs.append([p - m for p, m in zip(pi, mu)])
+    for r in rows:
+        mus, pis = r["behavior_logprobs"], old[r["task_id"]]
+        if len(mus) != len(pis) or any(len(mu) != len(pi) for mu, pi in zip(mus, pis)):
+            raise SystemExit(f"{prepass} and {rollouts} differ in length for {r['task_id']}")
+        seqs.extend([p - m for p, m in zip(pi, mu)] for mu, pi in zip(mus, pis))
     return seqs
 
 
