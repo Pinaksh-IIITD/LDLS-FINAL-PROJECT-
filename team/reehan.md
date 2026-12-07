@@ -28,7 +28,7 @@ Tick each box when its "done when" holds.
   - **C4:** with µ = π_old = π_θ and no clipping active, the autograd gradient of B2 (β = 0) equals the gradient of REINFORCE with a group baseline (`torch.allclose`).
 - [x] `rl/prepass.py`: writes I3 v1.2 to `data/r{s}/prepass-{policy}.jsonl` (`old_logprobs`, `ref_logprobs`, and `meta` with `policy`, `weights_sha256`, `rollouts`, `rollouts_sha256` of the scored rollout file, `dtype`, `hf_revision`, `job_id`), aligned with `token_ids` (same lengths, checked). Its `--dry-run` is step 4 of the M1 chain check (`MERGE.md`). **Load the model exactly as training loads it** (same 4-bit config, same compute dtype, same LoRA targets), so that ρ = 1 at the first step; π_ref is the same model with the adapter disabled.
 - [x] `rl/train.py` with `--dry-run` (2 batches, tiny model, CPU). Writes `adapters/{name}/` with `adapter_config.json`, `train_log.csv` (I6) and `meta.json` (base revision, round, loss, every hyperparameter, data files with hashes, GPU type, git commit). Saves a checkpoint often enough to survive a disconnect. Stops with an error when there is nothing to learn from (no pair for DPO; no task with mixed rewards for B2 and naive B2), and logs how many pairs or groups it used (`PLAN.md` I6). Has `--max-steps` (needed for `b2-r2-fresh`). *Done when* the dry run passes for DPO, B2 and naive B2, each with at least one optimizer update.
-- [ ] Sanity check before any real job: on the first real batch, before the first update, `|log ρ_t|` is ≈ 0 for every token. If not, π_old and π_θ are not computed the same way.
+- [x] Sanity check before any real job: on the first real batch, before the first update, `|log ρ_t|` is ≈ 0 for every token. If not, π_old and π_θ are not computed the same way.
 - [x] Merge M1.
 
 ## Fri 4 night: round 0
@@ -37,8 +37,8 @@ Tick each box when its "done when" holds.
 
 ## Sat 5 Dec: prepass 1 and round 1 on the GPU
 
-- [ ] Prepass 1 on the scored round-0 rollouts → `data/r0/prepass-base.jsonl` (π_old = π_ref = base, one pass fills both). Check it with `python tools/validate.py data/r0/prepass-base.jsonl --rollouts data/r0/rollouts.jsonl`. Hand it to Ishan (Q1 histogram).
-- [ ] Three bf16 LoRA runs from the base: `dpo-r1` (round-0 pairs), `b2-r1`, `naive-r1` (all round-0 rollouts). LoRA on the attention and MLP projections (`q,k,v,o,gate,up,down`); record rank, alpha and learning rate.
+- [x] Prepass 1 on the scored round-0 rollouts → `data/r0/prepass-base.jsonl` (π_old = π_ref = base, one pass fills both). Check it with `python tools/validate.py data/r0/prepass-base.jsonl --rollouts data/r0/rollouts.jsonl`. Hand it to Ishan (Q1 histogram).
+- [x] Three bf16 LoRA runs from the base: `dpo-r1` (round-0 pairs), `b2-r1`, `naive-r1` (all round-0 rollouts). LoRA on the attention and MLP projections (`q,k,v,o,gate,up,down`); record rank, alpha and learning rate.
 - [ ] Every job, failed ones too: a row in `gpu_budget.csv` (date, purpose, minutes, outcome, GPU type, job ID). One GPU, at most 40 minutes, CPU smoke test first.
 - [ ] Upload the adapters to `LDLS-Final-Data/adapters/` and tell Pinaksh, who converts them and runs C5.
 

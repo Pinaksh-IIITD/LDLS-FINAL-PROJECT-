@@ -3,3 +3,7 @@ date,purpose,minutes,outcome,gpu_type,job_id
 2026-12-04,TA sample job (Bhaskera SFT sanity check; guide flags),5,completed: 21 LoRA steps; loss 2.32 to 0.05,A100,817654
 2026-12-05,GPU smoke test: rl/prepass.py on the 3-task synthetic fixture (real Llama; bf16),3,completed: 3 tasks; 653 tokens; 2:16 incl. start-up,A100,818377
 2026-12-05,GPU smoke test: rl/train.py --loss b2 --max-steps 2 on the fixture,2,completed: rho check passed; 2 steps; 1:47 incl. start-up,A100,818378
+2026-12-07,Prepass 1: base logprobs (pi_old = pi_ref) on data/r0/rollouts.jsonl (212 tasks; 1696 completions),4,completed: 212 tasks; 194584 tokens; 3:01 incl. start-up,A100,818961
+2026-12-07,dpo-r1: DPO round 1 from base on data/r0/pairs.jsonl (99 pairs; batch 8; 2 passes),3,completed: 2:30 incl. start-up,A100,818966
+2026-12-07,b2-r1: B2 round 1 from base on data/r0/rollouts.jsonl (95 mixed groups; batch 4; 2 passes),4,completed: rho check passed; 3:13 incl. start-up,A100,818967
+2026-12-07,naive-r1: naive B2 round 1 from base on data/r0/rollouts.jsonl (95 mixed groups; batch 4; 2 passes; w = 1; pi_old = mu),4,completed: 3:28 incl. start-up,A100,819131

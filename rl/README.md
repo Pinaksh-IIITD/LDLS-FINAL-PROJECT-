@@ -40,7 +40,7 @@ Settings passed to `build_model`: `dtype: bfloat16`, `attn_impl: sdpa`, `fused_l
 | DPO | β 0.1 (TRL's default; the spec does not fix it); sequence logprob = sum over completion tokens, including the stop token; reference = `ref_logprobs` of the prepass (the base model in round 1) |
 | Logged metrics | DPO: loss, margin, accuracy, lr. B2: loss, pg_loss, kl, clip_frac (share of tokens with ρ outside [1−ε, 1+ε]), mean_w, trunc_frac (share with π_old/µ > C), lr |
 
-`train.py` stops with an error when it has nothing to learn from (no pair for DPO, no task with mixed rewards for B2), when a prepass was computed from a different rollout file (its `rollouts_sha256` differs), when a rollout file is not scored, or when prepass lengths differ from `token_ids`. It prints how many pairs or groups and completions it learns from, and writes the same counts to `meta.json` under `used` (for analysis Q3).
+`train.py` stops with an error when it has nothing to learn from (no pair for DPO, no task with mixed rewards for B2), when a prepass was computed from a different rollout file (its `rollouts_sha256` differs), when a rollout file is not scored, when prepass lengths differ from `token_ids`, when two `--rollouts` files are identical (round 2 needs different fresh and stale files), or when `--resume` finds a checkpoint made from other input files (each checkpoint stores the SHA-256 of every data file and of `--init-adapter`). `prepass.py` refuses `--adapter` with `--policy base`, so a prepass labelled `base` never comes from an adapter. It prints how many pairs or groups and completions it learns from, and writes the same counts to `meta.json` under `used` (for analysis Q3).
 
 ## Set-up on a laptop (WSL, Ubuntu 24.04, Python 3.12)
 

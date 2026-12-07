@@ -1,0 +1,61 @@
+{
+  "hf_revision": "9213176726f574b556790deb65791e0c5aa438b6",
+  "round": 1,
+  "loss": "dpo",
+  "hyperparameters": {
+    "lr": 5e-06,
+    "warmup_steps": 10,
+    "schedule": "linear warm-up, then constant",
+    "batch": 8,
+    "batch_unit": "pairs",
+    "passes": 2,
+    "max_steps": null,
+    "steps": 26,
+    "beta": 0.1,
+    "epsilon": null,
+    "C": null,
+    "advantage": null,
+    "normalisation": "mean over pairs",
+    "kl": null,
+    "naive": null,
+    "dpo_reference": "base (ref_logprobs of the prepass, I3)",
+    "lora_r": 16,
+    "lora_alpha": 32,
+    "lora_dropout": 0.0,
+    "lora_targets": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj",
+      "gate_proj",
+      "up_proj",
+      "down_proj"
+    ],
+    "dtype": "bfloat16",
+    "optimizer": "AdamW, weight decay 0",
+    "grad_clip": 1.0,
+    "seed": 0,
+    "init_adapter": null
+  },
+  "data": [
+    {
+      "path": "data/r0/pairs.jsonl",
+      "sha256": "849a0f41ca524e17080154ad6f45618d7a7e79c766f589f0b8c3ae591c530001"
+    },
+    {
+      "path": "data/r0/prepass-base.jsonl",
+      "sha256": "4e17ea76f3227b179da7bf34bb54440e7d3bf294a0d8107a65ac432c58410f50"
+    },
+    {
+      "path": "data/r0/rollouts.jsonl",
+      "sha256": "a5046c4817b80a2b1e5e1e2354e431d0462cb7e396d7afc90f8bd351dc6e6f32"
+    }
+  ],
+  "used": {
+    "pairs": 99,
+    "completions": 198
+  },
+  "gpu": "NVIDIA A100 80GB PCIe",
+  "git_commit": "8d4b8dca1cca8221989dce934fb4bd83519570b4",
+  "weights_sha256": "cec85e57b7dbbe491ff60a92094c474896e885f94c7174b986928f3fda07de4f"
+}

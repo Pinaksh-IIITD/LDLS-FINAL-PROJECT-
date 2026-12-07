@@ -22,6 +22,8 @@ RHO_LIMIT = 1e-2
 def load_rounds(rollout_paths, prepass_paths):
     if len(rollout_paths) != len(prepass_paths):
         raise SystemExit("give one --prepass file for each --rollouts file, in the same order")
+    if len({sha256(p) for p in rollout_paths}) < len(rollout_paths):
+        raise SystemExit("two --rollouts files are identical: fresh and stale data must be different files")
     rounds = []
     for rpath, ppath in zip(rollout_paths, prepass_paths):
         rows = read_jsonl(rpath)
@@ -112,10 +114,11 @@ def batch_for(step, items, size, seed):
     return [items[j] for j in order[i * size:(i + 1) * size]], per_pass
 
 
-def save_checkpoint(path, model, optimizer, scheduler, step):
+def save_checkpoint(path, model, optimizer, scheduler, step, inputs):
     path.mkdir(parents=True, exist_ok=True)
     state = {"lora": {k: v for k, v in model.state_dict().items() if "lora_" in k},
-             "optimizer": optimizer.state_dict(), "scheduler": scheduler.state_dict(), "step": step}
+             "optimizer": optimizer.state_dict(), "scheduler": scheduler.state_dict(), "step": step,
+             "inputs": inputs}
     torch.save(state, path / "last.pt.tmp")
     (path / "last.pt.tmp").replace(path / "last.pt")
 
@@ -202,9 +205,15 @@ def main(argv=None):
 
     cols = DPO_COLS if args.loss == "dpo" else B2_COLS
     log_path, ckpt = out / "train_log.csv", out / "checkpoints"
+    data = sorted(set(args.rollouts + args.prepass + (args.pairs or [])))
+    inputs = sorted(sha256(p) for p in data)
+    if args.init_adapter:
+        inputs.append(sha256(Path(args.init_adapter) / "adapter_model.safetensors"))
     start = 0
     if args.resume and (ckpt / "last.pt").exists():
         state = torch.load(ckpt / "last.pt", map_location=device)
+        if state.get("inputs") != inputs:
+            raise SystemExit(f"{ckpt / 'last.pt'} was made from other input files; start again without --resume")
         model.load_state_dict(state["lora"], strict=False)
         optimizer.load_state_dict(state["optimizer"])
         scheduler.load_state_dict(state["scheduler"])
@@ -233,10 +242,9 @@ def main(argv=None):
             csv.writer(f, lineterminator="\n").writerow([f"{row[c]:.6g}" if c != "step" else step for c in cols])
         print(" ".join(f"{c}={row[c]:.4g}" for c in cols if c in row))
         if step % args.save_every == 0 or step == total_steps:
-            save_checkpoint(ckpt, model, optimizer, scheduler, step)
+            save_checkpoint(ckpt, model, optimizer, scheduler, step, inputs)
 
     weights = save_adapter(out, model, base_name, revision)
-    data = sorted(set(args.rollouts + args.prepass + (args.pairs or [])))
     meta = {
         "hf_revision": revision,
         "round": args.round,

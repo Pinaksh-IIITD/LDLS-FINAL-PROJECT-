@@ -4,9 +4,9 @@ Update this at the end of every work session. The others read it with `git show 
 
 ## Status
 
-- Working on: round-0 shard 2/3 done (hand-off below); PR #3 merged at M1, review fixes in `d5cec60`.
-- Next: prepass 1 and `dpo-r1`, `b2-r1`, `naive-r1` as soon as the scored round-0 rollouts and pairs arrive; Q5 proposal (open item 8, by M2 Mon 7 18:00); round-2 DPO reference; Colab backup check.
-- Waiting for (from whom): scored `data/r0/rollouts.jsonl` and `data/r0/pairs.jsonl` (Ishan, after all three shards are in).
+- Working on: round 1 done on PARAM Rudra (prepass 1, `dpo-r1`, `b2-r1`, `naive-r1`; about 15 GPU minutes); review fixes for `d5cec60` with tests; M2 pull request.
+- Next: round-1 shard 2/3 on my laptop once the pilot winner and its GGUF hash are posted (Mon evening); prepass 2 and round 2 on Tue; the Q5 switch-rule measurement (stale and fresh share of w > 2) before `b2-r2-c5`.
+- Waiting for (from whom): Pinaksh: pilot winner and its GGUF hash (after C5), then the scored round-1 rollouts and pairs (Tue about 09:00).
 - Questions for the team:
   1. On PARAM Rudra, `master/env.sh` sets `HF_HOME`, `HF_HUB_CACHE`, `TORCH_HOME` and `UV_CACHE_DIR` to the shared `master/cache` without a fallback, so they must be exported again into `group_5` after sourcing it, before any download.
 
@@ -14,9 +14,24 @@ Update this at the end of every work session. The others read it with `git show 
 
 | Date and time | File (drive or repository path) | SHA-256 (first 12) | Rows | For |
 |---|---|---|---|---|
+| 2026-12-07 14:40 | `data/r0/prepass-base.jsonl` (drive `LDLS-Final-Data/data/r0/`) | 4e17ea76f322 | 212 | Pinaksh (Q1) |
+| 2026-12-07 14:50 | `adapters/dpo-r1/` (drive `LDLS-Final-Data/adapters/`; weights SHA-256) | cec85e57b7db | – | Pinaksh (GGUF, C5, pilot) |
+| 2026-12-07 16:00 | `adapters/naive-r1/` (drive `LDLS-Final-Data/adapters/`; weights SHA-256) | a783429add18 | – | Pinaksh (GGUF, evaluation) |
+| 2026-12-07 14:50 | `adapters/b2-r1/` (drive `LDLS-Final-Data/adapters/`; weights SHA-256) | 4bf8c6681c89 | – | Pinaksh (GGUF, C5, pilot) |
 | 2026-12-06 16:44 | `data/r0/parts/shard-2.jsonl` (drive `LDLS-Final-Data/data/r0/parts/`) | fcc17dc454c4 | 71 | Ishan (scoring), Pinaksh |
 
 ## Log (newest first)
+
+### 2026-12-07
+- Review fixes after `d5cec60`, each with a test that fails on the old code (checked by running the new tests against the old files: 4 failed): `prepass.py` refuses `--adapter` with `--policy base`; `train.py` refuses identical `--rollouts` files (fresh and stale in round 2) and refuses `--resume` from a checkpoint made from other inputs (the checkpoint stores the SHA-256 of every data file and of the init adapter); `rl/job.sh` goes on when `nvidia-smi` exists but cannot reach the driver (tested with a fake `nvidia-smi` that exits 9). The round-2 test now uses a different stale file. `rl/tests`: 33 passed.
+- Round 0 received from Pinaksh: `rollouts.jsonl` (212 rows, `a5046c4817b8`) and `pairs.jsonl` (99 rows, `849a0f41ca52`); hashes match; both pass `tools/validate.py` (from `origin/pinaksh`, task list `2962a50610bb`). 1,696 completions, 95 mixed tasks, mean reward 0.136.
+- CPU smoke tests: `rl/tests` 29 passed; dry runs on the real round-0 files pass for prepass and `dpo-r1` on the laptop. The `b2-r1` dry run ran out of memory on the laptop (WSL capped at 5 GB; one group of 8 sequences of about 950 tokens gives about 4 GB of logits), so the B2 and naive B2 dry runs ran on a PARAM Rudra CPU node (job 818963, `cpu` partition): 95 groups, 760 completions, 2 steps each, ρ check passed.
+- Prepass 1 (job 818961, A100, 3:01): `data/r0/prepass-base.jsonl`, 212 rows, 194,584 tokens, validates against the rollouts. Per token, log(π_old/µ): mean −0.045, mean absolute 0.150, 99th percentile of the absolute value 1.35; 1.19% of tokens have w > 2 (truncated at C = 2). `nvidia-smi` lists both GPUs of the node; the job uses one.
+- `dpo-r1` (job 818966, 2:30): 99 pairs, 26 steps. Loss 0.6925 at step 1 (log 2 = 0.6931; margin 0.0013 from bf16 batching, not zero) to 0.671 at step 26, margin 0.045. It moves the model only a little (lr 5e-6, 26 steps).
+- `b2-r1` (job 818967, 3:13): 95 groups, 760 completions, 48 steps. Step 1: clip_frac 0 and the ρ check passed (|log ρ| ≈ 0); mean_w 0.989, trunc_frac 1.25%. Step 48: KL 0.0018, clip_frac 2.2%, mean_w 0.991, trunc_frac 1.0%.
+- Weights SHA-256: `dpo-r1` `cec85e57b7dbbe491ff60a92094c474896e885f94c7174b986928f3fda07de4f`, `b2-r1` `4bf8c6681c89cb0796fc1e2591ba3d477e127ec9f091ed8b077420b74135e3d7`; both adapters pass `tools/validate.py`. `naive-r1` submitted (job 819131).
+- `naive-r1` (job 819131, 3:28): 95 groups, 48 steps. Step 1: clip_frac 20.2% (π_old = µ, so the CPU–GPU gap alone pushes a fifth of the tokens outside the clip range before any update; B2 has 0%). Step 48: KL 0.0097 (about 5 times `b2-r1`'s 0.0018), clip_frac 17.8%. For Q1. Weights SHA-256 `a783429add188e802f1b88b79a7b081588f795bce58333011f3b845fa6038994`; passes `tools/validate.py`.
+- Q5 agreed with Pinaksh for M2 (open item 8): `b2-r2-c5` is `b2-r2` with C = 5 instead of 2, from the same `b2-r1` checkpoint with the same data, order, seed and step count. Switch rule, measured on Tuesday from the existing prepass: the share of stale tokens in B2's retained (mixed) groups whose raw weight π_old/µ is above 2. At 1% or more we run C = 5; below 1% we run `b2-r2-beta0` (β = 0) instead. The same share is reported for the fresh tokens, since the cap applies to both. Pinaksh converts the Wednesday adapter and scores it; the 40 held-out tasks are split 20 each between his laptop and mine. The Q5 GPU slot comes before the bonus round, because Q5 is required.
 
 ### 2026-12-06
 - Round 0, shard 2/3 on my laptop (i5-1135G7, 4 physical cores, WSL 4.8 GiB, swap 0, charger in): sampler built from `main` `8db2608` (llama.cpp `b12286`, `77e2db8c`, 14 min while the tests ran), GGUF hash OK against `models/models.lock`. `--threads 4`, 16:17 to 16:44 IST: wall 27:09, 71 rows, 568 completions (544 stop, 24 length), 67,753 completion tokens, about 42 tok/s, peak RSS 1,497,692 kB (1.43 GiB), exit 0. `tools/validate.py --lock models/models.lock --split train --shard 2/3`: OK. SHA-256 `fcc17dc454c4ec6da290fb9fbc4ff2cdb5561858b6ea3a269a40fd64ba650c6f`. Held-out evaluation share (about 1,490 completions, 2.6 times as many) should take about 70 minutes at the same speed.
