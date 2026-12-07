@@ -29,11 +29,11 @@ Tick each box when its "done when" holds.
 - [x] `rl/prepass.py`: writes I3 v1.2 to `data/r{s}/prepass-{policy}.jsonl` (`old_logprobs`, `ref_logprobs`, and `meta` with `policy`, `weights_sha256`, `rollouts`, `rollouts_sha256` of the scored rollout file, `dtype`, `hf_revision`, `job_id`), aligned with `token_ids` (same lengths, checked). Its `--dry-run` is step 4 of the M1 chain check (`MERGE.md`). **Load the model exactly as training loads it** (same 4-bit config, same compute dtype, same LoRA targets), so that ρ = 1 at the first step; π_ref is the same model with the adapter disabled.
 - [x] `rl/train.py` with `--dry-run` (2 batches, tiny model, CPU). Writes `adapters/{name}/` with `adapter_config.json`, `train_log.csv` (I6) and `meta.json` (base revision, round, loss, every hyperparameter, data files with hashes, GPU type, git commit). Saves a checkpoint often enough to survive a disconnect. Stops with an error when there is nothing to learn from (no pair for DPO; no task with mixed rewards for B2 and naive B2), and logs how many pairs or groups it used (`PLAN.md` I6). Has `--max-steps` (needed for `b2-r2-fresh`). *Done when* the dry run passes for DPO, B2 and naive B2, each with at least one optimizer update.
 - [ ] Sanity check before any real job: on the first real batch, before the first update, `|log ρ_t|` is ≈ 0 for every token. If not, π_old and π_θ are not computed the same way.
-- [ ] Merge M1.
+- [x] Merge M1.
 
 ## Fri 4 night: round 0
 
-- [ ] Build the sampler from `sampler/README.md` (after M1), check the GGUF hash against `models/models.lock`, and sample your shard (`--shard 2/3`) on your laptop (charger in, performance mode). Upload it as `data/r0/parts/shard-2.jsonl` after `python tools/validate.py <part> --lock models/models.lock --split train --shard 2/3` passes.
+- [x] Build the sampler from `sampler/README.md` (after M1), check the GGUF hash against `models/models.lock`, and sample your shard (`--shard 2/3`) on your laptop (charger in, performance mode). Upload it as `data/r0/parts/shard-2.jsonl` after `python tools/validate.py <part> --lock models/models.lock --split train --shard 2/3` passes.
 
 ## Sat 5 Dec: prepass 1 and round 1 on the GPU
 
