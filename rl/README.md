@@ -8,7 +8,7 @@ Owner: Reehan Sarmah (RL lead). Formats: `PLAN.md` section 3, interfaces v1.2 (I
 | `common.py` | The one model loader (Bhaskera's `build_model` with bf16 LoRA), the one teacher-forced logprob pass, file helpers, the tiny random Llama for dry runs |
 | `prepass.py` | Teacher-forced π_old and π_ref logprobs for a scored rollout file → `data/r{s}/prepass-{policy}.jsonl` (I3) |
 | `train.py` | LoRA training with `dpo`, `b2` or `naive_b2` → `adapters/{name}/` (I5) with `train_log.csv` (I6) and `meta.json` |
-| `tests/` | C2 (`test_bandit.py`), C3 (`test_dpo_trl.py`), C4 (`test_losses.py`), smoke tests for `prepass.py` and `train.py` |
+| `tests/` | C2 (`test_bandit.py`), C3 (`test_dpo_trl.py`), C4 (`test_losses.py`), KL term, token shift and normaliser (`test_losses.py`, `test_logprobs.py`), smoke tests for `prepass.py` and `train.py` |
 
 ## How we use Bhaskera
 
@@ -68,6 +68,9 @@ python -m pytest rl/tests -q
 | C2 | `test_bandit.py` | A softmax policy over 5 actions, trained with B2 on samples from a fixed µ = (0.4, 0.2, 0.2, 0.1, 0.1) that rarely picks the best action, converges to the best action (π > 0.8, three seeds). DPO on pairs from the same bandit prefers it too |
 | C3 | `test_dpo_trl.py` | Our DPO loss is exactly log 2 with a fresh adapter (π_θ = π_ref), through the real loader and tiny model. On 8 hand-built pairs with a perturbed adapter, our loss, margin, accuracy and gradients equal those of TRL 1.19 `DPOTrainer._compute_loss` (sigmoid loss, β 0.1 and 1.0) within 1e-4 |
 | C4 | `test_losses.py` | With µ = π_old = π_θ, β = 0 and no clipping, the autograd gradient of B2 equals that of REINFORCE with the group-normalised baseline (`torch.allclose`, float64) |
+| KL term | `test_losses.py` | With A = 0 and β > 0, the KL statistic equals Σ(e^k − 1 − k), k = log π_ref − log π_θ, and the gradient is β(1 − e^k) / (number of tokens) per token |
+| Token shift | `test_logprobs.py` | `completion_logprobs` on a padded batch of two lengths equals, for each sequence alone, the log-softmax of the logits at position p − 1 + j taken at token p + j |
+| Normaliser | `test_logprobs.py` | On two groups of different lengths, `b2_step` divides the token sum by the total token count once: `pg_loss` and the parameter gradients equal those of the same loss written by hand |
 
 Note on C3: the spec points to `Lec27/train/dpo_sql.py` for the TRL set-up, which was never posted (`PLAN.md` open item 3). TRL 1.19 has no stand-alone DPO loss function, so the test runs TRL's own loss code (`DPOTrainer._compute_loss`, settings from a real `DPOConfig`) on our per-token log-probabilities, which avoids re-tokenizing text.
 

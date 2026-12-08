@@ -92,3 +92,17 @@ def test_naive_uses_behavior_as_old_and_unit_weights():
     assert stats["clipped"] == 2
     loss.backward()
     assert logp.grad[0, 0] == 0
+
+
+def test_b2_kl_term_value_and_gradient():
+    torch.manual_seed(0)
+    mask = torch.tensor([[True, True, True, False], [True, True, False, False]])
+    logp = (torch.randn(2, 4) * 0.5 - 1).requires_grad_(True)
+    ref = logp.detach() + torch.randn(2, 4) * 0.3
+    beta, n = 0.05, 5
+    loss, stats = b2_loss(logp, logp.detach(), logp.detach(), ref, torch.zeros(2), mask, n, beta=beta)
+    k = ref - logp.detach()
+    assert stats["pg"] == 0
+    assert math.isclose(stats["kl"], ((k.exp() - 1 - k) * mask).sum().item(), rel_tol=1e-6)
+    loss.backward()
+    assert torch.allclose(logp.grad, torch.where(mask, beta * (1 - k.exp()) / n, 0.0), atol=1e-7)

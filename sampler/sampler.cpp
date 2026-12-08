@@ -24,7 +24,7 @@ static const char * llama_cpp_tag = "b12286";
 static const int max_tokens = 384;
 
 struct Prompt {
-    std::string task_id, split;
+    std::string task_id, split, variant, text;
     std::vector<llama_token> ids;
 };
 
@@ -312,13 +312,38 @@ static std::vector<Prompt> load_prompts(const std::string & path, const llama_vo
         Prompt p;
         p.task_id = j["task_id"];
         p.split = j["split"];
-        p.ids = tokenize(vocab, j["text"].get<std::string>());
+        p.variant = j.value("prompt_variant", "base");
+        if (!out.empty() && p.variant != out[0].variant) fail(path + ": mixed prompt_variant values");
+        p.text = j["text"].get<std::string>();
+        p.ids = tokenize(vocab, p.text);
         if (j.contains("hf_ids") && j["hf_ids"].get<std::vector<llama_token>>() != p.ids) {
             fail(p.task_id + ": GGUF token IDs differ from the HF token IDs (PLAN.md I1)");
         }
         out.push_back(p);
     }
     return out;
+}
+
+static void check_tasks(const std::vector<Prompt> & prompts, const std::string & path) {
+    std::ifstream f(path);
+    if (!f) fail("cannot open " + path);
+    std::map<std::string, std::vector<std::string>> order, seen;
+    std::map<std::string, std::string> question;
+    std::string line;
+    while (std::getline(f, line)) {
+        if (line.empty()) continue;
+        json j = json::parse(line);
+        order[j["split"].get<std::string>()].push_back(j["task_id"]);
+        question[j["task_id"]] = j["question"];
+    }
+    for (auto & p : prompts) {
+        seen[p.split].push_back(p.task_id);
+        auto q = question.find(p.task_id);
+        if (q == question.end() || p.text.find(q->second) == std::string::npos) {
+            fail(p.task_id + ": the prompt does not hold the question of " + path + "; render the prompts again");
+        }
+    }
+    if (seen != order) fail("the prompts and " + path + " differ in their task IDs or order; render the prompts again");
 }
 
 static int shared_prefix(const std::vector<Prompt> & prompts) {
@@ -343,12 +368,13 @@ static void quiet_log(ggml_log_level level, const char * text, void *) {
 
 static const char * usage =
     "usage: sampler --split train|heldout --out FILE [--shard k/N] [--round R] [--n G] [--mode a1|naive]\n"
-    "               [--lora FILE.gguf] [--adapter NAME] [--model FILE.gguf] [--prompts FILE] [--seed S]\n"
+    "               [--lora FILE.gguf] [--adapter NAME] [--model FILE.gguf] [--prompts FILE] [--tasks FILE] [--seed S]\n"
     "               [--threads T] [--host NAME] [--stats FILE] [--resume]\n"
     "       sampler --rescore ROLLOUTS --out FILE.csv [--layout same|full] [--limit N] [--model ...] [--lora ...]\n";
 
 int main(int argc, char ** argv) {
-    std::string model_path = "models/llama-3.2-1b-instruct-Q4_K_M.gguf", prompts_path = "sampler/prompts.jsonl";
+    std::string model_path = "models/llama-3.2-1b-instruct-Q4_K_M.gguf", prompts_path = "sampler/prompts.jsonl",
+                tasks_path = "env/lab/data/tasks.jsonl";
     std::string split, out_path, lora_path, adapter_name, mode = "a1", rescore_path, layout = "same", stats_path, host;
     int shard_k = 1, shard_n = 1, round = 0, G = 0, threads = 4, limit = 20;
     long seed = 12345;
@@ -362,6 +388,7 @@ int main(int argc, char ** argv) {
         };
         if (a == "--model") model_path = next();
         else if (a == "--prompts") prompts_path = next();
+        else if (a == "--tasks") tasks_path = next();
         else if (a == "--split") split = next();
         else if (a == "--shard") {
             std::string s = next();
@@ -390,6 +417,23 @@ int main(int argc, char ** argv) {
     if (mode != "a1" && mode != "naive") fail("--mode must be a1 or naive");
     if (layout != "same" && layout != "full") fail("--layout must be same or full");
     if (shard_k < 1 || shard_k > shard_n) fail("--shard k/N needs 1 <= k <= N");
+    const std::string model_file = base_name(model_path);
+    const std::string merged = "-merged-Q4_K_M.gguf";
+    const bool is_merged = model_file.size() > merged.size() &&
+                           model_file.compare(model_file.size() - merged.size(), merged.size(), merged) == 0;
+    std::string policy_name;
+    if (!lora_path.empty()) {
+        if (is_merged) fail("--lora goes on the base model, not on the merged model " + model_file);
+        policy_name = base_name(lora_path);
+        if (policy_name.size() > 5 && policy_name.substr(policy_name.size() - 5) == ".gguf") policy_name.resize(policy_name.size() - 5);
+    } else if (is_merged) {
+        policy_name = model_file.substr(0, model_file.size() - merged.size());
+    }
+    if (!adapter_name.empty() && adapter_name != policy_name) {
+        fail("--adapter " + adapter_name + " does not match the weights: load adapters/" + adapter_name +
+             ".gguf with --lora, or the merged model " + adapter_name + merged + " with --model");
+    }
+    adapter_name = policy_name;
     if (host.empty()) {
         char buf[256] = {0};
         gethostname(buf, sizeof(buf) - 1);
@@ -427,6 +471,7 @@ int main(int argc, char ** argv) {
     if (std::string(ftype) != "15") fail(model_path + " is not Q4_K_M (general.file_type " + ftype + ")");
 
     std::vector<Prompt> prompts = load_prompts(prompts_path, vocab);
+    check_tasks(prompts, tasks_path);
     const int P = shared_prefix(prompts);
     std::map<std::string, const Prompt *> by_id;
     size_t longest = 0;
@@ -455,12 +500,6 @@ int main(int argc, char ** argv) {
         float scale = 1.0f;
         if (llama_set_adapters_lora(ctx, &lora, 1, &scale) != 0) fail("cannot apply adapter " + lora_path);
         adapter_sha = sha256_of(lora_path);
-        if (adapter_name.empty()) {
-            adapter_name = base_name(lora_path);
-            if (adapter_name.size() > 5 && adapter_name.substr(adapter_name.size() - 5) == ".gguf") {
-                adapter_name.resize(adapter_name.size() - 5);
-            }
-        }
     }
 
     Stats st;
@@ -546,7 +585,7 @@ int main(int argc, char ** argv) {
             {"G", G}, {"max_tokens", max_tokens}, {"round", round}, {"seed", seed},
             {"adapter", adapter_name.empty() ? json(nullptr) : json(adapter_name)},
             {"adapter_sha256", adapter_sha.empty() ? json(nullptr) : json(adapter_sha)},
-            {"prompt_variant", "base"}, {"mode", mode}, {"a2", nullptr}, {"threads", threads}, {"host", host},
+            {"prompt_variant", prompts[0].variant}, {"mode", mode}, {"a2", nullptr}, {"threads", threads}, {"host", host},
             {"git_commit", commit.empty() ? json(nullptr) : json(commit)},
         };
         const double t0 = now_s();

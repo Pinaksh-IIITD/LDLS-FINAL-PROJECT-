@@ -100,3 +100,44 @@ def test_naive_mode(tmp_path):
     assert done.returncode == 0, done.stderr
     validate(out, "1/212")
     assert rows(out)[0]["sampler"]["mode"] == "naive"
+
+
+@pytest.mark.parametrize("args", [["--adapter", "b2-r1"],
+                                  ["--lora", "adapters/dpo-r1.gguf", "--adapter", "b2-r1"],
+                                  ["--model", "models/b2-r1-merged-Q4_K_M.gguf", "--adapter", "dpo-r1"]])
+def test_adapter_name_must_match_the_weights(tmp_path, args):
+    out = tmp_path / "rollouts.jsonl"
+    done = sample(out, "--shard", "1/106", *args)
+    assert done.returncode != 0 and "does not match the weights" in done.stderr and not out.exists()
+
+
+def test_prompts_must_match_the_task_list(tmp_path):
+    tasks = (ROOT / "env" / "lab" / "data" / "tasks.jsonl").read_text(encoding="utf-8").splitlines()
+    first = json.loads(tasks[0])
+    first["question"] = first["question"].replace("students", "faculty")
+    changed = tmp_path / "tasks.jsonl"
+    changed.write_text("\n".join([json.dumps(first)] + tasks[1:]) + "\n", encoding="utf-8")
+    out = tmp_path / "rollouts.jsonl"
+    done = sample(out, "--shard", "1/106", "--tasks", str(changed))
+    assert done.returncode != 0 and "does not hold the question" in done.stderr and not out.exists()
+
+
+def test_compare_prompts(tmp_path):
+    sys.path.insert(0, str(ROOT / "sampler"))
+    import compare_prompts
+    base, variant = rows(FIXTURE), rows(FIXTURE)
+    for r in base:
+        r["rewards"] = [1.0] + [0.0] * 7
+    for r in variant:
+        r["rewards"] = [0.0] * 8
+        r["completions"][0] = "```sql\nSELECT 1;\nSELECT 2;\n```"
+    paths = []
+    for name, data in [("base", base), ("variant", variant)]:
+        p = tmp_path / f"{name}.jsonl"
+        p.write_text("".join(json.dumps(r) + "\n" for r in data), encoding="utf-8")
+        paths.append(str(p))
+    result = compare_prompts.main([*paths, "--out", str(tmp_path / "out.json")])
+    n = len(base)
+    assert result["common_tasks"] == n
+    assert result["base_on_common"]["flat"] == 0 and result["base_on_common"]["correct"] == n
+    assert result["variant_on_common"]["flat"] == n and result["variant_on_common"]["multi_sql"] == n

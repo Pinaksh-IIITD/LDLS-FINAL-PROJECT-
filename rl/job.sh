@@ -25,7 +25,7 @@ BASE=${BASE:-$G/cache/hf/hub/models--meta-llama--Llama-3.2-1B-Instruct/snapshots
 cd "${SLURM_SUBMIT_DIR:-$PWD}"
 echo "job ${SLURM_JOB_ID:-local} on $(hostname) at $(date -Is)"
 if command -v nvidia-smi > /dev/null; then
-    nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
+    nvidia-smi --query-gpu=name,memory.total --format=csv,noheader || true
 fi
 python "$1" --base "$BASE" "${@:2}"
 echo "done at $(date -Is)"
