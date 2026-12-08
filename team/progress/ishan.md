@@ -4,23 +4,31 @@ Update this at the end of every work session. The others read it with `git show 
 
 ## Status
 
-- Working on: round 0. Shard 3/3 sampled and validated (70 tasks, 560 completions).
-- Next: score the three parts, calibrate and mine pairs for Reehan by Mon 7 09:00; then Q1 and the `b2-r1` pilot before M2.
-- Waiting for (from whom): `data/r0/parts/shard-1.jsonl` (Pinaksh) and `shard-2.jsonl` (Reehan).
-- Questions for the team: shard 3/3 alone has 64% of tasks at k = 0 (none at k = 8), above the 60% rule. If the merged round 0 is the same, we decide on a few-shot block or retuned tiers before mining pairs.
+- Working on: round 1. Q1 done (below). Pilot scoring prepared.
+- Next: score the `dpo-r1` and `b2-r1` pilots (train shard 1/7) as soon as Pinaksh sends them, and send him both unrounded means and the winner; then sample round-1 `--shard 3/3` with the locked winner, join the three shards, score, mine fresh pairs and hand them to Reehan.
+- Waiting for (from whom): both pilot files and a `models/models.lock` with both adapter GGUFs (Pinaksh); the winner and its GGUF hash (Pinaksh); the stale prepass `data/r0/prepass-b2-r1.jsonl` for Q2 (Reehan).
+- Questions for the team: none.
 
 ## Hand-offs I made
 
 | Date and time | File (drive or repository path) | SHA-256 (first 12) | Rows | For |
 |---|---|---|---|---|
+| 2026-12-08 19:30 | Q1: log(π_old/µ) histogram and truncated fraction from `data/r0/prepass-base.jsonl` (4e17ea76f322) and `data/r0/rollouts.jsonl` (a5046c4817b8) | – | 194,584 tokens | Pinaksh |
 | 2026-12-06 15:08 | `data/r0/parts/shard-3.jsonl` (drive `LDLS-Final-Data/data/r0/parts/`) | e7ab47aeca77 | 70 | Ishan (scoring), all |
 
 ## Log (newest first)
+
+### 2026-12-08
+- Back on my part (Pinaksh covered it from 6 Dec night: the round-0 retune of 16 train tasks, the official round-0 scoring and pairs). Inputs from the drive, hashes checked against the hand-offs: task list `2962a50610bb` (retuned, on `pinaksh`), `data/r0/rollouts.jsonl` `a5046c4817b8` (212 rows), `data/r0/pairs.jsonl` `849a0f41ca52` (99), `data/r0/prepass-base.jsonl` `4e17ea76f322` (212; its `rollouts_sha256` equals the full hash of the scored file), and `train_log.csv` and `meta.json` of `dpo-r1`, `b2-r1` and `naive-r1`. All pass `tools/validate.py`.
+- **Q1** with `exp/plots.py` (checkout of `origin/pinaksh`, `6780622`): 194,584 completion tokens; per-token log(π_old/µ) mean −0.045, std 0.325; **2,309 tokens (1.187%) above C = 2** (C from `adapters/b2-r1/meta.json`). Same as Reehan's prepass summary. Training logs: `clip_frac` at step 1 is 20.2% for naive B2 and 0% for B2 (final 17.8% and 2.2%); final KL 0.0097 for naive B2 and 0.0018 for B2, and the naive KL becomes noisy after step 15. The logs have no reward column, so naive against B2 on reward comes from the held-out evaluation. Round-0 zero-variance fraction 55.2%, mean reward 0.136. Plots `q1_log_ratio.png`, `curves_b2.png`, `curves_dpo.png`, `rounds.png` sent to Pinaksh.
+- **Q3, round 1 inputs:** of 1,696 round-0 completions, B2 learns from the 95 mixed-reward groups (760 completions, 44.8%); DPO from 99 pairs on 73 tasks (198 distinct completions, 11.7%). 22 mixed tasks give no pair after the length filter.
+- Pilot scoring prepared and tested on round-0 rows of shard 1/7: validate each file with `--policy` and the lock, score in place with `exp/score.py --split train --shard 1/7`, print both unrounded means and the winner (a gap below 0.02 goes to `b2-r1`).
 
 ### 2026-12-06
 - Pinaksh's M1 list: merged `origin/main` (`8db2608`); GGUF from the drive, `sha256sum -c models/models.lock` OK; `scripts/build_llamacpp.sh` with `LLAMA_SRC` set to my clean llama.cpp checkout (`77e2db8c`); `python -m pytest exp -q` 17 passed; `tools/chain_check.sh` passed (1 pair; DPO, B2 and naive B2 dry runs 2 steps each), run with a Python 3.12 environment as in `rl/README.md` (torch 2.6.0+cpu, transformers 5.11.0, PEFT 0.22.0, TRL 1.19.0, Bhaskera `3e2af08`). Scoring, calibration and pair mining tried on the fixture for Mon 7.
 - Round 0, `--shard 3/3`: `build/bin/sampler --split train --shard 3/3 --n 8 --round 0` (A1, 4 threads, host `rog-strix-g15`), 70 tasks, 560 completions, 18 min 05 s wall (1860 rollouts per hour, 61.6 decode tokens/s). Charger in, performance mode, swap off (`swapoff -a`; `pswpin`/`pswpout` 511/511 before and after, no change). Peak RSS 1,509,488 kB (1.44 GiB). `tools/validate.py --lock models/models.lock --split train --shard 3/3`: OK, 70 rows. SHA-256 `e7ab47aeca770d8c88a7efb0eb1e1ddc41868f79cea865eaf826a486764c05c5`.
 - Early look at shard 3/3 alone (scored outside `data/`): mean reward 0.104; k = 0 for 45 of 70 tasks (64%), k = 8 for none.
+- Uploaded `shard-3.jsonl` to `LDLS-Final-Data/data/r0/parts/`. Reran `exp/score.py` and `exp/mine_pairs.py` on `fixtures/rollouts_small.jsonl` (1 pair, both outputs pass `tools/validate.py`) and `python -m pytest exp -q` (17 passed). Prepared the Mon 7 round-0 steps (shard hashes, validation, merge in shard order with `exp/score.py --split train`, calibration, the 60% rule on k = 0 or 8 from `kb/final-project.md`); tested on shard 3/3 alone: 64.3%, above the rule.
 - Real fixture `fixtures/rollouts_small.jsonl` from `origin/pinaksh` (SHA-256 `869cea053e68`, matches `fixtures/README.md`): `exp/score.py --split train --shard 1/71` gives rewards T01-01 2/8, T09-02 0/8, T18-03 0/8 (mean 0.083, 2 of 3 tasks zero-variance); `exp/mine_pairs.py` gives 1 pair (T01-01, chosen 0, rejected 1; 1 dropped for length). Both outputs pass `tools/validate.py`.
 - Sampler from `origin/pinaksh` (`bfaa85b`) built with `LLAMA_SRC` set to my existing llama.cpp checkout (`77e2db8c`, clean): `sampler`, `llama-quantize`, `llama-tokenize`, 2 min 10 s. The `.sh` files in PR #4 are committed without the executable bit, so the build was run as `bash scripts/build_llamacpp.sh` (reported to Pinaksh).
 
