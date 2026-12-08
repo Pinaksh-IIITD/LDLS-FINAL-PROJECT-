@@ -4,15 +4,18 @@ Update this at the end of every work session. The others read it with `git show 
 
 ## Status
 
-- Working on: Ishan's work too, while he is unavailable (from 6 Dec night; `PLAN.md` section 2). Round 0 after the retune is done: scored rollouts and pairs are on the drive for Reehan (7 Dec 00:45).
-- Next: C5/C1 on the first adapter, the pilots `dpo-r1` and `b2-r1`, A2 proposal, timing rows, Q1 and the round-0 plots; M2 at 18:00 (`final-project-checklist.md` section 1).
-- Waiting for (from whom): Reehan: prepass 1 and the round-1 adapters; the review fixes listed in the handoff. Ishan and Reehan: agreement to the take-over.
-- Questions for the team: the A2 option (open item 7, decide at M2).
+- Working on: the round-1 hand-off. The three adapters are checked and converted, both pilots are sampled and checked (C1 holds with each adapter), and the batched review says hand off with fixes (fixes done). Overnight on the laptop: C5 as the specification states it for `b2-r1` and `naive-r1`, the shift test on 20 rows, and `dpo-r1` again.
+- Next: once Ishan has scored the pilots, record the winner in `PLAN.md` section 8 and sample round-1 shard 1/3 from it (Reehan 2/3, Ishan 3/3, as in `PLAN.md`); C5 reruns (`dpo-r1` with base, `b2-r1`, `naive-r1`); A2 proposal, timing rows, Q1 and the round-0 plots.
+- Waiting for (from whom): Ishan: the scored mean reward of each pilot (printed lines and the hash of each scored copy). Reehan: the review fixes listed in the handoff. Ishan and Reehan: agreement to the take-over.
+- Questions for the team: none new on C5 (the report gives the literal bfloat16-merge C5 and the float32 diagnostic; log, 9 Dec). The A2 option (open item 7).
 
 ## Hand-offs I made
 
 | Date and time | File (drive or repository path) | SHA-256 (first 12) | Rows | For |
 |---|---|---|---|---|
+| 2026-12-09 01:17 | `data/r1/pilot/dpo-r1.jsonl` (drive `LDLS-Final-Data/data/r1/pilot/`; raw, 248 completions) | 9183ab098b9e | 31 | Ishan |
+| 2026-12-09 01:17 | `data/r1/pilot/b2-r1.jsonl` (drive `LDLS-Final-Data/data/r1/pilot/`; raw, 248 completions) | 3948b76f6e66 | 31 | Ishan |
+| 2026-12-08 19:07 | `adapters/{dpo-r1,b2-r1,naive-r1}.gguf` (hashes in `models/models.lock`, pushed 9 Dec; drive `LDLS-Final-Data/adapters/` by hand, 45 MB each) | 9f05b0b670e8, 34d313639153, 8086fe533700 | – | All |
 | 2026-12-07 00:45 | `data/r0/rollouts.jsonl` (drive `LDLS-Final-Data/data/r0/`; scored, 212 tasks) | a5046c4817b8 | 212 | Reehan |
 | 2026-12-07 00:45 | `data/r0/pairs.jsonl` (drive `LDLS-Final-Data/data/r0/`) | 849a0f41ca52 | 99 | Reehan |
 | 2026-12-07 00:45 | `data/r0/parts/retune-new.jsonl` (drive `LDLS-Final-Data/data/r0/parts/`; the 16 new tasks, raw) | 5e62b8562624 | 16 | Reehan |
@@ -21,6 +24,28 @@ Update this at the end of every work session. The others read it with `git show 
 | 2026-12-06 12:28 | `models/llama-3.2-1b-instruct-Q4_K_M.gguf` (drive `LDLS-Final-Data/models/`; hash in `models/models.lock`) | 59a46f096af5 | – | All |
 
 ## Log (newest first)
+
+### 2026-12-09 (night: review of the round-1 hand-off)
+- Independent read-only review of the round-1 hand-off: hand off with fixes, no blocker. It confirmed the hash chain, the 224 equal tensors per adapter, the pilots' coverage and C1 on its own.
+- C5 follows the specification again by default: `--reference merged_bf16` merges the adapter into the bfloat16 model, as at 6780622; `--reference float32` is the diagnostic. Results are named `results/c5/NAME.merged-bf16.json` and `NAME.float32.json`; the first `dpo-r1` run is kept as `dpo-r1.merged-bf16.6780622.json`.
+- The specification defines π_θ and π_old as the bfloat16 model (`kb/final-project.md` lines 52 and 149), so the trainer stays as it is. The note to Reehan is now for the report only (Q1, Q2).
+- Ishan's message: score into separate copies (`NAME.scored.jsonl`) and send the printed lines; rewards are 0 or 1, so the four-decimal mean gives the number of successes. Pilot rule (`PLAN.md`): a difference below 0.02, that is fewer than 5 of 248 successes, is a tie and goes to `b2-r1`.
+- Tests: `checks/tests/test_hf_ref.py` checks the float32 reference against a float32 merge on a tiny random Llama: maximum logit error 2.4e-7 against an adapter effect of 2.75e-3, every module output float32. Plain bfloat16 (error 3.5e-3) and two broken patches fail it. The smoke test runs C5 with both references and no longer assumes `kept_share` ≤ 1, since rounding can overshoot; `shift.py` also records the absolute logprob differences.
+- Overnight queue (charger in, governor powersave; other apps already had 3.9 GB in swap before it started; C5 is not timing evidence): C5 on `b2-r1` and `naive-r1`, `shift.py` on 20 rows with all three adapters and both bases, then `dpo-r1` with base to repeat the 6780622 run.
+
+### 2026-12-08 (evening and night: round-1 adapters, C5, pilots, C1)
+- Received `dpo-r1`, `b2-r1`, `naive-r1` from the drive. The weights match `meta.json` and Reehan's hashes (cec85e57b7db, 4bf8c6681c89, a783429add18) and the base revision is 9213176. `tools/validate.py` passes on all three after fetching `data/r0/prepass-base.jsonl` (4e17ea76f322, 212 rows).
+- Converted with `scripts/convert_adapter.sh` (LoRA route, f32): GGUF hashes 9f05b0b670e8, 34d313639153, 8086fe533700, in `models/models.lock` and `models/conversions.csv`.
+- C5 on `dpo-r1` with base, against a bfloat16 merge (`results/c5/dpo-r1.merged-bf16.json`): 0/20 identical (base 1/20), top-1 agreement 0.910 (base 0.913), perplexity 3.642 GGUF and 3.778 HF (base 3.618 and 3.782). The adapter run looked just like the base run, so I checked the reference.
+- `checks/c5_roundtrip/merge_loss.py`: a base weight is already a bfloat16 number, so a merge into bfloat16 keeps only 13% (`dpo-r1`), 30% (`b2-r1`) and 34% (`naive-r1`) of the update in weight space (`results/c5/merge_loss.json`).
+- `checks/c5_roundtrip/gguf_tensors.py`: all 224 LoRA tensors of each GGUF equal the trained tensors exactly (q and k rows in llama.cpp's rotary order), F32, alpha 32; llama.cpp applies scale alpha / rank = 2, as PEFT does (`results/c5/gguf_tensors.json`). The conversion is exact.
+- Applying the adapter unmerged in plain bfloat16 does not fix the reference: every layer output is rounded to bfloat16 after the adapter term is added, so most of a small update is lost there as well. `checks/c5_roundtrip/hf_ref.py` keeps the bfloat16 checkpoint weights but computes in float32, with the adapter unmerged in float32. That is the exact function, and llama.cpp computes it the same way (float32 activations). `shift.py` uses it, and `c5.py` offers it as a diagnostic (9 Dec).
+- `checks/c5_roundtrip/shift.py` measures how much an adapter changes each token's logprob. On 5 rows (505 tokens), against the exact reference (`results/c5/shift-5rows-float32-reference.json`), an f16 GGUF base (`models/llama-3.2-1b-instruct-f16.gguf`, diagnostic only, not in the lock) with each adapter follows it exactly: correlation 1.000, slope 0.999 to 1.001, top-1 agreement 1.000, base perplexity 3.390 on both. So the conversion and llama.cpp's LoRA path are exact. On the Q4_K_M base the shift has correlation 0.77 and 0.73 and slope 0.78 and 0.69 (`dpo-r1`, `b2-r1`): this is the quantization (µ ≠ π), not a conversion error. Plain bfloat16 shows a shift with a standard deviation of only 0.048 and 0.072, against 0.137 and 0.130 exact, so about 35% and 55% of it (`results/c5/shift-5rows-bf16-reference.json`, whose "exact" fields are plain bfloat16). `results/c5/shift-20rows-bf16-reference.json` used plain bfloat16 as its reference and is superseded.
+- The trainer computes π_θ and π_old in bfloat16 (`rl/common.py`: bfloat16 weights, bfloat16 autocast), as the specification defines them, so this rounding is part of the trained policy (9 Dec).
+- `scripts/tests/test_scripts.py` now also runs `gguf_tensors.py`, `merge_loss.py` and `shift.py` on the random adapter, with an f16 base (correlation above 0.99, slope within 0.03 of 1) and a loose check on Q4_K_M. C5 reruns are next.
+- Pilots at 6780622 (A1, 4 threads, seed 12345, train shard 1/7, 31 tasks × 8 = 248 completions, the same task and prompt IDs in both): `dpo-r1` 9183ab098b9e (14.0 min), `b2-r1` 3948b76f6e66 (11.8 min). Both pass `tools/validate.py --policy NAME --lock models/models.lock --split train --shard 1/7`. The first `b2-r1` run was marked `6780622-dirty` because I edited `sampler/README.md` during the `dpo-r1` run; the rerun with the edit stashed equals the first run in every field except `git_commit`.
+- C1 with the adapter loaded, on both pilots: maximum difference 0 over 24 completions (`b2-r1` 1827 tokens, `dpo-r1` 2066 tokens); the full layout differs by up to 0.59 and 0.54, as expected (`results/c1/pilot-*.json`).
+- Laptop: the laptop shut down once on low battery during the shift test; after the restart every adapter, GGUF, data file and binary matched its hash, and the test was rerun. Charger in since; CPU governor `powersave` (performance mode needs sudo). Peak RSS 1.5 GB for the pilots and 4.0 GB for the shift test. The pilot times are not timing evidence.
 
 ### 2026-12-07 (early: round 0 after the retune)
 - Sampled the 16 new tasks at `42d40aa` (6 min, 1.5 GB RSS); joined with the 196 kept rows; validated with `--split train`; the kept rows score exactly as before.

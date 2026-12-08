@@ -1,1 +1,4 @@
 59a46f096af53ee07abf9a21847e4bd0481c63ed6744a04a8221a7a4b0a380db  models/llama-3.2-1b-instruct-Q4_K_M.gguf
+9f05b0b670e83eeaf37e0fc9db82c4e74e3bdde94ffd0f9485c3812c88d636e1  adapters/dpo-r1.gguf
+34d31363915352afbcb1bbad3e0f9044bd7f348cb7390aa0d26b61d4faee9d83  adapters/b2-r1.gguf
+8086fe5337007c3e9de494ebaf76b7e8acd9fae6ae5c244321eb37faf749486d  adapters/naive-r1.gguf
