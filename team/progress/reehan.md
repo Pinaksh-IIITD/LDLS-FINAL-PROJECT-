@@ -14,6 +14,7 @@ Update this at the end of every work session. The others read it with `git show 
 
 | Date and time | File (drive or repository path) | SHA-256 (first 12) | Rows | For |
 |---|---|---|---|---|
+| 2026-12-08 19:30 | `data/r0/prepass-b2-r1.jsonl` (drive `LDLS-Final-Data/data/r0/`) | 2c79ad487693 | 212 | Ishan (Q2), me (`b2-r2`, Q5) |
 | 2026-12-07 14:40 | `data/r0/prepass-base.jsonl` (drive `LDLS-Final-Data/data/r0/`) | 4e17ea76f322 | 212 | Pinaksh (Q1) |
 | 2026-12-07 14:50 | `adapters/dpo-r1/` (drive `LDLS-Final-Data/adapters/`; weights SHA-256) | cec85e57b7db | – | Pinaksh (GGUF, C5, pilot) |
 | 2026-12-07 16:00 | `adapters/naive-r1/` (drive `LDLS-Final-Data/adapters/`; weights SHA-256) | a783429add18 | – | Pinaksh (GGUF, evaluation) |
@@ -21,6 +22,10 @@ Update this at the end of every work session. The others read it with `git show 
 | 2026-12-06 16:44 | `data/r0/parts/shard-2.jsonl` (drive `LDLS-Final-Data/data/r0/parts/`) | fcc17dc454c4 | 71 | Ishan (scoring), Pinaksh |
 
 ## Log (newest first)
+
+### 2026-12-08
+- Stale prepass on PARAM Rudra, from `group_5/repo` at `8d4b8dc` (the round-1 training commit; PR #8 only adds a check this call does not reach): `sbatch rl/job.sh rl/prepass.py --policy b2-r1 --adapter adapters/b2-r1 --rollouts data/r0/rollouts.jsonl`, job 820102, A100, 3 min 29 s. `data/r0/prepass-b2-r1.jsonl`: 212 tasks, 194,584 tokens, SHA-256 `2c79ad4876937314d9f21ef2666627d201fd726c45ea0ec1bcb9e88fa7b8f5cb`; passes `tools/validate.py --rollouts data/r0/rollouts.jsonl`; `weights_sha256` 4bf8c6681c89 (b2-r1), `rollouts_sha256` a5046c4817b8.
+- Q5 switch, measured before any held-out score: stale completion tokens in the 95 retained mixed-reward groups with uncapped π_old/µ > 2 under `b2-r1`: 800 of 76,095 = 1.051%, at or above 1%, so the Q5 run is `b2-r2-c5` (C = 5, baseline β).
 
 ### 2026-12-07
 - Review fixes after `d5cec60`, each with a test that fails on the old code (checked by running the new tests against the old files: 4 failed): `prepass.py` refuses `--adapter` with `--policy base`; `train.py` refuses identical `--rollouts` files (fresh and stale in round 2) and refuses `--resume` from a checkpoint made from other inputs (the checkpoint stores the SHA-256 of every data file and of the init adapter); `rl/job.sh` goes on when `nvidia-smi` exists but cannot reach the driver (tested with a fake `nvidia-smi` that exits 9). The round-2 test now uses a different stale file. `rl/tests`: 33 passed.
