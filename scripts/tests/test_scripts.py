@@ -1,4 +1,5 @@
-# Smoke tests of the scripts: the llama.cpp build, the adapter conversion (LoRA route, on a random adapter made on CPU) and the timing harness.
+# Smoke tests of the scripts: the llama.cpp build, the adapter conversion (LoRA route, on a random adapter made on CPU, then C5 on two
+# prompts) and the timing harness.
 import csv
 import hashlib
 import json
@@ -13,6 +14,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 MODEL = ROOT / "models" / "llama-3.2-1b-instruct-Q4_K_M.gguf"
 HF = ROOT / "models" / "hf"
+FIXTURE = ROOT / "fixtures" / "rollouts_small.jsonl"
 
 
 def sha256(path):
@@ -31,7 +33,7 @@ def test_build_is_at_the_pinned_commit():
     done = run(["scripts/build_llamacpp.sh"])
     assert done.returncode == 0, done.stdout + done.stderr
     assert "llama.cpp b12286 77e2db8cabdb83f8da59d8584a381b2299d8a171" in done.stdout.splitlines()
-    for name in ["sampler", "llama-quantize", "llama-tokenize"]:
+    for name in ["sampler", "c5_greedy", "llama-quantize", "llama-tokenize"]:
         assert (ROOT / "build" / "bin" / name).exists()
 
 
@@ -58,6 +60,7 @@ def test_lora_route_on_a_random_adapter(tmp_path):
     row = list(csv.DictReader(open(tmp_path / "models" / "conversions.csv")))[-1]
     assert (row["name"], row["route"], row["gguf_sha256"]) == ("test-random", "lora", digest)
     assert row["weights_sha256"] == sha256(tmp_path / "adapters" / "test-random" / "adapter_model.safetensors")
+    assert row["config_sha256"] == sha256(tmp_path / "adapters" / "test-random" / "adapter_config.json")
 
     out = tmp_path / "lora.jsonl"
     done = run(["build/bin/sampler", "--split", "train", "--shard", "1/212", "--n", "8", "--lora", gguf, "--out", out],
@@ -70,6 +73,29 @@ def test_lora_route_on_a_random_adapter(tmp_path):
     done = run(["build/bin/sampler", "--rescore", out, "--lora", gguf, "--out", tmp_path / "c1.csv"], cwd=tmp_path)
     assert done.returncode == 0, done.stderr
     assert json.loads(done.stdout.strip().splitlines()[-1])["pass_1e-3"]
+
+    done = run([sys.executable, "checks/c5_roundtrip/c5.py", "test-random", "--rollouts", FIXTURE, "--n", "2", "--max", "8"],
+               cwd=tmp_path)
+    assert done.returncode == 0, done.stderr
+    result = json.loads((tmp_path / "results" / "c5" / "test-random.json").read_text())
+    assert (result["prompts"], result["gguf_sha256"], result["route"]) == (2, digest, "lora")
+    assert result["tasks"] == ["T01-01", "T09-02"] and result["top1_agreement"] > 0.5
+    assert len((tmp_path / "results" / "c5" / "test-random.jsonl").read_text().splitlines()) == 2
+
+    c5 = [sys.executable, "checks/c5_roundtrip/c5.py", "test-random", "--rollouts", FIXTURE, "--n", "2", "--max", "8"]
+    config = tmp_path / "adapters" / "test-random" / "adapter_config.json"
+    weights = tmp_path / "adapters" / "test-random" / "adapter_model.safetensors"
+    for path, change in [(config, lambda b: json.dumps(dict(json.loads(b), lora_alpha=2 * json.loads(b)["lora_alpha"])).encode()),
+                         (weights, lambda b: b + b" ")]:
+        saved = path.read_bytes()
+        path.write_bytes(change(saved))
+        done = run(c5, cwd=tmp_path)
+        assert done.returncode != 0 and "not the latest conversion" in done.stderr, path.name
+        path.write_bytes(saved)
+    with open(tmp_path / "models" / "conversions.csv", "a") as f:
+        f.write(f"test-random,lora,adapters/test-random.gguf,{'0' * 64},{row['weights_sha256']},{row['config_sha256']},2026-12-07\n")
+    done = run(c5, cwd=tmp_path)
+    assert done.returncode != 0 and "not the latest conversion" in done.stderr
 
 
 @pytest.mark.skipif(not MODEL.exists(), reason="needs the GGUF")

@@ -64,6 +64,24 @@ def test_plots_on_made_up_project(tmp_path):
     assert "b2-r2-fresh (control)" in (out / "pass_table.tex").read_text()
 
 
+def test_refuses_prepass_that_does_not_match_the_rollouts(tmp_path):
+    make_project(tmp_path)
+    path = tmp_path / "data" / "r0" / "prepass-base.jsonl"
+    good = [json.loads(line) for line in path.read_text().splitlines()]
+    cuts = {"a token": lambda rows: rows[0]["old_logprobs"][0].pop(),
+            "a completion": lambda rows: rows[0]["old_logprobs"].pop(),
+            "a task": lambda rows: rows.pop(),
+            "a duplicate": lambda rows: rows.append(rows[0])}
+    for name, cut in cuts.items():
+        rows = json.loads(json.dumps(good))
+        cut(rows)
+        path.write_text("".join(json.dumps(x) + "\n" for x in rows))
+        done = subprocess.run([sys.executable, "exp/plots.py", "--root", str(tmp_path)], cwd=ROOT, capture_output=True,
+                              text=True)
+        assert done.returncode == 1, name
+        assert "prepass-base.jsonl" in done.stderr, name
+        assert not (tmp_path / "plots" / "q1_log_ratio.png").exists(), name
+
 def test_skips_missing_inputs(tmp_path):
     done = subprocess.run([sys.executable, "exp/plots.py", "--root", str(tmp_path)], cwd=ROOT, capture_output=True, text=True)
     assert done.returncode == 0, done.stderr

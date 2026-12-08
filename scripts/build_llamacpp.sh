@@ -34,7 +34,7 @@ cmake -S sampler -B build \
     -DLLAMA_BUILD_TESTS=OFF \
     -DLLAMA_BUILD_EXAMPLES=OFF > build/build.log 2>&1 || { tail -20 build/build.log >&2; exit 1; }
 
-targets=${TARGETS:-sampler llama-quantize llama-tokenize}
+targets=${TARGETS:-sampler c5_greedy llama-quantize llama-tokenize}
 cmake --build build -j "${JOBS:-$(nproc)}" --target $targets >> build/build.log 2>&1 || { grep -m5 -i error build/build.log >&2; exit 1; }
 
 echo "llama.cpp $tag $head"

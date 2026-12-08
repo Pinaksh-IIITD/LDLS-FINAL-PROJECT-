@@ -4,20 +4,38 @@ Update this at the end of every work session. The others read it with `git show 
 
 ## Status
 
-- Working on: round 0 is complete; all three shards checked and scored as a check (log below).
-- Next: Mon 7: the A2 proposal (open item 7), the `dpo-r1` pilot (`--shard 1/7`), the timing rows (naive and A1), C5 and C1 with an adapter once `dpo-r1`, `b2-r1` and `naive-r1` exist, then M2 at 18:00.
-- Waiting for (from whom): Ishan: the official scored round 0, the calibration and the tier retune (130 of 212 tasks have k = 0, over the 60% rule), then the pairs (Mon 7 09:00).
+- Working on: Ishan's work too, while he is unavailable (from 6 Dec night; `PLAN.md` section 2). Round 0 after the retune is done: scored rollouts and pairs are on the drive for Reehan (7 Dec 00:45).
+- Next: C5/C1 on the first adapter, the pilots `dpo-r1` and `b2-r1`, A2 proposal, timing rows, Q1 and the round-0 plots; M2 at 18:00 (`final-project-checklist.md` section 1).
+- Waiting for (from whom): Reehan: prepass 1 and the round-1 adapters; the review fixes listed in the handoff. Ishan and Reehan: agreement to the take-over.
 - Questions for the team: the A2 option (open item 7, decide at M2).
 
 ## Hand-offs I made
 
 | Date and time | File (drive or repository path) | SHA-256 (first 12) | Rows | For |
 |---|---|---|---|---|
+| 2026-12-07 00:45 | `data/r0/rollouts.jsonl` (drive `LDLS-Final-Data/data/r0/`; scored, 212 tasks) | a5046c4817b8 | 212 | Reehan |
+| 2026-12-07 00:45 | `data/r0/pairs.jsonl` (drive `LDLS-Final-Data/data/r0/`) | 849a0f41ca52 | 99 | Reehan |
+| 2026-12-07 00:45 | `data/r0/parts/retune-new.jsonl` (drive `LDLS-Final-Data/data/r0/parts/`; the 16 new tasks, raw) | 5e62b8562624 | 16 | Reehan |
 | 2026-12-06 12:28 | `fixtures/rollouts_small.jsonl` (repository) | 869cea053e68 | 3 | Reehan, Ishan |
 | 2026-12-06 15:45 | `data/r0/parts/shard-1.jsonl` (drive `LDLS-Final-Data/data/r0/parts/`) | 3347bf09486e | 71 | Ishan |
 | 2026-12-06 12:28 | `models/llama-3.2-1b-instruct-Q4_K_M.gguf` (drive `LDLS-Final-Data/models/`; hash in `models/models.lock`) | 59a46f096af5 | – | All |
 
 ## Log (newest first)
+
+### 2026-12-07 (early: round 0 after the retune)
+- Sampled the 16 new tasks at `42d40aa` (6 min, 1.5 GB RSS); joined with the 196 kept rows; validated with `--split train`; the kept rows score exactly as before.
+- Result: 117/212 all wrong (55%), 95 mixed, 99 pairs from 73 tasks, mean reward 0.136; 13 of the 16 new tasks are mixed. Shared prefix 570.
+- `exp/calibrate.sh` passes the task list (Ishan's open fix); exp tests pass. Files on the drive; hashes in the table above.
+
+### 2026-12-06 (night: take-over and retune)
+- Ishan is unavailable for now; I take over his paths until he returns (`PLAN.md` section 2, `team/owners.txt`, `team/README.md` section 2).
+- Retune applied with `exp/retune_tasks.py` (README in `exp/`): 16 all-wrong tasks dropped from T18, T21, T22, T24, T26, T27 (all after train position 142, so the fixture stays `--shard 1/71`); 16 new tasks from T04, T11 (single-table) and T12, T13 (one join) with the lab's templates and filters (seed 20261206), appended to the train order. Held-out rows byte-identical; I1 passes on all 252 prompts; `sampler/keep_rows.py` keeps 196 rows, every prompt ID checked. `tasks.jsonl` SHA-256 `2962a50610bb`.
+
+### 2026-12-06 (late night: retune batch and C5)
+- Agreed plan: one retune batch only. The base prompt and the original round-0 baseline (130/212 tasks with k = 0, 82 mixed tasks, 84 pairs) are kept. No second retune.
+- Rebuilt llama.cpp and the sampler from `main` (926e901; llama.cpp b12286, 77e2db8c). The new build repeats round 0 exactly: train task T01-01 sampled again gives the same token IDs, logprobs and text as shard 1; only `git_commit` differs.
+- `sampler/keep_rows.py`: after the retune it copies the old rows of the 196 tasks that stay (each row's `prompt_ids` must equal the new prompts) so that `sampler --resume` samples only the 16 new tasks, then copies the 16 new rows to their own file. Steps in `sampler/README.md` section 7; tests in `sampler/tests/test_keep_rows.py`.
+- C5 ready: `checks/c5_roundtrip/c5.py` with `build/bin/c5_greedy` (`sampler/README.md` section 5). It compares greedy token IDs on 20 prompts, top-1 agreement under teacher forcing, and the perplexity of both models on a fixed sample, with an optional base reference. The Hugging Face side runs in bfloat16 with float32 logits: float32 needs about 7.8 GB of memory. Tested on a random adapter; the C5 run is added to the adapter test in `scripts/tests/test_scripts.py`.
 
 ### 2026-12-06 (night: round 0 complete, calibration check)
 - Shards 2/3 (Reehan, `fcc17dc454c4`, 71 rows) and 3/3 (Ishan, `e7ab47aeca77`, 70 rows) downloaded from the drive. Both hashes match the hand-offs, and each shard passes `tools/validate.py --split train --shard k/3`.

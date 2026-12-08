@@ -48,7 +48,8 @@ grep -v "  $out\$" models/models.lock > models/models.lock.tmp || true
 sha256sum "$out" >> models/models.lock.tmp
 mv models/models.lock.tmp models/models.lock
 
-[ -f models/conversions.csv ] || echo "name,route,gguf,gguf_sha256,weights_sha256,date" > models/conversions.csv
+[ -f models/conversions.csv ] || echo "name,route,gguf,gguf_sha256,weights_sha256,config_sha256,date" > models/conversions.csv
 weights=$(sha256sum "$src/adapter_model.safetensors" | cut -c1-64)
-echo "$name,$route,$out,$(sha256sum "$out" | cut -c1-64),$weights,$(date +%F)" >> models/conversions.csv
+config=$(sha256sum "$src/adapter_config.json" | cut -c1-64)
+echo "$name,$route,$out,$(sha256sum "$out" | cut -c1-64),$weights,$config,$(date +%F)" >> models/conversions.csv
 grep "  $out\$" models/models.lock
