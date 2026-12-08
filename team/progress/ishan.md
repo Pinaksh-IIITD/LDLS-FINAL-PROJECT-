@@ -6,7 +6,7 @@ Update this at the end of every work session. The others read it with `git show 
 
 - Working on: round 1. Q1 done (below). Pilot scoring prepared.
 - Next: score the `dpo-r1` and `b2-r1` pilots (train shard 1/7) as soon as Pinaksh sends them, and send him both unrounded means and the winner; then sample round-1 `--shard 3/3` with the locked winner, join the three shards, score, mine fresh pairs and hand them to Reehan.
-- Waiting for (from whom): both pilot files and a `models/models.lock` with both adapter GGUFs (Pinaksh); the winner and its GGUF hash (Pinaksh); the stale prepass `data/r0/prepass-b2-r1.jsonl` for Q2 (Reehan).
+- Waiting for (from whom): both pilot files and a `models/models.lock` with both adapter GGUFs (Pinaksh); the winner and its GGUF hash (Pinaksh).
 - Questions for the team: none.
 
 ## Hand-offs I made
@@ -22,6 +22,7 @@ Update this at the end of every work session. The others read it with `git show 
 - Back on my part (Pinaksh covered it from 6 Dec night: the round-0 retune of 16 train tasks, the official round-0 scoring and pairs). Inputs from the drive, hashes checked against the hand-offs: task list `2962a50610bb` (retuned, on `pinaksh`), `data/r0/rollouts.jsonl` `a5046c4817b8` (212 rows), `data/r0/pairs.jsonl` `849a0f41ca52` (99), `data/r0/prepass-base.jsonl` `4e17ea76f322` (212; its `rollouts_sha256` equals the full hash of the scored file), and `train_log.csv` and `meta.json` of `dpo-r1`, `b2-r1` and `naive-r1`. All pass `tools/validate.py`.
 - **Q1** with `exp/plots.py` (checkout of `origin/pinaksh`, `6780622`): 194,584 completion tokens; per-token log(π_old/µ) mean −0.045, std 0.325; **2,309 tokens (1.187%) above C = 2** (C from `adapters/b2-r1/meta.json`). Same as Reehan's prepass summary. Training logs: `clip_frac` at step 1 is 20.2% for naive B2 and 0% for B2 (final 17.8% and 2.2%); final KL 0.0097 for naive B2 and 0.0018 for B2, and the naive KL becomes noisy after step 15. The logs have no reward column, so naive against B2 on reward comes from the held-out evaluation. Round-0 zero-variance fraction 55.2%, mean reward 0.136. Plots `q1_log_ratio.png`, `curves_b2.png`, `curves_dpo.png`, `rounds.png` sent to Pinaksh.
 - **Q3, round 1 inputs:** of 1,696 round-0 completions, B2 learns from the 95 mixed-reward groups (760 completions, 44.8%); DPO from 99 pairs on 73 tasks (198 distinct completions, 11.7%). 22 mixed tasks give no pair after the length filter.
+- **Q2, stale ESS** (`exp/plots.py`, `plots/q2_ess.png`, from `data/r0/prepass-b2-r1.jsonl` `2c79ad487693`, validated against the round-0 rollouts): sequence weights W_i = ∏ π_old/µ of the 1,696 round-0 completions under `b2-r1` give ESS 43.0, **2.5% of N**; per-token truncated weights (C = 2) give **94.0%**. The held-out comparison of `b2-r2` and `b2-r2-fresh` comes later.
 - Pilot scoring prepared and tested on round-0 rows of shard 1/7: validate each file with `--policy` and the lock, score in place with `exp/score.py --split train --shard 1/7`, print both unrounded means and the winner (a gap below 0.02 goes to `b2-r1`).
 
 ### 2026-12-06
