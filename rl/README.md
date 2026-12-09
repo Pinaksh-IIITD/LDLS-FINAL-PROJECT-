@@ -8,7 +8,9 @@ Owner: Reehan Sarmah (RL lead). Formats: `PLAN.md` section 3, interfaces v1.2 (I
 | `common.py` | The one model loader (Bhaskera's `build_model` with bf16 LoRA), the one teacher-forced logprob pass, file helpers, the tiny random Llama for dry runs |
 | `prepass.py` | Teacher-forced π_old and π_ref logprobs for a scored rollout file → `data/r{s}/prepass-{policy}.jsonl` (I3) |
 | `train.py` | LoRA training with `dpo`, `b2` or `naive_b2` → `adapters/{name}/` (I5) with `train_log.csv` (I6) and `meta.json` |
-| `tests/` | C2 (`test_bandit.py`), C3 (`test_dpo_trl.py`), C4 (`test_losses.py`), KL term, token shift and normaliser (`test_losses.py`, `test_logprobs.py`), smoke tests for `prepass.py` and `train.py` |
+| `report_numbers.py` | The measured numbers of `report/sections/rl.tex` and of Q1–Q3 and Q5, read from the training logs, `meta.json`, `gpu_budget.csv`, the round files and the scored held-out files → `rl/numbers.tex` (LaTeX macros) and `rl/numbers.json` |
+| `slides.in.md`, `slides.md` | Slide content for the RL part of the talk: `slides.in.md` holds the text with each number as a key in double braces, and `report_numbers.py` writes `slides.md` with the values filled in |
+| `tests/` | C2 (`test_bandit.py`), C3 (`test_dpo_trl.py`), C4 (`test_losses.py`), KL term, token shift and normaliser (`test_losses.py`, `test_logprobs.py`), smoke tests for `prepass.py`, `train.py` and `report_numbers.py` |
 
 ## How we use Bhaskera
 
@@ -40,7 +42,7 @@ Settings passed to `build_model`: `dtype: bfloat16`, `attn_impl: sdpa`, `fused_l
 | DPO | β 0.1 (TRL's default; the spec does not fix it); sequence logprob = sum over completion tokens, including the stop token; reference = `ref_logprobs` of the prepass (the base model in round 1) |
 | Logged metrics | DPO: loss, margin, accuracy, lr. B2: loss, pg_loss, kl, clip_frac (share of tokens with ρ outside [1−ε, 1+ε]), mean_w, trunc_frac (share with π_old/µ > C), lr |
 
-`train.py` stops with an error when it has nothing to learn from (no pair for DPO, no task with mixed rewards for B2), when a prepass was computed from a different rollout file (its `rollouts_sha256` differs), when a rollout file is not scored, or when prepass lengths differ from `token_ids`. It prints how many pairs or groups and completions it learns from, and writes the same counts to `meta.json` under `used` (for analysis Q3).
+`train.py` stops with an error when it has nothing to learn from (no pair for DPO, no task with mixed rewards for B2), when a prepass was computed from a different rollout file (its `rollouts_sha256` differs), when a rollout file is not scored, when prepass lengths differ from `token_ids`, when two `--rollouts` files are identical (round 2 needs different fresh and stale files), or when `--resume` finds a checkpoint made from other input files (each checkpoint stores the SHA-256 of every data file and of `--init-adapter`). `prepass.py` refuses `--adapter` with `--policy base`, so a prepass labelled `base` never comes from an adapter. It prints how many pairs or groups and completions it learns from, and writes the same counts to `meta.json` under `used` (for analysis Q3).
 
 ## Set-up on a laptop (WSL, Ubuntu 24.04, Python 3.12)
 
@@ -91,6 +93,23 @@ python tools/validate.py $C/adapters/dpo-r1 $C/adapters/b2-r1 $C/adapters/naive-
 
 On `fixtures/synthetic_rollouts.jsonl`, `exp/mine_pairs.py` finds no pair (its wrong answers are much shorter than its right ones), so `dpo` stops with "nothing to learn from" there; `rl/tests` use length-matched pairs instead.
 
+Round 2 (the CPU smoke test before the round-2 GPU jobs), on the real scored files `data/r1/rollouts.jsonl`, `data/r1/pairs.jsonl` and `data/r0/rollouts.jsonl`, with `$T` an empty folder. The dry-run prepass gives π_old from the tiny model, so the ρ check passes; a real round-1 adapter does not fit the tiny model, so `--init-adapter` is left out here (`rl/tests` cover it):
+
+```bash
+python rl/prepass.py --rollouts data/r1/rollouts.jsonl --dry-run --out $T/data/r1/prepass-base.jsonl
+python rl/prepass.py --rollouts data/r0/rollouts.jsonl --dry-run --out $T/data/r0/prepass-base.jsonl
+python tools/validate.py $T/data/r1/prepass-base.jsonl --rollouts data/r1/rollouts.jsonl
+python tools/validate.py $T/data/r0/prepass-base.jsonl --rollouts data/r0/rollouts.jsonl
+R2="--rollouts data/r1/rollouts.jsonl data/r0/rollouts.jsonl --prepass $T/data/r1/prepass-base.jsonl $T/data/r0/prepass-base.jsonl"
+python rl/train.py --loss b2 --round 2 --dry-run --out $T/adapters/b2-r2 $R2
+python rl/train.py --loss b2 --round 2 --dry-run --cap 5 --out $T/adapters/b2-r2-c5 $R2
+python rl/train.py --loss b2 --round 2 --dry-run --out $T/adapters/b2-r2-fresh --rollouts data/r1/rollouts.jsonl --prepass $T/data/r1/prepass-base.jsonl
+python rl/train.py --loss dpo --round 2 --dry-run --out $T/adapters/dpo-r2 --rollouts data/r1/rollouts.jsonl --prepass $T/data/r1/prepass-base.jsonl --pairs data/r1/pairs.jsonl
+python tools/validate.py $T/adapters/b2-r2 $T/adapters/b2-r2-c5 $T/adapters/b2-r2-fresh $T/adapters/dpo-r2
+```
+
+On PARAM Rudra these ran as a CPU-only batch job inside the reservation (the same `#SBATCH` lines as `rl/job.sh` without `--gres`, plus `CUDA_VISIBLE_DEVICES=`), because the `cpu` partition had no free node; such a job uses no GPU time. The course environment has no `pytest`, so `rl/tests` run on a laptop.
+
 `--dry-run` uses a tiny random Llama with the real vocabulary size (128256) on the CPU and runs 2 optimizer steps unless `--max-steps` is given. The tiny model is built once in the system temporary folder (`rl-tiny-llama`).
 
 ## Real runs (GPU, PARAM Rudra)
@@ -104,7 +123,7 @@ G=/scratch/ldls-iiitd/ldls2026/group_5
 git clone https://github.com/Pinaksh-IIITD/LDLS-FINAL-PROJECT-.git $G/repo && git -C $G/repo checkout reehan
 ```
 
-Data files come from the shared drive and are copied in with `scp -P 4422 <file> ldls-iiitd@paramrudra.iuac.res.in:$G/repo/<same path>`; check their SHA-256 after copying. Each run, from `$G/repo`:
+Data files come from the shared drive and are copied in with `scp -P 4422 <file> ldls-iiitd@paramrudra.iuac.res.in:$G/repo/<same path>`; check their SHA-256 after copying. The round-1 jobs ran from `$G/repo` at `8d4b8dc`. The round-2 jobs ran from a second clone, `$G/pk-repo`, at `34eb280` (branch `reehan`), with the round-1 adapter weights and `data/r0/rollouts.jsonl` copied in from `$G/repo` and the round-1 files copied in from the drive, every SHA-256 checked. Each run, from the clone:
 
 ```bash
 sbatch rl/job.sh rl/prepass.py --rollouts data/r0/rollouts.jsonl
@@ -121,7 +140,29 @@ sacct -j <jobid> --format=JobID,State,Elapsed -X     # minutes for gpu_budget.cs
 | Prepass 2 | `rl/prepass.py --policy b2-r1 --adapter adapters/b2-r1 --rollouts data/r1/rollouts.jsonl`, and the same with `data/r0/rollouts.jsonl` |
 | `b2-r2` | `rl/train.py --loss b2 --round 2 --init-adapter adapters/b2-r1 --out adapters/b2-r2 --rollouts data/r1/rollouts.jsonl data/r0/rollouts.jsonl --prepass data/r1/prepass-b2-r1.jsonl data/r0/prepass-b2-r1.jsonl` |
 | `b2-r2-fresh` | as `b2-r2` with only the round-1 files and `--max-steps` equal to the last step in `adapters/b2-r2/train_log.csv` |
+| `dpo-r2` | `rl/train.py --loss dpo --round 2 --init-adapter adapters/dpo-r1 --out adapters/dpo-r2 --rollouts data/r1/rollouts.jsonl --prepass data/r1/prepass-b2-r1.jsonl --pairs data/r1/pairs.jsonl` (only the prepass's `ref_logprobs`, the base model, are used) |
+| `b2-r2-c5` (Q5) | as `b2-r2` with `--cap 5` (same start, data, seed, batch order and step count) |
+
+The four round-2 runs depend only on the fresh prepass, so they can be submitted together with `sbatch --dependency=afterok:<prepass job id> rl/job.sh ...`, each on its own GPU. `b2-r2` takes 2 passes × ⌈groups / 4⌉ steps; the round-2 dry run prints the group count and the steps per pass, which gives the `--max-steps` value for `b2-r2-fresh` before `b2-r2` has run.
 
 LoRA dropout is 0 in every run (team decision of 4 Dec, logged in `PLAN.md` section 8). With dropout on, the training forward pass differs from the prepass forward pass, so ρ ≠ 1 at the first step and the π_old of I3 would not be the policy being trained; `train.py` stops if `|log ρ| > 0.01` on the first B2 batch. DPO uses 0 too, so all runs share one LoRA setting. The value is written to `meta.json` (`hyperparameters.lora_dropout`) and `adapter_config.json`; `--lora-dropout` exists only for an ablation.
 
-Every job: CPU smoke test first, one GPU, at most 40 minutes (`--resume` continues from `adapters/{name}/checkpoints/last.pt`, saved every 10 steps), and a row in `gpu_budget.csv` (`date,purpose,minutes,outcome,gpu_type,job_id`). The round-2 DPO reference choice is still to come (Sun 6).
+Every job: CPU smoke test first, one GPU, at most 40 minutes (`--resume` continues from `adapters/{name}/checkpoints/last.pt`, saved every 10 steps), and a row in `gpu_budget.csv` (`date,purpose,minutes,outcome,gpu_type,job_id`). The round-2 DPO reference stays the base model (decided 6 Dec; `meta.json` field `dpo_reference`): the KL anchor is the same in both rounds, so the two DPO rounds are comparable, and the fresh prepass already holds the base log-probabilities, so `dpo-r1` needs no extra scoring pass (`data/r1/prepass-dpo-r1.jsonl` is not made, `PLAN.md` I3).
+
+## Report numbers
+
+```bash
+python rl/report_numbers.py
+```
+
+It writes `rl/numbers.tex` and `rl/numbers.json` from the files of both rounds, and names every input it skips because the file is missing. It also fills `rl/slides.in.md` into `rl/slides.md` and lists any key that has no value yet; such a key shows as `[missing: key]` in the slides. `report/sections/rl.tex` loads `rl/numbers.tex` and prints each number with `\rl{key}`, for example `\rl{b2-r2.kl.last}`. A key without a value stops the LaTeX build, so the report shows no typed or missing number. The section finds `rl/numbers.tex` whether the report is built from `report/` or from the repository root. Run it again after any new training log, prepass, budget row or scored held-out file. The keys:
+
+| Key | Source |
+|---|---|
+| `<run>.<column>.<first, last, min, max, mean>` | `adapters/<run>/train_log.csv`; `clip` and `trunc` in percent |
+| `<run>.<steps, groups, pairs, completions, available, usedpct, lr, beta, epsilon, C, passes, batch, ...>` | `adapters/<run>/meta.json`; `available` counts the completions of the rollout files the run read, `usedpct` the share it learns from (Q3) |
+| `r0.*`, `r1.*` | `data/r{0,1}/rollouts.jsonl`: tasks, completions, mixed and zero-variance groups, mean reward |
+| `share.<stale, fresh>.<c2, c5>` | percent of the completion tokens in mixed groups with π_old/µ above C, from `data/r{0,1}/prepass-b2-r1.jsonl` and the rollouts (Q5) |
+| `eval.<model>.<pass1, pass8>` | scored `data/eval/<model>/rollouts.jsonl`, unbiased pass@k over 16 samples; this covers `b2-r2-c5`, which `results/eval/summary.csv` leaves out |
+| `diff.<a>.<b>.<pass1, se>` | the same files, paired by task: mean of the per-task pass@1 of `a` minus that of `b`, and its standard error over the tasks, for `naive-r1` against `b2-r1` (Q1), `b2-r2-fresh` against `b2-r2` (Q2) and `b2-r2-c5` against `b2-r2` (Q5) |
+| `budget.*` | `gpu_budget.csv`: minutes per job name (`budget.b2-r2`), wall time (`budget.b2-r2.wall`), totals and the groups set-up, round 1, round 2 and ablation |

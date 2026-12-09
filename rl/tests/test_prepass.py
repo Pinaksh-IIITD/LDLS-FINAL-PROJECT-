@@ -1,8 +1,10 @@
 # Smoke test for rl/prepass.py --dry-run on the synthetic fixture with the tiny random Llama.
 import json
 
+import pytest
+
 from rl import prepass
-from rl.tests.conftest import validate
+from rl.tests.conftest import validate, write_rows
 
 
 def test_prepass_dry_run_writes_valid_aligned_file(data):
@@ -37,8 +39,19 @@ def test_round_two_prepass_and_training_on_fresh_and_stale_data(data):
     assert all(r["ref_logprobs"] == b["old_logprobs"] for r, b in zip(rows, base_rows))
     assert any(r["old_logprobs"] != r["ref_logprobs"] for r in rows)
     assert rows[0]["meta"]["policy"] == "b2-r1" and rows[0]["meta"]["weights_sha256"]
+    stale = write_rows(data["root"] / "data" / "r0s" / "rollouts.jsonl", data["rows"][::-1])
+    stale_pp = prepass.main(["--rollouts", str(stale), "--dry-run", "--policy", "b2-r1", "--adapter", str(adapter)])
     r2 = train.main(["--loss", "b2", "--round", "2", "--dry-run", "--out", str(data["root"] / "adapters" / "b2-r2"),
                      "--init-adapter", str(adapter),
-                     "--rollouts", str(data["rollouts"]), str(data["rollouts"]), "--prepass", str(out), str(out)])
+                     "--rollouts", str(data["rollouts"]), str(stale), "--prepass", str(out), str(stale_pp)])
     print(validate(r2, "--root", data["root"]))
     assert json.loads((r2 / "meta.json").read_text())["used"] == {"groups": 4, "completions": 32}
+
+
+def test_base_policy_with_an_adapter_is_an_error(data):
+    from rl import train
+    base_pp = prepass.main(["--rollouts", str(data["rollouts"]), "--dry-run"])
+    adapter = train.main(["--loss", "b2", "--round", "1", "--dry-run", "--out", str(data["root"] / "adapters" / "b2-r1"),
+                          "--rollouts", str(data["rollouts"]), "--prepass", str(base_pp)])
+    with pytest.raises(SystemExit):
+        prepass.main(["--rollouts", str(data["rollouts"]), "--dry-run", "--adapter", str(adapter)])

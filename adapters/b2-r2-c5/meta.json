@@ -1,0 +1,65 @@
+{
+  "hf_revision": "9213176726f574b556790deb65791e0c5aa438b6",
+  "round": 2,
+  "loss": "b2",
+  "hyperparameters": {
+    "lr": 1e-05,
+    "warmup_steps": 10,
+    "schedule": "linear warm-up, then constant",
+    "batch": 4,
+    "batch_unit": "groups of G completions",
+    "passes": 2,
+    "max_steps": null,
+    "steps": 106,
+    "beta": 0.02,
+    "epsilon": 0.2,
+    "C": 5.0,
+    "advantage": "(r - mean r) / (population std r + 1e-6); zero-variance groups dropped",
+    "normalisation": "sum over tokens / tokens of kept completions, for both the policy-gradient and the KL term",
+    "kl": "k3 = kappa - 1 - log kappa, kappa = pi_ref / pi_theta per token",
+    "naive": null,
+    "dpo_reference": null,
+    "lora_r": 16,
+    "lora_alpha": 32,
+    "lora_dropout": 0.0,
+    "lora_targets": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj",
+      "gate_proj",
+      "up_proj",
+      "down_proj"
+    ],
+    "dtype": "bfloat16",
+    "optimizer": "AdamW, weight decay 0",
+    "grad_clip": 1.0,
+    "seed": 0,
+    "init_adapter": "adapters/b2-r1"
+  },
+  "data": [
+    {
+      "path": "data/r0/prepass-b2-r1.jsonl",
+      "sha256": "2c79ad4876937314d9f21ef2666627d201fd726c45ea0ec1bcb9e88fa7b8f5cb"
+    },
+    {
+      "path": "data/r0/rollouts.jsonl",
+      "sha256": "a5046c4817b80a2b1e5e1e2354e431d0462cb7e396d7afc90f8bd351dc6e6f32"
+    },
+    {
+      "path": "data/r1/prepass-b2-r1.jsonl",
+      "sha256": "72ff1d0af3c2a0b266de4f1e08617fd26450dfb8b0caef5d2136ce7b59cbe86f"
+    },
+    {
+      "path": "data/r1/rollouts.jsonl",
+      "sha256": "95532cb7e154bf7fa3d652d93e4a787dbb480fe9817640ade0f5b978eb5e9dd0"
+    }
+  ],
+  "used": {
+    "groups": 210,
+    "completions": 1680
+  },
+  "gpu": "NVIDIA A100 80GB PCIe",
+  "git_commit": "34eb280461bf47dde8d7cc9aed46579848c23a00",
+  "weights_sha256": "a7ba01fe5682f8e008f34d9ac6f7d763f98f2f02fa9e1c121be228513f687fe6"
+}
