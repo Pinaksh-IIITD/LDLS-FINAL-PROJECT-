@@ -1,0 +1,41 @@
+{
+ "rule": "higher mean wins; a difference below 0.02 goes to b2-r1 (PLAN.md)",
+ "tasks": 31,
+ "completions_each": 248,
+ "pilots": {
+  "dpo-r1": {
+   "successes": 54,
+   "of": 248,
+   "mean": 0.21774193548387097,
+   "mean_fraction": "54/248",
+   "all_wrong_tasks": 14,
+   "mixed_tasks": 16,
+   "all_right_tasks": 1,
+   "raw_sha256": "9183ab098b9ee9d210b7c43c42ebf0e50252df727e484cbb6e807491603ceb5b",
+   "scored_sha256": "7518b372f19db0bce8ecbb83a22dfed2280b6743f2a6d49069acc1cb2f9f0850"
+  },
+  "b2-r1": {
+   "successes": 67,
+   "of": 248,
+   "mean": 0.2701612903225806,
+   "mean_fraction": "67/248",
+   "all_wrong_tasks": 13,
+   "mixed_tasks": 16,
+   "all_right_tasks": 2,
+   "raw_sha256": "3948b76f6e66e22c49959c28717937e69654f222e4b99a24cb98743aa262c2aa",
+   "scored_sha256": "15747c48ed07492d0d2a613db3bc0321d7e40df59568ea764f728519bb4cc573"
+  }
+ },
+ "round0_base_same_tasks": {
+  "successes": 35,
+  "of": 248,
+  "mean": 0.14112903225806453
+ },
+ "difference_b2_minus_dpo": 0.05241935483870966,
+ "winner": "b2-r1",
+ "per_task_b2_minus_dpo": {
+  "b2_higher": 11,
+  "dpo_higher": 3,
+  "equal": 17
+ }
+}
