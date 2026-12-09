@@ -19,10 +19,10 @@ We train `meta-llama/Llama-3.2-1B-Instruct` on the campus text-to-SQL environmen
 | `data/` | Rollouts, prepass files and pairs of each round, held-out rollouts of every model | `PLAN.md` section 3 |
 | `adapters/` | The trained LoRA adapters (PEFT files, `meta.json`, `train_log.csv`) | `rl/README.md` |
 | `results/` | C1, C5, timing, A2 and evaluation results | the folder READMEs above |
-| `plots/`, `report/`, `talk/` | The plots, the report and the slides | this file |
+| `plots/`, `report/`, `talk/` | The plots, the report and the slides, kept on the shared drive (not in git) | section 8 below |
 | `gpu_budget.csv` | One row per GPU job: date, purpose, minutes, outcome | `rl/README.md` |
 
-Files over 20 MB are not in git: the GGUF models and adapters, and the raw rollout parts. Their SHA-256 hashes are in `models/models.lock` and in `team/progress/*.md`; the files themselves are in the team's shared drive folder `LDLS-Final-Data/`, which mirrors the repository paths.
+Files over 20 MB are not in git: the GGUF models and adapters, and the raw rollout parts. Their SHA-256 hashes are in `models/models.lock` and in `team/progress/*.md`; the files themselves are in the team's shared drive folder `LDLS-Final-Data/`, which mirrors the repository paths. The report, the slides and the plots are not in git either: `report/`, `talk/`, `plots/` and the number files they read (`sampler/numbers.*`, `exp/numbers.*`, `rl/numbers.*`) are in the same folder, with the built `report/main.pdf` and `talk/talk.pdf`.
 
 ## Rerun everything
 
@@ -97,6 +97,8 @@ scripts/timing.sh naive 2/15; scripts/timing.sh a1 2/15; scripts/timing.sh a1+a2
 `sampler/README.md` section 8 describes the A2 grammar and the A2 summary (`sampler/a2_summary.py`, `results/sampler/a2-summary.json`); `sampler/timing_summary.py` writes the per-run details in `results/sampler/timing-runs.json`.
 
 ### 8. Plots, report and talk
+
+The sources of the report and the talk are in `LDLS-Final-Data/report/` and `talk/` on the shared drive. Copy both folders into the checkout; the commands below write `plots/` and the number files, then build the two PDFs.
 
 ```bash
 python exp/plots.py                  # plots/*.png and plots/numbers.json

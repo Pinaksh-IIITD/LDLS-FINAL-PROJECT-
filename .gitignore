@@ -18,3 +18,12 @@ wandb/
 data/**/parts/
 env/lab/out/
 rl_*.out
+# On the team drive (LDLS-Final-Data/), not in git: the report, the slides, the plots and their number files
+/report/
+/talk/
+/plots/
+/sampler/numbers.*
+/exp/numbers.*
+/rl/numbers.*
+/rl/slides.in.md
+/rl/slides.md
