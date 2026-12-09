@@ -10,7 +10,7 @@ sys.path.insert(0, str(LAB / "tools"))
 from _common import load_env, read_jsonl, safe_reward, write_jsonl  # noqa: E402
 
 SAME = ["model_sha256", "hf_revision", "quant", "llama_cpp", "round", "adapter", "adapter_sha256", "prompt_variant",
-        "temperature", "top_k", "top_p", "min_p", "repeat_penalty", "max_tokens"]
+        "mode", "a2", "temperature", "top_k", "top_p", "min_p", "repeat_penalty", "max_tokens"]
 G_FOR = {"train": 8, "heldout": 16}
 
 

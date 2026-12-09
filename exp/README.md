@@ -21,6 +21,7 @@ python -m pytest exp -q
 | `exp/eval.py` | scored `data/eval/{model}/rollouts.jsonl` for the seven models | `results/eval/{model}.jsonl` and `results/eval/summary.csv` (I8) |
 | `exp/plots.py` | `data/`, `results/`, `adapters/*/train_log.csv` | `plots/*.png`, `plots/pass_table.tex`, `plots/numbers.json` |
 | `exp/passk.py` | (library) | the unbiased pass@k estimator used by `exp/eval.py` |
+| `exp/report_numbers.py` | the task list, `data/r0/`, `results/eval/`, `plots/numbers.json`, the `b2-r1` adapter and the HF model | `exp/numbers.json` and `exp/numbers.tex`, the numbers of the report's setup, results and analysis sections |
 
 ### `exp/score.py`
 
@@ -41,7 +42,7 @@ python tools/validate.py data/r0/rollouts.jsonl --lock models/models.lock --spli
 
 ### `exp/calibrate.sh`
 
-Runs the lab's `calibrate.py` with the reference verifier and copies its outputs (which the lab writes to `env/lab/out/`) into the given folder.
+Runs the lab's `calibrate.py` with the reference verifier and copies its outputs (which the lab writes to `env/lab/out/`) into the given folder. The task list is passed explicitly: `env/lab/data/tasks.jsonl` by default, or the fourth argument (the same file `score.py` reads with `--tasks-file`).
 
 ```bash
 sh exp/calibrate.sh data/r0/rollouts.jsonl data/r0/calibration
@@ -78,6 +79,8 @@ Makes each plot whose inputs exist and reports the others as skipped, so it can 
 | `curves_dpo.png`, `curves_b2.png` | DPO loss, margin, accuracy; B2 clip fraction, mean w_t, KL | `adapters/*/train_log.csv` |
 | `rounds.png` | mean train reward and zero-variance fraction per round | `data/r*/rollouts.jsonl` |
 | `q2_ess.png` | sequence weights W_i of round-0 data under `b2-r1`, and ESS/N for sequence and per-token truncated weights | `data/r0/rollouts.jsonl`, `data/r0/prepass-b2-r1.jsonl` |
+| `q3_data.png` | Q3: the round-0 completions DPO (`dpo-r1`, its pairs) and B2 (`b2-r1`, groups with mixed rewards) learn from, and their held-out pass@1 gain over the base with its paired standard error | `data/r0/rollouts.jsonl`, `data/r0/pairs.jsonl`, `results/eval/{base,dpo-r1,b2-r1}.jsonl` |
+| `curves_q5.png` | Q5: truncated share and KL per step of `b2-r2` (C = 2) and `b2-r2-c5` (C = 5) | `adapters/b2-r2/train_log.csv`, `adapters/b2-r2-c5/train_log.csv` |
 | `pass_table.tex` | the held-out pass@1 / pass@8 table, `b2-r2-fresh` as a separate control row | `results/eval/summary.csv` |
 
 The numbers behind the plots go to `plots/numbers.json`, which the report reads, so no number is typed by hand. The truncation constant C is read from `hyperparameters.C` in the adapter's `meta.json`: `adapters/b2-r1/meta.json` for Q1 and `adapters/b2-r2/meta.json` for Q2. If that file does not exist yet, the spec's starting value C = 2 is used and the script says so; `numbers.json` records the C used and where it came from.
@@ -85,6 +88,24 @@ The numbers behind the plots go to `plots/numbers.json`, which the report reads,
 ```bash
 python exp/plots.py
 ```
+
+### `exp/report_numbers.py`
+
+Writes the numbers of `report/sections/setup.tex`, `results.tex` and `analysis.tex` as the macro `\ex{key}` (`exp/numbers.tex`, with `exp/numbers.json` beside it), so no number in the report is typed by hand. It reads `plots/numbers.json`, so run `exp/plots.py` first. Held-out differences between two models are paired over the tasks, with the standard error of the mean difference; Q3 counts the completions in the DPO pairs and in the B2 groups with mixed rewards, as in `rl/report_numbers.py`. A key the report uses but the files do not give is listed, and the script then exits with an error.
+
+```bash
+python exp/report_numbers.py
+```
+
+### `exp/retune_tasks.py`
+
+The round-0 retune (`PLAN.md` section 8, 6 Dec). Round 0 left 130 of 212 train tasks with no correct completion (61.3%, over the 60% rule), so one batch of 16 all-wrong train tasks was replaced by 16 easier tasks. The script is run once on the list from `env/lab/data/make_tasks.py` (seed 2026) and edits `env/lab/data/tasks.jsonl`; the generator itself is unchanged, because it draws all templates from one random stream and running it again with other counts would also change the held-out tasks.
+
+- Dropped: the highest-numbered tasks of zero-solve templates that lie after train position 142: T18 (2), T21 (3), T22 (3), T24 (2), T26 (3), T27 (3). Every template keeps at least seven tasks, and the 3-task fixture stays train `--shard 1/71`.
+- Added: 4 tasks each from T04 (single-table filter), T11 (single-table count), T12 and T13 (one join), made by the lab's own templates and quality filters with a separate random stream (seed 20261206). They get new IDs (T04-11 to T13-14) and are appended at the end of the train order.
+- The 40 held-out rows stay byte-identical. With `--scored`, the script stops unless every dropped task has no correct completion in that file.
+
+`exp/tests/test_retune_tasks.py` rebuilds the committed list from the generator plus the retune, byte for byte. Only the 16 new tasks are sampled (`sampler/README.md` section 7); the other 196 rows are the round-0 rows as sampled.
 
 ## Tests
 

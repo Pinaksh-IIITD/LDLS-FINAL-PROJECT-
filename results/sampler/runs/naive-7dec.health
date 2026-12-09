@@ -1,0 +1,5 @@
+tag=naive-main mode=naive shard=2/15 date=2026-12-07T05:25:07+05:30
+ac_online=1 epp=performance no_turbo=0
+before: temp_c=54 mem_avail_mb=7353 swap_used_mb=4424 pswp_in_out=417891,1451602 throttle=2121756 waited_s=20
+after: temp_c=76 mem_avail_mb=7501 pswp_in_out=420099,1451602 throttle=2998684 rc=0
+monitor: samples=1175 max_temp_c=88 min_mem_avail_mb=6203 mean_freq_mhz=3152

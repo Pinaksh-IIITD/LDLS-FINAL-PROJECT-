@@ -1,0 +1,5 @@
+tag=a1-repeat mode=a1 shard=2/15 date=2026-12-07T05:45:06+05:30
+ac_online=1 epp=performance no_turbo=0
+before: temp_c=58 mem_avail_mb=7467 swap_used_mb=4414 pswp_in_out=420172,1451602 throttle=2998944 waited_s=10
+after: temp_c=72 mem_avail_mb=6565 pswp_in_out=425694,1451602 throttle=3334020 rc=0
+monitor: samples=397 max_temp_c=87 min_mem_avail_mb=5741 mean_freq_mhz=3154

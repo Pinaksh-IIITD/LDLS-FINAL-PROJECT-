@@ -1,0 +1,23 @@
+	Command being timed: "build/bin/sampler --split train --shard 2/15 --n 8 --round 0 --threads 4 --mode naive --host pinaksh-laptop --stats /media/wireshark10/REPUBLIC OF GAMERS STORAGE DRIVE1/IIITD-PROJECTS/LDLS-PROJECT/The Final Project/results/timing/naive-main.stats.json --out <tmp>/raw/naive-main.jsonl"
+	User time (seconds): 4722.55
+	System time (seconds): 4.00
+	Percent of CPU this job got: 397%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 19:48.44
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 1498596
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 2
+	Minor (reclaiming a frame) page faults: 204647
+	Voluntary context switches: 3133
+	Involuntary context switches: 68876
+	Swaps: 0
+	File system inputs: 16
+	File system outputs: 1049
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

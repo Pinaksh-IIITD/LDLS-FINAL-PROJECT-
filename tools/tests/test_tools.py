@@ -78,6 +78,21 @@ def test_mixed_modes_fail(tmp_path):
     assert done.returncode != 0 and "one mode" in done.stdout
 
 
+def test_timing_modes_are_refused_under_data(tmp_path):
+    rows = [json.loads(line) for line in FIXTURE.read_text(encoding="utf-8").splitlines()]
+    for mode, a2 in (("a1+a2", "grammar:sql-block.gbnf:000000000000"), ("naive", None)):
+        for r in rows:
+            r["sampler"]["mode"], r["sampler"]["a2"] = mode, a2
+        text = "".join(json.dumps(r) + "\n" for r in rows)
+        (tmp_path / "timing").mkdir(exist_ok=True)
+        (tmp_path / "data" / "r9").mkdir(parents=True, exist_ok=True)
+        (tmp_path / "timing" / "rollouts.jsonl").write_text(text, encoding="utf-8")
+        (tmp_path / "data" / "r9" / "rollouts.jsonl").write_text(text, encoding="utf-8")
+        assert validate(tmp_path / "timing" / "rollouts.jsonl").returncode == 0
+        done = validate(tmp_path / "data" / "r9" / "rollouts.jsonl")
+        assert done.returncode != 0 and "not kept under data/" in done.stdout, mode
+
+
 def test_policy():
     assert validate(FIXTURE, "--policy", "base").returncode == 0
     done = validate(FIXTURE, "--policy", "b2-r1")
