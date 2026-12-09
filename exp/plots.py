@@ -12,8 +12,9 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 COLORS = {"dpo-r1": "#f47230", "dpo-r2": "#6a4ce2", "b2-r1": "#00b894", "naive-r1": "#f2a600", "b2-r2": "#008a17",
-          "b2-r2-fresh": "#ec4647"}
+          "b2-r2-fresh": "#ec4647", "b2-r2-c5": "#b03a9c"}
 ONE = "#257de0"
+MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 INK = "#3c3c3c"
 plt.rcParams.update({"font.size": 9, "axes.edgecolor": "#b0b0b0", "axes.labelcolor": INK, "text.color": INK,
                      "xtick.color": INK, "ytick.color": INK, "axes.spines.top": False, "axes.spines.right": False,
@@ -73,14 +74,25 @@ def timing_plot(root, out):
     if not path.is_file():
         return None
     rows = read_csv(path)
-    fig, ax = plt.subplots(figsize=(5, 0.5 + 0.45 * len(rows)))
-    ax.barh([r["mode"] for r in rows], [float(r["rollouts_per_hour"]) for r in rows], color=ONE, height=0.5)
+    names = {"naive": "naive", "a1": "A1", "a1+a2": "A1 + A2"}
+    labels, seen = [], {}
+    for r in rows:
+        day = f"{int(r['date'][8:])} {MONTHS[int(r['date'][5:7]) - 1]}"
+        seen[(r["mode"], day)] = seen.get((r["mode"], day), 0) + 1
+        n = seen[(r["mode"], day)]
+        labels.append(f"{names.get(r['mode'], r['mode'])}, {day}" + (f", run {n}" if n > 1 else ""))
+    values = [float(r["rollouts_per_hour"]) for r in rows]
+    fig, ax = plt.subplots(figsize=(3.4, 0.7 + 0.3 * len(rows)))
+    ax.barh(labels, values, color=[INK if r["mode"] == "naive" else ONE for r in rows], height=0.5)
+    for i, v in enumerate(values):
+        ax.annotate(f"{v:.0f}", (v, i), xytext=(3, 0), textcoords="offset points", va="center", fontsize=8)
     ax.invert_yaxis()
     ax.grid(axis="y", visible=False)
     ax.set_xlabel("rollouts per hour")
-    ax.set_title("Sampler throughput: naive vs A1 vs A1 + A2", loc="left")
+    ax.set_title("naive vs A1 vs A1 + A2", loc="left")
+    ax.set_xlim(0, max(values) * 1.18)
     save(fig, out, "timing.png")
-    return {r["mode"]: float(r["rollouts_per_hour"]) for r in rows}
+    return [{"label": lab, "mode": r["mode"], "rollouts_per_hour": v} for lab, r, v in zip(labels, rows, values)]
 
 
 def q1_plot(root, out):
@@ -177,6 +189,40 @@ def q2_plot(root, out):
     return numbers
 
 
+def q3_plot(root, out):
+    roll, pairs = root / "data" / "r0" / "rollouts.jsonl", root / "data" / "r0" / "pairs.jsonl"
+    evals = {m: root / "results" / "eval" / f"{m}.jsonl" for m in ["base", "dpo-r1", "b2-r1"]}
+    if not (roll.is_file() and pairs.is_file() and all(p.is_file() for p in evals.values())):
+        return None
+    groups = read_jsonl(roll)
+    g = len(groups[0]["rewards"])
+    total = g * len(groups)
+    used = {"dpo-r1": 2 * len(read_jsonl(pairs)), "b2-r1": g * sum(0 < sum(r["rewards"]) < g for r in groups)}
+    score = {m: {r["task_id"]: r["c"] / r["n"] for r in read_jsonl(p)} for m, p in evals.items()}
+    gain = {}
+    for m in used:
+        d = [score[m][t] - score["base"][t] for t in score["base"]]
+        mean = sum(d) / len(d)
+        gain[m] = {"mean": mean, "se": math.sqrt(sum((x - mean) ** 2 for x in d) / (len(d) - 1) / len(d))}
+    names = list(used)
+    fig, axes = plt.subplots(1, 2, figsize=(6, 2.6))
+    axes[0].bar(names, [used[m] for m in names], color=[COLORS[m] for m in names], width=0.5)
+    for i, m in enumerate(names):
+        axes[0].annotate(f"{used[m]} ({used[m] / total:.0%})", (i, used[m]), xytext=(0, 2), textcoords="offset points",
+                         ha="center", fontsize=8)
+    axes[0].set_title(f"round-0 completions learned from, of {total}", loc="left", fontsize=8)
+    axes[1].bar(names, [gain[m]["mean"] for m in names], yerr=[gain[m]["se"] for m in names],
+                color=[COLORS[m] for m in names], width=0.5, capsize=3)
+    for i, m in enumerate(names):
+        axes[1].annotate(f"{gain[m]['mean']:+.3f}", (i, gain[m]["mean"] + gain[m]["se"]), xytext=(0, 2),
+                         textcoords="offset points", ha="center", fontsize=8)
+    axes[1].set_title("held-out pass@1 gain over base (± SE)", loc="left", fontsize=8)
+    for ax in axes:
+        ax.grid(axis="x", visible=False)
+    save(fig, out, "q3_data.png")
+    return {"total": total, "used": used, "gain_pass1": gain}
+
+
 def pass_table(root, out):
     path = root / "results" / "eval" / "summary.csv"
     if not path.is_file():
@@ -209,6 +255,8 @@ def main():
         "curves_b2": curves_plot(root, out, "b2", ["b2-r1", "naive-r1", "b2-r2", "b2-r2-fresh"], ["clip_frac", "mean_w", "kl"]),
         "rounds": rounds_plot(root, out),
         "q2": q2_plot(root, out),
+        "q3": q3_plot(root, out),
+        "q5": curves_plot(root, out, "q5", ["b2-r2", "b2-r2-c5"], ["trunc_frac", "kl"]),
         "pass": pass_table(root, out),
     }
     for name, value in numbers.items():

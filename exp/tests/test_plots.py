@@ -85,4 +85,4 @@ def test_refuses_prepass_that_does_not_match_the_rollouts(tmp_path):
 def test_skips_missing_inputs(tmp_path):
     done = subprocess.run([sys.executable, "exp/plots.py", "--root", str(tmp_path)], cwd=ROOT, capture_output=True, text=True)
     assert done.returncode == 0, done.stderr
-    assert done.stdout.count("skipped") == 7
+    assert done.stdout.count("skipped") == 9
