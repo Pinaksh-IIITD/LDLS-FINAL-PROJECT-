@@ -53,6 +53,7 @@ def test_report_numbers_on_made_up_project(tmp_path):
     assert (n["r0.k0"], n["r0.kg"], n["r0.mixed"]) == ("33", "33", "1")
     assert (n["q1.trunc"], n["q2.ess.seq"], n["q2.ess.tok"]) == ("1.20", "2.5", "94.0")
     assert (n["diff.dpo-r1.base.1"], n["diff.dpo-r1.base.1.se"], n["eval.tasks"], n["eval.n"]) == ("+0.125", "0.125", "2", "16")
+    assert n["diff.dpo-r1.base.1.z"] == "1.0"
     assert (n["q3.total"], n["q3.dpo"], n["q3.b2"], n["q3.ratio"]) == ("12", "2", "4", "2.0")
     assert (n["q3.gain.dpo"], n["q3.gain.b2"], n["q3.per1000.dpo"], n["q3.per1000.b2"]) == ("0.100", "0.200", "50.000", "50.000")
     assert n["lora.pct"] == "0.60"

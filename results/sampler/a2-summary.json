@@ -18,6 +18,7 @@
   "format_ok": 0.9833333333333333,
   "format_fail": 2,
   "format_fail_at_limit": 2,
+  "format_fail_in_block": 2,
   "mean_reward": 0.175,
   "wall_s": 378.05551237500185,
   "rollouts_per_hour": 1142.6893296333935,
@@ -35,6 +36,7 @@
   "format_ok": 0.9916666666666667,
   "format_fail": 1,
   "format_fail_at_limit": 1,
+  "format_fail_in_block": 1,
   "mean_reward": 0.175,
   "wall_s": 235.8763568190043,
   "rollouts_per_hour": 1831.4680022444466,
@@ -63,9 +65,10 @@
  "same_tokens": {
   "completions": 120,
   "a2_is_a1_prefix": 78,
-  "parted_same_batch": 9,
-  "parted_batch_changed": 33,
-  "same_reward": 120
+  "parted_same_batch": 5,
+  "parted_batch_changed": 37,
+  "same_reward": 120,
+  "same_batch_max_a1_logprob": -7.110618752678588
  },
  "speedup": 1.602769847192003,
  "token_ratio": 0.5942608323220787

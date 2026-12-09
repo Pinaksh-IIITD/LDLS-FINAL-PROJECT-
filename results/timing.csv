@@ -1,6 +1,7 @@
 mode,tasks,rollouts,wall_s,rollouts_per_hour,prefill_tokens_per_task,decode_tok_s,peak_rss_mb,threads,host,date
 naive,15,120,1185.21,364.5,4749.3,24.76,1463,4,pinaksh-laptop,2026-12-07
 a1,15,120,377.71,1143.7,61.7,37.73,1463,4,pinaksh-laptop,2026-12-07
+a1,15,120,398.77,1083.3,61.7,35.78,1463,4,pinaksh-laptop,2026-12-07
 a1,15,120,378.06,1142.7,61.7,37.84,1463,4,pinaksh-laptop,2026-12-09
 a1+a2,15,120,235.88,1831.5,61.7,36.29,1497,4,pinaksh-laptop,2026-12-09
 a1,15,120,404.96,1066.8,61.7,35.24,1463,4,pinaksh-laptop,2026-12-09

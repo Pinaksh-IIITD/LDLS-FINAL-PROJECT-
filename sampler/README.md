@@ -128,7 +128,7 @@ PY=python scripts/convert_adapter.sh dpo-r1                  # adapters/dpo-r1.g
 python checks/c5_roundtrip/c5.py dpo-r1 --with-base          # results/c5/dpo-r1.merged-bf16.json and .jsonl
 python checks/c5_roundtrip/c5.py dpo-r1 --reference float32  # diagnostic: results/c5/dpo-r1.float32.json and .jsonl
 python checks/c5_roundtrip/c5.py dpo-r1 --route merge        # only if the LoRA route does not convert
-python checks/c5_roundtrip/gguf_tensors.py dpo-r1 b2-r1 naive-r1   # results/c5/gguf_tensors.json
+python checks/c5_roundtrip/gguf_tensors.py dpo-r1 b2-r1 naive-r1 dpo-r2 b2-r2 b2-r2-fresh b2-r2-c5   # results/c5/gguf_tensors.json
 python checks/c5_roundtrip/merge_loss.py dpo-r1 b2-r1 naive-r1     # results/c5/merge_loss.json
 python third_party/llama.cpp/convert_hf_to_gguf.py models/hf --outtype f16 --outfile models/llama-3.2-1b-instruct-f16.gguf
 python checks/c5_roundtrip/shift.py dpo-r1 b2-r1 naive-r1 --model models/llama-3.2-1b-instruct-Q4_K_M.gguf \
@@ -147,7 +147,7 @@ It takes 20 rows spread evenly over the round-0 rollout file (`--rollouts`, defa
 | `ppl_behavior` | The same perplexity from the stored `behavior_logprobs` (the base model in the sampling layout) |
 | `base` | With `--with-base`: the same comparison without the adapter, as a reference for the Q4_K_M quantization alone |
 
-Greedy outputs of the Q4_K_M model and the reference part at near-ties (for example a line break against a space between SQL clauses), so exact agreement over long outputs is lower than the top-1 agreement; the `base` reference shows how much of the gap comes from the quantization and not from the conversion.
+Greedy outputs of the Q4_K_M model and the reference can part at a single token (for example a line break against a space between SQL clauses), and everything after it then differs, so exact agreement over long outputs is lower than the top-1 agreement; the `base` reference shows how much of the gap comes from the quantization. The fixed sample was drawn by the Q4_K_M base itself, which favours the GGUF side in perplexity. Because the bfloat16 merge loses most of a small update (below), this comparison cannot tell a correct conversion from a wrong one; `gguf_tensors.py` and `shift.py` test the conversion itself.
 
 By default (`--reference merged_bf16`) the Hugging Face side is the check as the specification states it: the adapter merged into the bfloat16 model, which runs in bfloat16 and computes the logits in float32. A bfloat16 merge rounds every merged weight to a bfloat16 number, so the part of a small update below half a bfloat16 step is lost, and after a short round this is most of it (`merge_loss.py`). An unmerged adapter in plain bfloat16 loses it in the same way, because every layer output is rounded after the adapter term is added (the `bf16` row of `shift.py`). The diagnostic `--reference float32` keeps the bfloat16 checkpoint weights (float32 weights need more memory than the 4.5 GB limit) but computes in float32 (`hf_ref.py`), with the adapter unmerged in float32 and the logits in float32. That is the exact merged function W x + (alpha / r) B A x, which llama.cpp also computes, because its activations are float32; `checks/tests/test_hf_ref.py` checks it against a float32 merge on a small model. The trained policy itself is the bfloat16 model, as the specification defines π_θ and π_old, so the gap between the two references is part of the gap between π and µ. The run logs (`results/c5/*.run.log`) record the time and peak memory of each run.
 
@@ -215,7 +215,7 @@ The A2 summary compares an A1 run and an A1 + A2 run on the same tasks. Both fil
 python sampler/a2_summary.py A1.scored.jsonl A1.stats.json A2.scored.jsonl A2.stats.json A2.unmasked.csv   # results/sampler/a2-summary.json
 ```
 
-It gives, for each run, tokens per rollout, decode steps, the truncated share, the share of completions the environment can parse, the mean reward, rollouts per hour and (A2) the mask time per token and the number of grammar states; the paired change in mean reward per task; and the distribution of log Z (the share of tokens the mask changes, per token and per rollout, at the first token and at the forced stop).
+It gives, for each run, tokens per rollout, decode steps, the truncated share, the share of completions the environment can parse, the mean reward, rollouts per hour and (A2) the mask time per token and the number of grammar states; the paired change in mean reward per task; and the distribution of log Z (the share of tokens the mask changes, per token and per rollout, at the first token and at the forced stop). It counts the format failures that were cut at the token limit inside an open block, and compares each A2 completion with the A1 completion of the same seed: either it is the A1 completion cut at the closing fence, or it parts from it while the decode batch is still identical (every completion of the task has the same tokens so far in both runs, so only the mask can change the draw) or after the batch has changed. It stops unless both runs hold the same tasks in the same order, with the same prompt IDs, number of completions and sampler settings apart from the mode.
 
 ## 9. Timing details and report numbers
 
@@ -223,11 +223,16 @@ It gives, for each run, tokens per rollout, decode steps, the truncated share, t
 
 ```bash
 R=results/sampler/runs
-python sampler/timing_summary.py --run naive-7dec $R/naive-7dec.jsonl $R/naive-7dec.stats.json $R/naive-7dec.time \
-    --run a1-7dec $R/a1-7dec.jsonl $R/a1-7dec.stats.json $R/a1-7dec.time ...
+args=()
+for n in naive-7dec a1-7dec a1-7dec-repeat a1-base a2-main a1-after; do
+    args+=(--run "$n" "$R/$n.jsonl" "$R/$n.stats.json" "$R/$n.time")
+done
+python sampler/timing_summary.py "${args[@]}"
 ```
 
-`results/sampler/roofline.json` holds the read bandwidth and the FMA throughput we measured on the same laptop in Project 1 (the healthy runs of its `roof.csv`, whose SHA-256 it records). `results/sampler/batched-bench-*.txt` are outputs of llama.cpp's `llama-batched-bench` on the same laptop, with a 594-token prompt (the shared prefix and one task) and 1 to 32 parallel sequences. Run 1 decodes 32 tokens per sequence and runs 2 and 3 decode 64; the report averages the 64-token runs. Run 3 is
+The rows of `results/timing.csv` for these six runs were written from the same `--stats` and `.time` files, with the rounding of the first rows, not by `scripts/timing.sh` (which rounds to three decimals). The 7 Dec runs were started with `--host pinaksh-laptop`. The 9 Dec runs were started without it, so their stats files carry the system name of the same laptop, `ASUS-ROG-GL553VE`; their rows use `pinaksh-laptop` like the others. The 9 Dec rollouts record `git_commit` `c2a9c43…-dirty` because the A2 code was not yet committed. It is the committed code: `sampler/sampler.cpp` and the grammar did not change after the binary was built, before the runs, and `make -n sampler` finds nothing to rebuild. Swap was on during all six runs, which our run rules do not allow, and the health files record it; the `.time` files show that the sampler's own pages stayed in memory (major page faults).
+
+`results/sampler/roofline.json` holds the read bandwidth and the FMA throughput we measured on the same laptop in Project 1 (the healthy runs of its `roof.csv`, whose SHA-256 it records). `results/sampler/batched-bench-*.txt` are outputs of llama.cpp's `llama-batched-bench` on the same laptop, with a 594-token prompt (the shared prefix and one task) and 1 to 32 parallel sequences. Run 1 decodes 32 tokens per sequence and runs 2 and 3 decode 64. The report gives the mean one-sequence rate of the 64-token runs and the lowest and highest aggregate rate for four to sixteen sequences in them; during run 2 the system moved pages to swap and the temperature rose, and its eight-sequence row is the lowest. The FMA bound divides the FMA rate by the FLOP per token, which the script counts from the matrix sizes in `models/hf/config.json` (two FLOP per weight of every matrix product). Run 3 is
 
 ```bash
 build/bin/llama-batched-bench -m models/llama-3.2-1b-instruct-Q4_K_M.gguf -c 4096 -b 2048 -ub 512 -npp 594 -ntg 64 -npl 1,2,4,8,16 -pps -kvu -t 4

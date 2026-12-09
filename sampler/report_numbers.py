@@ -1,6 +1,6 @@
 # Numbers for report/sections/sampler.tex: writes sampler/numbers.json and sampler/numbers.tex (the macro \sm{key}) from
-# results/timing.csv, results/sampler/, results/c1/ and results/c5/. A key whose input file is missing is left out and
-# reported, and LaTeX then stops at that key. Usage: python sampler/report_numbers.py [--root DIR]
+# results/timing.csv, results/sampler/, results/c1/, results/c5/ and models/hf/config.json. A key whose input file is
+# missing is left out and reported, and LaTeX then stops at that key. Usage: python sampler/report_numbers.py [--root DIR]
 import argparse
 import csv
 import glob
@@ -15,6 +15,20 @@ MODEL = Path("models") / "llama-3.2-1b-instruct-Q4_K_M.gguf"
 
 def fmt(x, digits):
     return f"{x:,.{digits}f}".replace(",", "{,}")
+
+
+def exact(x):
+    return "0" if x == 0 else f"{x:.1g}"
+
+
+def gflop_per_token(path):
+    # Two FLOP per weight of every matrix product (attention over the cache adds a few percent at this context length).
+    if not path.is_file():
+        return None
+    c = json.loads(path.read_text())
+    h, n = c["hidden_size"], c["num_hidden_layers"]
+    kv = h // c["num_attention_heads"] * c["num_key_value_heads"]
+    return 2 * (n * (2 * h * h + 2 * h * kv + 3 * h * c["intermediate_size"]) + c["vocab_size"] * h) / 1e9
 
 
 def load(path):
@@ -55,7 +69,7 @@ def timing_rows(out, res):
             break
 
 
-def q4(out, runs, roof, model_bytes):
+def q4(out, runs, roof, model_bytes, gflop):
     n, a = runs.get("naive-7dec"), runs.get("a1-7dec")
     if not (n and a):
         return
@@ -63,6 +77,11 @@ def q4(out, runs, roof, model_bytes):
     out["naive.tokens"] = fmt(n["tokens_per_rollout"], 1)
     out["a1.tokens"] = fmt(a["tokens_per_rollout"], 1)
     out["q4.speedup"] = fmt(a["rollouts_per_hour"] / n["rollouts_per_hour"], 2)
+    if "a1-7dec-repeat" in runs:
+        out["q4.speedup.repeat"] = fmt(runs["a1-7dec-repeat"]["rollouts_per_hour"] / n["rollouts_per_hour"], 2)
+    if a.get("shared_prefix"):
+        out["a1.prefix"] = str(a["shared_prefix"])
+        out["a1.suffix"] = fmt(n["prefill_tokens_per_task"] * n["tasks"] / n["rollouts"] - a["shared_prefix"], 0)
     out["q4.saved"] = fmt(saved, 0)
     out["q4.prefill.saved"] = fmt(n["prefill_s"] - a["prefill_s"], 0)
     out["q4.prefill.share"] = fmt(100 * (n["prefill_s"] - a["prefill_s"]) / saved, 0)
@@ -81,6 +100,10 @@ def q4(out, runs, roof, model_bytes):
         out["roof.tps"] = fmt(bound, 0)
         out["roof.naive.share"] = fmt(100 * n["decode_tok_s"] / bound, 0)
         out["roof.ms"] = fmt(1000 / bound, 1)
+    if roof and gflop:
+        out["model.gflop"] = fmt(gflop, 2)
+        out["roof.fma.gflops"] = fmt(roof["fma_gflops"], 0)
+        out["roof.fma.tps"] = fmt(roof["fma_gflops"] / gflop, 0)
 
 
 def bench(out, res):
@@ -94,16 +117,13 @@ def bench(out, res):
                     prefill.append(float(cells[5]))
     if not rates:
         return
-    mean = {b: sum(v) / len(v) for b, v in rates.items()}
     out["bench.pp"] = fmt(sum(prefill) / len(prefill), 0)
-    out["bench.runs"] = str(max(len(v) for v in rates.values()))
-    out["bench.t1"] = fmt(mean[1], 0)
-    if 4 in mean:
-        out["bench.t4"] = fmt(mean[4], 0)
-    if 8 in mean:
-        out["bench.t8"] = fmt(mean[8], 0)
-    if 16 in mean:
-        out["bench.t16"] = fmt(mean[16], 0)
+    out["bench.runs"] = str(len(rates[1]))
+    out["bench.t1"] = fmt(sum(rates[1]) / len(rates[1]), 0)
+    many = [x for b, v in rates.items() if 4 <= b <= 16 for x in v]
+    if many:
+        out["bench.lo"] = fmt(min(many), 0)
+        out["bench.hi"] = fmt(max(many), 0)
 
 
 def a2(out, runs, s):
@@ -150,14 +170,26 @@ def a2(out, runs, s):
             out["a2.parted.mask"] = str(m["parted_same_batch"])
             out["a2.parted.batch"] = str(m["parted_batch_changed"])
             out["a2.same.reward"] = str(m["same_reward"])
-        # The report says every format failure hit the token limit; give the counts only when that holds.
+            if m.get("same_batch_max_a1_logprob") is not None:
+                out["a2.parted.lp"] = fmt(m["same_batch_max_a1_logprob"], 1)
+        # The report says every format failure hit the token limit inside its block; give the counts only when that holds.
         runs = [s["a1"], s["a2"]]
-        if all("format_fail" in r for r in runs):
-            if all(r["format_fail"] == r["format_fail_at_limit"] for r in runs):
+        if all("format_fail_in_block" in r for r in runs):
+            if all(r["format_fail"] == r["format_fail_in_block"] for r in runs):
                 out["a2.base.fail"] = str(s["a1"]["format_fail"])
                 out["a2.fail"] = str(s["a2"]["format_fail"])
             else:
-                print("a2.fail and a2.base.fail left out: a format failure did not hit the token limit")
+                print("a2.fail and a2.base.fail left out: a format failure was not cut at the token limit inside its block")
+
+
+def health(out, res):
+    faults = []
+    for path in sorted(glob.glob(str(res / "sampler" / "runs" / "*.time"))):
+        m = re.search(r"Major \(requiring I/O\) page faults: (\d+)", Path(path).read_text())
+        if m:
+            faults.append(int(m.group(1)))
+    if faults:
+        out["runs.majflt"] = str(max(faults))
 
 
 def c1(out, res):
@@ -170,15 +202,17 @@ def c1(out, res):
     if same:
         out["c1.files"] = str(len(same))
         out["c1.tokens"] = fmt(sum(d["tokens"] for d in same), 0)
-        out["c1.same.max"] = fmt(max(d["max_abs_diff"] for d in same), 0)
+        out["c1.same.max"] = exact(max(d["max_abs_diff"] for d in same))
     if full:
         out["c1.full.max"] = fmt(max(d["max_abs_diff"] for d in full), 2)
         out["c1.full.mean"] = fmt(sum(d["mean_abs_diff"] * d["tokens"] for d in full) / sum(d["tokens"] for d in full), 3)
     for d in [load(res / "c1" / "a2-main.json"), load(res / "c1" / "a2-main-full-layout.json")]:
         if d:
             key = "c1.a2.full" if d["layout"] == "full" else "c1.a2"
-            out[f"{key}.max"] = fmt(d["max_abs_diff"], 0 if d["max_abs_diff"] == 0 else 2)
+            out[f"{key}.max"] = exact(d["max_abs_diff"]) if key == "c1.a2" else fmt(d["max_abs_diff"], 2)
             out[f"{key}.tokens"] = fmt(d["tokens"], 0)
+            if "completions" in d:
+                out[f"{key}.completions"] = str(d["completions"])
 
 
 def c5(out, res):
@@ -205,8 +239,12 @@ def c5(out, res):
     tensors = load(res / "c5" / "gguf_tensors.json")
     if tensors:
         out["c5.tensor.adapters"] = str(len(tensors))
-        out["c5.tensor.max"] = fmt(max(v["max_abs_diff"] for v in tensors.values()), 0)
+        out["c5.tensor.max"] = exact(max(v["max_abs_diff"] for v in tensors.values()))
         out["c5.tensor.count"] = str(next(iter(tensors.values()))["gguf_tensors"])
+    merge = load(res / "c5" / "merge_loss.json")
+    kept = [100 * v["kept_share"] for v in (merge or {}).values() if isinstance(v, dict) and "kept_share" in v]
+    if kept:
+        out["c5.merge.kept.min"], out["c5.merge.kept.max"] = fmt(min(kept), 0), fmt(max(kept), 0)
 
 
 def tex(numbers):
@@ -229,8 +267,9 @@ def main():
     if model_bytes:
         out["model.mb"] = fmt(model_bytes / 1e6, 1)
     timing_rows(out, res)
-    q4(out, runs, load(res / "sampler" / "roofline.json"), model_bytes)
+    q4(out, runs, load(res / "sampler" / "roofline.json"), model_bytes, gflop_per_token(root / "models" / "hf" / "config.json"))
     bench(out, res)
+    health(out, res)
     a2(out, runs, load(res / "sampler" / "a2-summary.json"))
     c1(out, res)
     c5(out, res)

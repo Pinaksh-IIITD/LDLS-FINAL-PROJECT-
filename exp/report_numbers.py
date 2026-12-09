@@ -79,7 +79,9 @@ def plots(out, root):
 def evaluation(out, root):
     summary = root / "results" / "eval" / "summary.csv"
     if summary.is_file():
-        for r in csv.DictReader(open(summary)):
+        models = list(csv.DictReader(open(summary)))
+        out["eval.models"] = str(len(models))
+        for r in models:
             out[f"pass.{r['model']}.1"] = fmt(float(r["pass@1"]), 3)
             out[f"pass.{r['model']}.8"] = fmt(float(r["pass@8"]), 3)
     per_task = {}
@@ -98,6 +100,8 @@ def evaluation(out, root):
             se = math.sqrt(sum((x - mean) ** 2 for x in diff) / (len(diff) - 1) / len(diff))
             out[f"diff.{a}.{b}.{k}"] = f"{mean:+.3f}"
             out[f"diff.{a}.{b}.{k}.se"] = fmt(se, 3)
+            if se > 0:
+                out[f"diff.{a}.{b}.{k}.z"] = fmt(mean / se, 1)
         out["eval.tasks"] = str(len(per_task[a]))
     if "base" in per_task:
         out["eval.n"] = str(next(iter(per_task["base"].values()))["n"])

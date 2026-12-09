@@ -29,6 +29,7 @@ def summary(rollouts, stats, time_file):
         "wall_s": s["wall_s"],
         "rollouts_per_hour": s["rollouts_per_hour"],
         "prefill_tokens_per_task": s["prefill_tokens_per_task"],
+        "shared_prefix": s.get("shared_prefix"),
         "decode_tok_s": s["decode_tok_s"],
         "peak_rss_mb": int(re.search(r"Maximum resident set size \(kbytes\): (\d+)", t).group(1)) / 1024,
         "generated": generated,

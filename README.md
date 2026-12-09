@@ -91,7 +91,7 @@ python exp/eval.py                                     # results/eval/<model>.js
 ### 7. Sampler measurements and A2 (CPU)
 
 ```bash
-scripts/timing.sh naive; scripts/timing.sh a1; scripts/timing.sh a1+a2     # rows of results/timing.csv (charger in, performance mode)
+scripts/timing.sh naive 2/15; scripts/timing.sh a1 2/15; scripts/timing.sh a1+a2 2/15     # rows of results/timing.csv (charger in, performance mode, swap off)
 ```
 
 `sampler/README.md` section 8 describes the A2 grammar and the A2 summary (`sampler/a2_summary.py`, `results/sampler/a2-summary.json`); `sampler/timing_summary.py` writes the per-run details in `results/sampler/timing-runs.json`.

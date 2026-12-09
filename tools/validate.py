@@ -7,6 +7,8 @@ import re
 import sys
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parent.parent
+
 EOG = {128001, 128008, 128009}
 SETTINGS = {"temperature": 1.0, "top_k": 0, "top_p": 1.0, "min_p": 0.0, "repeat_penalty": 1.0, "max_tokens": 384}
 SAMPLER_KEYS = ["model_file", "model_sha256", "hf_repo", "hf_revision", "quant", "llama_cpp", "temperature", "top_k",
@@ -126,7 +128,8 @@ def rollouts(path, args):
     order = split_of(args.tasks_file)
     where = {t: sp for sp, ids in order.items() for t in ids} if order else {}
     policy = policy_of(path)
-    in_data = "data" in Path(path).parts[:-1]
+    full = Path(path).resolve()
+    in_data = (ROOT / "data") in full.parents if ROOT in full.parents else "data" in full.parts[:-1]
     for n, r in enumerate(rows, 1):
         w = f"row {n} ({r.get('task_id')})"
         for k in ["task_id", "model", "temperature", "max_tokens", "prompt_ids", "completions", "token_ids",
