@@ -28,6 +28,9 @@ Update this at the end of every work session. The others read it with `git show 
 
 ## Log (newest first)
 
+### 2026-12-10 (morning: who ran what)
+- The hand-overs for Reehan and Ishan now name me for every step I ran for them, with the reason (the time constraints); the parts stay theirs, as in `PLAN.md` section 2. This matches the files: every round-1 and held-out rollout records my laptop (`ASUS-ROG-GL553VE`) in its `sampler` field. The three hand-over zips are rebuilt. Their commit commands also name me as co-author, so GitHub shows both names on those commits. `PLAN.md` section 2, its decision log and `team/README.md` section 2 give the same reason for the change of 6 Dec.
+
 ### 2026-12-09 (evening: review of commits 0fb00cc and c560326, and fixes)
 - **Read-only review of the two commits** found no bug in the A2 code of `sampler/sampler.cpp` and nothing that blocks a push, and listed claims that went beyond the files. All are fixed, in the code and results by one follow-up commit and in the report and talk files on the drive; the report still builds to 4 pages (with no free line left on page 4).
 - **Timing.** The second 7 Dec A1 run (1,083 rollouts per hour, the same tokens as the first) was missing from `results/timing.csv`; it is now a row, so the figure shows every timing run, and Q4 gives both runs (3.14 and 2.97 times naive). The table caption says that swap was on, against our run rules; the sampler itself had at most 2 major page faults per run. The A1 suffix is 24 tokens on average (62 prefill tokens per task with the share of the 570-token prefix), which the text now says. `timing_summary.py` carries `shared_prefix` into `timing-runs.json`. The 9 Dec rows were written from the stats files (not by `scripts/timing.sh`) and use the host name `pinaksh-laptop` of the 7 Dec runs; their `-dirty` build is the committed code (the binary was built after the last change to `sampler.cpp` and before the runs, and `make -n sampler` has nothing to do). `sampler/README.md` section 9 records all of this.
@@ -80,7 +83,7 @@ Update this at the end of every work session. The others read it with `git show 
 - `exp/calibrate.sh` passes the task list (Ishan's open fix); exp tests pass. Files on the drive; hashes in the table above.
 
 ### 2026-12-06 (night: take-over and retune)
-- Ishan is unavailable for now; I take over his paths until he returns (`PLAN.md` section 2, `team/owners.txt`, `team/README.md` section 2).
+- Because of the time constraints, I take over Ishan's paths (`PLAN.md` section 2, `team/owners.txt`, `team/README.md` section 2).
 - Retune applied with `exp/retune_tasks.py` (README in `exp/`): 16 all-wrong tasks dropped from T18, T21, T22, T24, T26, T27 (all after train position 142, so the fixture stays `--shard 1/71`); 16 new tasks from T04, T11 (single-table) and T12, T13 (one join) with the lab's templates and filters (seed 20261206), appended to the train order. Held-out rows byte-identical; I1 passes on all 252 prompts; `sampler/keep_rows.py` keeps 196 rows, every prompt ID checked. `tasks.jsonl` SHA-256 `2962a50610bb`.
 
 ### 2026-12-06 (late night: retune batch and C5)
