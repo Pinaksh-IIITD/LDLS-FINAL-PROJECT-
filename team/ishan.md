@@ -37,14 +37,14 @@ Tick each box when its "done when" holds.
 ## Sun 6 Dec: Q1 and training curves (merge M2 at 18:00)
 
 - [x] **Q1, quantization as off-policyness:** histogram of per-token `log(π_old/µ)` at round 0 (`old_logprobs` of `data/r0/prepass-base.jsonl` minus `behavior_logprobs`), and the fraction of tokens truncated at C = 2. Add, from Reehan's logs, whether the naive run differs in reward, stability or KL.
-- [x] Training-curve plots from `train_log.csv` (DPO: loss, margin, accuracy; B2: clip fraction, mean w_t, KL). (Made with my `exp/plots.py`, run by Pinaksh because of the time constraints.)
+- [x] Training-curve plots from `train_log.csv` (DPO: loss, margin, accuracy; B2: clip fraction, mean w_t, KL). (Made by me with `exp/plots.py` on 8 Dec; rerun by Pinaksh on 9 Dec because of the time constraints.)
 - [ ] Pilot for the round-1 policy (`PLAN.md` section 5): sample `b2-r1` on `--split train --shard 1/7 --n 8` → `data/r1/pilot/b2-r1.jsonl` while Pinaksh samples `dpo-r1`. Score both with `exp/score.py --split train --shard 1/7` and post the two mean rewards. The higher mean wins; a difference below 0.02 goes to `b2-r1`. The held-out split is used only for the final evaluation. *Done when* the choice is in `PLAN.md` section 8, before M2.
 
 ## Mon 7 Dec: round 1 data, Q2, Q3 (merge M3 at 20:00)
 
 - [x] Score round-1 rollouts, mine fresh pairs, hand them to Reehan. (Run by Pinaksh because of the time constraints.)
 - [x] **Q2, staleness:** with `data/r0/prepass-b2-r1.jsonl`, sequence weights `W_i = ∏_t π_old/µ` (in log space) for the stale round-0 data under the round-1 policy; `ESS = (Σ W_i)² / Σ W_i²` as a fraction of N. Compare with per-token truncated weights, and explain why those stay usable when sequence weights collapse. Then answer "does adding stale data help or hurt?" by comparing `b2-r2` (fresh + stale) with the control `b2-r2-fresh` (fresh only): held-out pass@1 and pass@8 (Tue 8), and training reward and KL from Reehan's logs. (The stale ESS by me on 8 Dec; the rest by Pinaksh from 9 Dec because of the time constraints.)
-- [x] **Q3, DPO vs policy gradient:** count the completions each loss actually learns from (DPO: completions in pairs; B2: completions in groups with non-zero variance) and relate them to the reward gain. (By Pinaksh from 9 Dec because of the time constraints.)
+- [x] **Q3, DPO vs policy gradient:** count the completions each loss actually learns from (DPO: completions in pairs; B2: completions in groups with non-zero variance) and relate them to the reward gain. (The round-0 counts by me on 8 Dec; round 1 and the relation to the reward gain by Pinaksh from 9 Dec because of the time constraints.)
 - [x] Evaluation night: after the M3 load check on your laptop (`MERGE.md`), sample your share (`--shard 3/3`) of the 7 models × 40 tasks × 16 samples. (Run by Pinaksh because of the time constraints.)
 
 ## Tue 8 Dec: evaluation and plots
