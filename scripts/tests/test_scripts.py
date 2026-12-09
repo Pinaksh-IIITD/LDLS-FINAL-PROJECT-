@@ -126,13 +126,13 @@ def test_lora_route_on_a_random_adapter(tmp_path):
 
 
 @pytest.mark.skipif(not MODEL.exists(), reason="needs the GGUF")
-def test_timing_harness_writes_one_i7_row(tmp_path):
+def test_timing_harness_writes_one_i7_row_per_mode(tmp_path):
     out = tmp_path / "timing.csv"
-    done = run(["scripts/timing.sh", "a1", "1/212"], TIMING_CSV=str(out), ALLOW_SWAP="1")
-    assert done.returncode == 0, done.stderr
+    for mode in ["a1", "a1+a2"]:
+        done = run(["scripts/timing.sh", mode, "1/212"], TIMING_CSV=str(out), ALLOW_SWAP="1")
+        assert done.returncode == 0, done.stderr
     done = run([sys.executable, "tools/validate.py", "--kind", "timing", out])
     assert done.returncode == 0, done.stdout + done.stderr
     rows = list(csv.DictReader(open(out)))
-    assert len(rows) == 1
-    assert (rows[0]["mode"], rows[0]["tasks"], rows[0]["rollouts"]) == ("a1", "1", "8")
-    assert float(rows[0]["peak_rss_mb"]) > 0
+    assert [(r["mode"], r["tasks"], r["rollouts"]) for r in rows] == [("a1", "1", "8"), ("a1+a2", "1", "8")]
+    assert all(float(r["peak_rss_mb"]) > 0 for r in rows)

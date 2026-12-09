@@ -1,0 +1,16 @@
+[1/15] T01-02  863 tokens  74.3 s
+[2/15] T02-07  619 tokens  65.5 s
+[3/15] T04-02  746 tokens  70.5 s
+[4/15] T06-07  1119 tokens  85.2 s
+[5/15] T08-02  1789 tokens  114.0 s
+[6/15] T09-07  698 tokens  69.1 s
+[7/15] T12-02  669 tokens  66.7 s
+[8/15] T13-07  544 tokens  63.1 s
+[9/15] T15-02  594 tokens  64.8 s
+[10/15] T16-07  954 tokens  79.2 s
+[11/15] T19-04  1153 tokens  87.4 s
+[12/15] T22-01  1717 tokens  111.1 s
+[13/15] T25-02  1390 tokens  97.6 s
+[14/15] T04-11  482 tokens  59.7 s
+[15/15] T13-14  920 tokens  77.1 s
+{"mode":"naive","tasks":15,"rollouts":120,"wall_s":1185.2123689400032,"rollouts_per_hour":364.49163991290436,"prefill_tokens_per_task":4749.333333333333,"decode_tok_s":24.75597084896098,"threads":4,"host":"pinaksh-laptop","shared_prefix":0}

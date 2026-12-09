@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Timing harness (PLAN.md I7): runs the sampler in one mode on a fixed task set under /usr/bin/time -v
-# and appends one row to results/timing.csv. Usage: scripts/timing.sh a1|naive [SHARD] [THREADS]
+# and appends one row to results/timing.csv. Usage: scripts/timing.sh a1|naive|a1+a2 [SHARD] [THREADS]
+# a1+a2 is A1 with the A2 grammar (sampler --mode a1 --a2 grammar).
 # The default shard 1/53 is 4 train tasks (T01-01, T07-04, T13-07, T20-04), 32 rollouts.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -17,8 +18,11 @@ fi
 gov=$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null || echo unknown)
 [ "$gov" = performance ] || echo "warning: CPU governor is $gov, not performance" >&2
 
+flags=(--mode "$mode")
+[ "$mode" = a1+a2 ] && flags=(--mode a1 --a2 grammar)
+
 tmp=$(mktemp -d)
-/usr/bin/time -v build/bin/sampler --split train --shard "$shard" --n 8 --round 0 --mode "$mode" \
+/usr/bin/time -v build/bin/sampler --split train --shard "$shard" --n 8 --round 0 "${flags[@]}" \
     --threads "$threads" --out "$tmp/rollouts.jsonl" --stats "$tmp/stats.json" 2> "$tmp/log"
 rss_kb=$(grep "Maximum resident" "$tmp/log" | awk '{print $NF}')
 

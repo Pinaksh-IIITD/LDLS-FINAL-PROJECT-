@@ -126,6 +126,7 @@ def rollouts(path, args):
     order = split_of(args.tasks_file)
     where = {t: sp for sp, ids in order.items() for t in ids} if order else {}
     policy = policy_of(path)
+    in_data = "data" in Path(path).parts[:-1]
     for n, r in enumerate(rows, 1):
         w = f"row {n} ({r.get('task_id')})"
         for k in ["task_id", "model", "temperature", "max_tokens", "prompt_ids", "completions", "token_ids",
@@ -183,6 +184,9 @@ def rollouts(path, args):
             err(w, f"sampler.G is {s.get('G')} but there are {g} completions")
         if s.get("mode") not in MODES:
             err(w, f"sampler.mode must be one of {sorted(MODES)}")
+        if in_data and s.get("mode") in ("naive", "a1+a2"):
+            err(w, f"sampler.mode is {s.get('mode')}: naive and a1+a2 files are timing measurements, not training or "
+                   "evaluation data, so they are not kept under data/")
         if policy and not adapter_matches(s, policy):
             err(w, f"the path names {policy} but sampler.adapter is {s.get('adapter')}")
         a = s.get("adapter_sha256")

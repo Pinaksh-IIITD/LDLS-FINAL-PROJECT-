@@ -44,24 +44,24 @@ Tick each box when its "done when" holds.
 ## Sun 6 Dec: C5, round-1 rollouts, A2 (merge M2 at 18:00)
 
 - [x] Convert `dpo-r1`, `b2-r1`, `naive-r1` to GGUF, add them to `models/models.lock`, and upload.
-- [ ] `checks/c5_roundtrip/`: on 20 fixed prompts, greedy outputs of (Q4_K_M base + adapter GGUF via `--lora`) vs (HF model with the adapter merged, on CPU). Compare **token IDs**, not text. Report the agreement rate, and the perplexity of each on a fixed text sample. Save to `results/c5/`.
+- [x] `checks/c5_roundtrip/`: on 20 fixed prompts, greedy outputs of (Q4_K_M base + adapter GGUF via `--lora`) vs (HF model with the adapter merged, on CPU). Compare **token IDs**, not text. Report the agreement rate, and the perplexity of each on a fixed text sample. Save to `results/c5/`.
 - [x] Rerun C1 with the adapter loaded (it must still hold, since round-1 rollouts use it).
 - [x] Pilot (`PLAN.md` section 5): sample `dpo-r1` on `--split train --shard 1/7 --n 8` → `data/r1/pilot/dpo-r1.jsonl` while Ishan samples `b2-r1`. Ishan scores both; the higher mean reward wins, a difference below 0.02 goes to `b2-r1`. Log both means and the choice in `PLAN.md` section 8 before M2.
 - [x] Round-1 rollouts overnight from the chosen policy, `--shard k/3` on each laptop, parts named `data/r1/parts/shard-{k}.jsonl`.
-- [ ] Build the A2 option.
+- [x] Build the A2 option.
 
 ## Mon 7 Dec: A2 measurements, evaluation night (merge M3 at 20:00)
 
-- [ ] A2 measurements, plus the answer the spec asks for (see the A2 table).
-- [ ] Timing rows for naive, A1 and A1 + A2 (required plot: rollouts per hour).
+- [x] A2 measurements, plus the answer the spec asks for (see the A2 table).
+- [x] Timing rows for naive, A1 and A1 + A2 (required plot: rollouts per hour).
 - [x] Convert `dpo-r2`, `b2-r2`, `b2-r2-fresh`; add them to `models/models.lock`.
 - [ ] M3 gates (`MERGE.md`): the load check on all three laptops, and the zip rehearsal (`REVIEW.md` section 3) on `main`. Rerun `tools/chain_check.sh`.
 - [x] Evaluation night: 7 models (base, DPO-r1, B2-r1, naive-r1, DPO-r2, B2-r2, and the control B2-r2-fresh) × 40 held-out tasks × 16 samples, split across the three laptops (`--shard k/3`); raw parts to `data/eval/{model}/parts/shard-{k}.jsonl` on the drive.
 
 ## Tue 8 – Thu 10 Dec
 
-- [ ] Q4 (dense family): batched decode is memory-bound; how much does sampling G = 8 sequences together gain over 8 separate runs? Measure it (naive vs A1 decode tokens/s and rollouts per hour) and explain it with the Project 1 roofline (measured bandwidth ÷ bytes read per token). Add, with Reehan, how the LoRA targets affected training.
-- [ ] `report/sections/sampler.tex`: sampler design, measurements, C1, C5, Q4. Slide content for the same.
+- [x] Q4 (dense family): batched decode is memory-bound; how much does sampling G = 8 sequences together gain over 8 separate runs? Measure it (naive vs A1 decode tokens/s and rollouts per hour) and explain it with the Project 1 roofline (measured bandwidth ÷ bytes read per token). Add, with Reehan, how the LoRA targets affected training.
+- [x] `report/sections/sampler.tex`: sampler design, measurements, C1, C5, Q4. Slide content for the same.
 - [ ] Final merge M4 at 14:00 Thu 10, then the full review in `REVIEW.md` on the zip built from the M4 commit, and submission before 23:00.
 
 ## The A2 options (pick one by Sat 5)

@@ -4,8 +4,8 @@ Update this at the end of every work session. The others read it with `git show 
 
 ## Status
 
-- Working on: the A2 option (a), a grammar for the SQL answer block inside the sampler, with its timing rows. On 9 Dec the team split changed: I now also write the report, the results and the plots (with the Q2 and Q3 answers), and Ishan does the sampling and evaluation runs.
-- Next: A2 measurements and the answer the specification asks for; Q4; `report/sections/sampler.tex`; the report, the plots and the README; merging all three branches into `main`; M4 (Thu 10 Dec, 14:00) and the full review.
+- Working on: the report, the talk, the README and the plots (with the Q2 and Q3 answers); since 9 Dec they are mine, and Ishan does the sampling and evaluation runs. The A2 option (a) is built and measured.
+- Next: merging all three branches into `main` and the merge review; M4 (Thu 10 Dec, 14:00) and the full review on the zip; submission.
 - Waiting for (from whom): the pushes of the hand-overs I prepared for Reehan (one commit) and Ishan (two commits).
 - Questions for the team: none.
 
@@ -27,6 +27,11 @@ Update this at the end of every work session. The others read it with `git show 
 | 2026-12-06 12:28 | `models/llama-3.2-1b-instruct-Q4_K_M.gguf` (drive `LDLS-Final-Data/models/`; hash in `models/models.lock`) | 59a46f096af5 | – | All |
 
 ## Log (newest first)
+
+### 2026-12-09 (afternoon: A2 measured; report, talk and plots)
+- **A2 option (a), the grammar for the SQL answer block, measured** on the 15 train tasks of shard 2/15 (G = 8, 120 rollouts, 4 threads, charger in, performance mode). Swap stays on, as on 7 Dec (about 5 GB used by other programs; the sampler had no major page faults); peak RSS 1.43 to 1.46 GiB. A1 before: 1,143 rollouts per hour; A1 + A2: 1,832 (1.60 times); A1 after: 1,067 (1.72 times). Both A1 runs repeat the 7 Dec A1 tokens exactly (120 of 120). A2 decodes 69.4 tokens per rollout against 116.7 (38% fewer decode steps); the mask costs 0.70 ms per token over 104 grammar states. The reward is the same for every completion (mean 0.175); format 99.2% against 98.3%, and every failure is a 384-token truncation inside the block. 78 of 120 A2 completions are the A1 tokens cut at the closing fence; 9 part from A1 while the decode batch is the same (only the mask can change a draw there) and 33 after a sibling completion stopped at another step (the batch changes). Rescoring without the mask: 45.6% of the tokens lose some probability, and 99.5% of the summed log Z is at the forced stop (mean -8.01). C1 on the A2 file with its mask is exact (largest difference 0 over 978 tokens); the file passes `tools/validate.py`. Files: `results/sampler/` (`runs/`, `timing-runs.json`, `a2-summary.json`), `results/c1/a2-main*`, three rows in `results/timing.csv`.
+- **Third batched-decode bench** (`llama-batched-bench`, 594-token prompt, 64 tokens, 1 to 16 sequences) at 41 C without swapping: 26, 48, 43 and 58 tokens/s for 1, 4, 8 and 16 sequences (`results/sampler/batched-bench-3.txt`). The first attempt stopped at the first decode because the command lacked `-kvu`.
+- **Report, talk, README and plots**: every number is a macro written by `sampler/report_numbers.py`, `exp/report_numbers.py` or Reehan's `rl/report_numbers.py` from `results/` and `data/`. With Reehan's section the report builds to 4 pages and the talk to 12 slides.
 
 ### 2026-12-09 (day: round 1, held-out evaluation, round-2 conversions, hand-overs)
 - **Round 1 sampled from the pilot winner `b2-r1`** (67 of 248 pilot completions correct against 54 for `dpo-r1`): all three shards on my laptop so that nobody waited, at `52ab5b2`. My shard 1/3: 71 tasks, 568 completions, 28 min 37 s, 1,191 rollouts per hour, 35.1 decode tokens/s, peak RSS 1.47 GiB; every part passes `tools/validate.py --policy b2-r1 --lock models/models.lock --split train --shard k/3`. Details of the other two shards are in Reehan's and Ishan's logs.

@@ -1,10 +1,11 @@
 # CPU sampler
 
-`build/bin/sampler` samples rollouts on the CPU with llama.cpp (tag `b12286`) and writes them in format I2 v1.2 (`PLAN.md` section 3). It has three modes:
+`build/bin/sampler` samples rollouts on the CPU with llama.cpp (tag `b12286`) and writes them in format I2 v1.2 (`PLAN.md` section 3). It has four modes:
 
 | Mode | What it does |
 |---|---|
 | `a1` (default) | Shared-prefix batched sampling. The longest common **token** prefix of all 252 prompts is prefilled once and kept in the KV cache (sequence 0). For each task, the prefix is copied to sequence 1 with `llama_memory_seq_cp`, the task's own suffix is prefilled, sequence 1 is copied to sequences 2..G, and the G completions are decoded together, one token each per step. |
+| `a1+a2` (`--a2 grammar`) | A1 with the A2 option (a): every distribution is masked by a grammar for the answer block, so each completion is one ```` ```sql ```` block and ends at its closing fence (section 8). |
 | `naive` | The baseline: G separate runs per task, each prefilling the full prompt and decoding alone. No prefix sharing, no `seq_cp`. Same output format. |
 | `--rescore` | Check C1: teacher-forces stored completions with the same layout as sampling and compares every token's logprob with `behavior_logprobs`. |
 
@@ -96,6 +97,9 @@ Set `--threads` to the number of **physical** cores (`lscpu`: "Core(s) per socke
 | `--model FILE` | Default `models/llama-3.2-1b-instruct-Q4_K_M.gguf` |
 | `--tasks FILE` | The task list the prompts must match (default `env/lab/data/tasks.jsonl`): the same task IDs in the same order in each split, and each prompt holds its task's question. The sampler stops otherwise, so a changed task list is never sampled with stale prompts |
 | `--mode a1\|naive` | Default `a1` |
+| `--a2 grammar` | A2 option (a), only with `--mode a1`: the file records mode `a1+a2` (section 8) |
+| `--grammar FILE` | The grammar for `--a2 grammar`. Default `sampler/grammars/sql-block.gbnf`; keep the default |
+| `--a2-check` | With `--a2 grammar`: recompute every grammar mask with llama.cpp and stop on any difference (slow; for the tests) |
 | `--seed S` | Default 12345. Keep the default |
 | `--threads T` | Default 4 |
 | `--out FILE` | Output file (required) |
@@ -179,3 +183,61 @@ python sampler/keep_rows.py --expect "$new" --new --out data/r0/parts/retune-new
 ```
 
 `--expect` lists the new task IDs; both commands stop, writing nothing, unless the train tasks with no old row are exactly these (a shard file left out, or a row under the wrong ID, would otherwise turn a kept task into a new one). The first command copies the old rows of the tasks that stay, in task-list order, and stops if any of them has `prompt_ids` that differ from the new `sampler/prompts.jsonl`; it prints the counts and the new and dropped task IDs. `--resume` then samples only the tasks that are missing, with the usual seeds (`seed:round:task_id:i`), so the kept rows are exactly the old rows. The last command copies the rows of the new tasks to their own file.
+
+## 8. A2: a grammar for the answer block
+
+A2 option (a). With `--a2 grammar` (only with `--mode a1`) every distribution is masked by the GBNF grammar `sampler/grammars/sql-block.gbnf`:
+
+```
+root ::= "```sql\n" body "```" ("\n" "\n"?)?
+body ::= ([^`] | "`" [^`] | "``" [^`])*
+```
+
+A completion is then exactly one ```` ```sql ```` block. The body may hold any text without three backticks in a row. After the closing fence and up to two line breaks the grammar is complete, so only an end-of-generation token is allowed: the completion ends at the closing fence. The base model already opens almost every completion with this block, and after it usually explains its query; that explanation is what the grammar removes, so fewer tokens are decoded per rollout. The prompts do not change (`prompt_variant` stays `base`), and the sampling settings do not change.
+
+How it works:
+
+- Every sequence has its own grammar state in llama.cpp's grammar engine (`src/llama-grammar.h`). Before each draw, every token the grammar does not allow gets the logit −∞. So do control tokens other than end-of-generation, because llama.cpp's grammar would read them as plain text.
+- `prep`, `pick` and `logprob` are unchanged. The token is drawn from the masked, renormalised distribution µ(y) = p(y) · 1[y ∈ A(s)] / Z(s), where p is the model's distribution, A(s) the set of tokens the grammar allows after the prefix s, and Z(s) the probability of A(s). `behavior_logprobs` hold the masked logprob log µ(y) = log p(y) − log Z(s), as option (a) requires. The chosen token then advances that sequence's grammar state.
+- The allowed set depends only on the grammar's state (its stacks and any unfinished UTF-8 character), so the sampler computes it once per state and reuses it. `--a2-check` recomputes it with llama.cpp at every token and stops on any difference; the tests use it. The run summary (`--stats`) adds `a2_mask_s` (time spent masking), `a2_masks` (masked distributions) and `a2_states` (distinct grammar states).
+- The file records `mode` = `a1+a2` and `a2` = `grammar:sql-block.gbnf:<first 12 hex digits of the grammar's SHA-256>`. `--rescore` reads this, checks the grammar file's hash, and applies the same mask in both layouts, so C1 replays the masked logprobs. It stops if a stored token is not allowed.
+
+A2 files are timing measurements, not training or evaluation data. No file under `data/` uses A2, and `tools/validate.py` refuses a `naive` or `a1+a2` file in a `data/` folder, so the trainer never reads masked logprobs. The report explains what the mask would do to the importance ratio.
+
+```bash
+build/bin/sampler --split train --shard 2/15 --mode a1 --a2 grammar --out a2.jsonl --stats a2.stats.json
+scripts/timing.sh a1+a2 2/15    # one row in results/timing.csv
+```
+
+The A2 summary compares an A1 run and an A1 + A2 run on the same tasks. Both files are scored with `exp/score.py`, and a copy of the A2 file with `mode` = `a1` and `a2` = null is rescored without the mask (`--rescore`), so that rescored minus stored log-probability is log Z at every token:
+
+```bash
+python sampler/a2_summary.py A1.scored.jsonl A1.stats.json A2.scored.jsonl A2.stats.json A2.unmasked.csv   # results/sampler/a2-summary.json
+```
+
+It gives, for each run, tokens per rollout, decode steps, the truncated share, the share of completions the environment can parse, the mean reward, rollouts per hour and (A2) the mask time per token and the number of grammar states; the paired change in mean reward per task; and the distribution of log Z (the share of tokens the mask changes, per token and per rollout, at the first token and at the forced stop).
+
+## 9. Timing details and report numbers
+
+`sampler/timing_summary.py` writes the details of timing runs to `results/sampler/timing-runs.json`: for each run, its `--stats` file, the peak RSS from `/usr/bin/time -v` and the token counts of its rollouts. The first token of every completion comes from the logits of the prompt, so the decoded tokens are the generated tokens minus the rollouts, the decode time is the decoded tokens divided by `decode_tok_s`, and the rest of the wall time is prefill. The runs, with their health records (charger, power mode, temperature, swap), are in `results/sampler/runs/`:
+
+```bash
+R=results/sampler/runs
+python sampler/timing_summary.py --run naive-7dec $R/naive-7dec.jsonl $R/naive-7dec.stats.json $R/naive-7dec.time \
+    --run a1-7dec $R/a1-7dec.jsonl $R/a1-7dec.stats.json $R/a1-7dec.time ...
+```
+
+`results/sampler/roofline.json` holds the read bandwidth and the FMA throughput we measured on the same laptop in Project 1 (the healthy runs of its `roof.csv`, whose SHA-256 it records). `results/sampler/batched-bench-*.txt` are outputs of llama.cpp's `llama-batched-bench` on the same laptop, with a 594-token prompt (the shared prefix and one task) and 1 to 32 parallel sequences. Run 1 decodes 32 tokens per sequence and runs 2 and 3 decode 64; the report averages the 64-token runs. Run 3 is
+
+```bash
+build/bin/llama-batched-bench -m models/llama-3.2-1b-instruct-Q4_K_M.gguf -c 4096 -b 2048 -ub 512 -npp 594 -ntg 64 -npl 1,2,4,8,16 -pps -kvu -t 4
+```
+
+Without `-kvu` (one cache shared by all sequences) each sequence gets only its own part of the 4,096 cache cells, too few for the 594-token prompt, and the run stops at the first decode. In the three 7 Dec `.time` files of `results/sampler/runs/` the temporary output folder on the command line is shortened to `<tmp>`.
+
+`sampler/report_numbers.py` writes the numbers of `report/sections/sampler.tex` and of the talk as the macro `\sm{key}` (`sampler/numbers.tex`, with `sampler/numbers.json` beside it) from `results/timing.csv`, `results/sampler/`, `results/c1/` and `results/c5/`. A key the report section uses but the files do not give is listed, and the script then exits with an error.
+
+```bash
+python sampler/report_numbers.py
+python -m pytest sampler/tests/test_summaries.py    # both scripts on made-up files
+```

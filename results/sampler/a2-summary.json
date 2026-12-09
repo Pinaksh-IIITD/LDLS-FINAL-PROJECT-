@@ -1,0 +1,72 @@
+{
+ "inputs": {
+  "a1-base.scored.jsonl": "1dc8c79cb8f5da3f39e547a5dd756fb9aec1895ef4295bb74f1e1b49417d25d2",
+  "a1-base.stats.json": "56465352e538aebf97ce25398c0013e600a14d3ed2521a26a564f3d5f3d9f9a0",
+  "a2-main.scored.jsonl": "d99f75f495e9997232fd7efc78117906b80b7b29eab084f5953eb832acd75b96",
+  "a2-main.stats.json": "c71b7bfd57900000da3d12256d46ada67d6bfc2108ab4a43978327673caba35b",
+  "a2-main.unmasked.csv": "761b7b0b5049b47dda6049dd2be5a598a6209d925980770f7fb139b6eb41fa12"
+ },
+ "a1": {
+  "mode": "a1",
+  "a2": null,
+  "tasks": 15,
+  "rollouts": 120,
+  "tokens": 14009,
+  "tokens_per_rollout": 116.74166666666666,
+  "decode_steps": 3648,
+  "truncated": 0.058333333333333334,
+  "format_ok": 0.9833333333333333,
+  "format_fail": 2,
+  "format_fail_at_limit": 2,
+  "mean_reward": 0.175,
+  "wall_s": 378.05551237500185,
+  "rollouts_per_hour": 1142.6893296333935,
+  "decode_tok_s": 37.83850168517156
+ },
+ "a2": {
+  "mode": "a1+a2",
+  "a2": "grammar:sql-block.gbnf:75a8bd95be19",
+  "tasks": 15,
+  "rollouts": 120,
+  "tokens": 8325,
+  "tokens_per_rollout": 69.375,
+  "decode_steps": 2249,
+  "truncated": 0.008333333333333333,
+  "format_ok": 0.9916666666666667,
+  "format_fail": 1,
+  "format_fail_at_limit": 1,
+  "mean_reward": 0.175,
+  "wall_s": 235.8763568190043,
+  "rollouts_per_hour": 1831.4680022444466,
+  "decode_tok_s": 36.29186472432306,
+  "mask_ms_per_token": 0.6967975341852578,
+  "grammar_states": 104
+ },
+ "reward_a2_minus_a1": {
+  "tasks": 15,
+  "mean": 0.0,
+  "se": 0.0
+ },
+ "log_z": {
+  "tokens": 8325,
+  "masked_share": 0.4560960960960961,
+  "mean_per_token": -0.11508158391771772,
+  "min": -16.553852298,
+  "mean_per_rollout": -7.9837848842916666,
+  "median_per_rollout": -12.151455372999996,
+  "rollouts_below_log_0_1": 0.5583333333333333,
+  "mean_first_token": -0.00045138726666666665,
+  "mean_stop_token": -8.009010444361344,
+  "stopped": 119,
+  "stop_share": 0.9947999358405789
+ },
+ "same_tokens": {
+  "completions": 120,
+  "a2_is_a1_prefix": 78,
+  "parted_same_batch": 9,
+  "parted_batch_changed": 33,
+  "same_reward": 120
+ },
+ "speedup": 1.602769847192003,
+ "token_ratio": 0.5942608323220787
+}
