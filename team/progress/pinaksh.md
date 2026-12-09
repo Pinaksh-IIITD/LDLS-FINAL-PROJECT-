@@ -4,18 +4,21 @@ Update this at the end of every work session. The others read it with `git show 
 
 ## Status
 
-- Working on: the round-1 hand-off. The three adapters are checked and converted, both pilots are sampled and checked (C1 holds with each adapter), and the batched review says hand off with fixes (fixes done). Overnight on the laptop: C5 as the specification states it for `b2-r1` and `naive-r1`, the shift test on 20 rows, and `dpo-r1` again.
-- Next: once Ishan has scored the pilots, record the winner in `PLAN.md` section 8 and sample round-1 shard 1/3 from it (Reehan 2/3, Ishan 3/3, as in `PLAN.md`); C5 reruns (`dpo-r1` with base, `b2-r1`, `naive-r1`); A2 proposal, timing rows, Q1 and the round-0 plots.
-- Waiting for (from whom): Ishan: the scored mean reward of each pilot (printed lines and the hash of each scored copy). Reehan: the review fixes listed in the handoff. Ishan and Reehan: agreement to the take-over.
-- Questions for the team: none new on C5 (the report gives the literal bfloat16-merge C5 and the float32 diagnostic; log, 9 Dec). The A2 option (open item 7).
+- Working on: the A2 option (a), a grammar for the SQL answer block inside the sampler, with its timing rows. On 9 Dec the team split changed: I now also write the report, the results and the plots (with the Q2 and Q3 answers), and Ishan does the sampling and evaluation runs.
+- Next: A2 measurements and the answer the specification asks for; Q4; `report/sections/sampler.tex`; the report, the plots and the README; merging all three branches into `main`; M4 (Thu 10 Dec, 14:00) and the full review.
+- Waiting for (from whom): the pushes of the hand-overs I prepared for Reehan (one commit) and Ishan (two commits).
+- Questions for the team: none.
 
 ## Hand-offs I made
 
 | Date and time | File (drive or repository path) | SHA-256 (first 12) | Rows | For |
 |---|---|---|---|---|
+| 2026-12-09 12:27 | Held-out shard 1/3, my share, of the seven models and `b2-r2-c5`: `data/eval/<model>/parts/shard-1.jsonl` (drive `LDLS-Final-Data/data/eval/<model>/parts/`) | 8d0952ba0573, c1439debe91d, 1d78756b7055, f1a4b3f62743, 3bcdb6e95c68, 927240b4b08b, 7de144ec992b, ca3c92507594 (`base`, `dpo-r1`, `b2-r1`, `naive-r1`, `dpo-r2`, `b2-r2`, `b2-r2-fresh`, `b2-r2-c5`) | 14 each | all |
+| 2026-12-09 12:03 | `adapters/{dpo-r2,b2-r2,b2-r2-fresh,b2-r2-c5}.gguf` (hashes in `models/models.lock`; drive `LDLS-Final-Data/adapters/`, 45,104,192 bytes each) | 8d35ce494dff, 9286d5fe1146, fb9aed80290c, 87065c21f870 | – | all |
+| 2026-12-09 03:01 | `data/r1/parts/shard-1.jsonl`, my shard of round 1 (drive `LDLS-Final-Data/data/r1/parts/`) | 3d8c4663848e | 71 | Ishan (scoring) |
 | 2026-12-09 01:17 | `data/r1/pilot/dpo-r1.jsonl` (drive `LDLS-Final-Data/data/r1/pilot/`; raw, 248 completions) | 9183ab098b9e | 31 | Ishan |
 | 2026-12-09 01:17 | `data/r1/pilot/b2-r1.jsonl` (drive `LDLS-Final-Data/data/r1/pilot/`; raw, 248 completions) | 3948b76f6e66 | 31 | Ishan |
-| 2026-12-08 19:07 | `adapters/{dpo-r1,b2-r1,naive-r1}.gguf` (hashes in `models/models.lock`, pushed 9 Dec; drive `LDLS-Final-Data/adapters/` by hand, 45 MB each) | 9f05b0b670e8, 34d313639153, 8086fe533700 | – | All |
+| 2026-12-08 19:07 | `adapters/{dpo-r1,b2-r1,naive-r1}.gguf` (hashes in `models/models.lock`, pushed 9 Dec; drive `LDLS-Final-Data/adapters/`, uploaded 9 Dec 01:42, 45,104,192 bytes each) | 9f05b0b670e8, 34d313639153, 8086fe533700 | – | All |
 | 2026-12-07 00:45 | `data/r0/rollouts.jsonl` (drive `LDLS-Final-Data/data/r0/`; scored, 212 tasks) | a5046c4817b8 | 212 | Reehan |
 | 2026-12-07 00:45 | `data/r0/pairs.jsonl` (drive `LDLS-Final-Data/data/r0/`) | 849a0f41ca52 | 99 | Reehan |
 | 2026-12-07 00:45 | `data/r0/parts/retune-new.jsonl` (drive `LDLS-Final-Data/data/r0/parts/`; the 16 new tasks, raw) | 5e62b8562624 | 16 | Reehan |
@@ -24,6 +27,14 @@ Update this at the end of every work session. The others read it with `git show 
 | 2026-12-06 12:28 | `models/llama-3.2-1b-instruct-Q4_K_M.gguf` (drive `LDLS-Final-Data/models/`; hash in `models/models.lock`) | 59a46f096af5 | – | All |
 
 ## Log (newest first)
+
+### 2026-12-09 (day: round 1, held-out evaluation, round-2 conversions, hand-overs)
+- **Round 1 sampled from the pilot winner `b2-r1`** (67 of 248 pilot completions correct against 54 for `dpo-r1`): all three shards on my laptop so that nobody waited, at `52ab5b2`. My shard 1/3: 71 tasks, 568 completions, 28 min 37 s, 1,191 rollouts per hour, 35.1 decode tokens/s, peak RSS 1.47 GiB; every part passes `tools/validate.py --policy b2-r1 --lock models/models.lock --split train --shard k/3`. Details of the other two shards are in Reehan's and Ishan's logs.
+- **Round-2 adapters converted** (`dpo-r2`, `b2-r2`, `b2-r2-fresh`, `b2-r2-c5`) with `convert_lora_to_gguf.py`, the same route as round 1: hashes in `models/models.lock`, rows in `models/conversions.csv`, 45,104,192 bytes each, on the drive. Before the evaluation, `sha256sum -c --ignore-missing models/models.lock` passed and one task per adapter passed `tools/validate.py`.
+- **Held-out evaluation, my share (shard 1/3, 14 tasks x 16 completions)** with `build/bin/sampler --split heldout --shard 1/3 --n 16 --threads 4` (plus `--lora adapters/<model>.gguf --adapter <model>`). Wall time with model load and decode speed: `base` 11:20, 43.8 tokens/s; `b2-r1` 10:06, 42.5; `dpo-r1` 13:27, 42.9; `naive-r1` 13:18, 43.4; `dpo-r2` 16:50, 33.2 and `b2-r2` 12:56, 31.2 (other jobs shared the CPU then, among them the scoring of the first four models); `b2-r2-fresh` 10:30, 41.5; `b2-r2-c5` 10:42, 38.1. Peak RSS 1.53 to 1.57 GiB. Each part passes `tools/validate.py --policy <model> --lock models/models.lock --split heldout --shard 1/3` and is on the drive. I also sampled Reehan's and Ishan's shares and scored all eight models for Ishan (`results/eval/summary.csv` in his hand-over).
+- **C5 as the specification states it** (`--reference merged_bf16`) for `dpo-r1`, `b2-r1`, `naive-r1`, `dpo-r2` and `b2-r2`: greedy outputs identical over the whole length on 0 or 1 of the 20 prompts, top-1 token agreement 0.910 to 0.921, perplexity of the sampled completions 3.64 to 3.72 with the GGUF against 3.75 to 3.82 with the merged HF model (`results/c5/<name>.merged-bf16.json`). `b2-r2-fresh` and `b2-r2-c5` follow in the same queue.
+- **Cluster access.** From about 05:35 the IUAC firewall dropped connections from the campus network, while the login node stayed up (8 of 8 outside probes reached it). The round-2 outputs came over a phone hotspot at 11:42. From now on the cluster is reached only through a rate-limited ssh wrapper (one shared connection, new connections spaced out), so the network is not blocked again.
+- **Hand-overs.** Reehan's round 2 (prepass 2, four runs, Q5, `rl/report_numbers.py` with paired held-out differences, `report/sections/rl.tex`, slides) and Ishan's data and evaluation files, each to be committed on their own branch, with every step I did marked as mine in their logs.
 
 ### 2026-12-09 (night: review of the round-1 hand-off)
 - Independent read-only review of the round-1 hand-off: hand off with fixes, no blocker. It confirmed the hash chain, the 224 equal tensors per adapter, the pilots' coverage and C1 on its own.

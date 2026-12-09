@@ -1,5 +1,5 @@
 # Smoke tests of the scripts: the llama.cpp build, the adapter conversion (LoRA route, on a random adapter made on CPU, then C5 on two
-# prompts) and the timing harness.
+# prompts, the tensor and merge-loss checks and the shift test) and the timing harness.
 import csv
 import hashlib
 import json
@@ -77,10 +77,37 @@ def test_lora_route_on_a_random_adapter(tmp_path):
     done = run([sys.executable, "checks/c5_roundtrip/c5.py", "test-random", "--rollouts", FIXTURE, "--n", "2", "--max", "8"],
                cwd=tmp_path)
     assert done.returncode == 0, done.stderr
-    result = json.loads((tmp_path / "results" / "c5" / "test-random.json").read_text())
-    assert (result["prompts"], result["gguf_sha256"], result["route"]) == (2, digest, "lora")
+    result = json.loads((tmp_path / "results" / "c5" / "test-random.merged-bf16.json").read_text())
+    assert (result["prompts"], result["gguf_sha256"], result["route"], result["reference"]) == (2, digest, "lora", "merged_bf16")
     assert result["tasks"] == ["T01-01", "T09-02"] and result["top1_agreement"] > 0.5
-    assert len((tmp_path / "results" / "c5" / "test-random.jsonl").read_text().splitlines()) == 2
+    assert len((tmp_path / "results" / "c5" / "test-random.merged-bf16.jsonl").read_text().splitlines()) == 2
+    done = run([sys.executable, "checks/c5_roundtrip/c5.py", "test-random", "--reference", "float32", "--rollouts", FIXTURE,
+                "--n", "2", "--max", "8"], cwd=tmp_path)
+    assert done.returncode == 0, done.stderr
+    exact = json.loads((tmp_path / "results" / "c5" / "test-random.float32.json").read_text())
+    assert exact["reference"] == "float32" and exact["tasks"] == result["tasks"] and exact["top1_agreement"] > 0.5
+
+    for script in ["gguf_tensors.py", "merge_loss.py"]:
+        done = run([sys.executable, f"checks/c5_roundtrip/{script}", "test-random"], cwd=tmp_path)
+        assert done.returncode == 0, done.stderr
+    tensors = json.loads((tmp_path / "results" / "c5" / "gguf_tensors.json").read_text())["test-random"]
+    assert tensors["max_abs_diff"] == 0 and tensors["unmatched_gguf"] == [] and tensors["gguf_tensors"] == 224
+    assert tensors["alpha"] == tensors["config_alpha"] and tensors["max_abs_diff_qk_b_without_permutation"] > 0
+    loss = json.loads((tmp_path / "results" / "c5" / "merge_loss.json").read_text())["test-random"]
+    assert loss["matrices"] == 112 and loss["kept_share"] > 0
+    done = run([sys.executable, "third_party/llama.cpp/convert_hf_to_gguf.py", "models/hf", "--outtype", "f16",
+                "--outfile", "models/base-f16.gguf"], cwd=tmp_path)
+    assert done.returncode == 0, done.stderr[-2000:]
+    done = run([sys.executable, "checks/c5_roundtrip/shift.py", "test-random", "--rollouts", FIXTURE, "--n", "2",
+                "--hf", "exact", "--model", f"models/{MODEL.name}", "--model", "models/base-f16.gguf"], cwd=tmp_path)
+    assert done.returncode == 0, done.stderr
+    shift = json.loads((tmp_path / "results" / "c5" / "shift.json").read_text())
+    q4, f16 = shift["gguf"][MODEL.name]["test-random"], shift["gguf"]["base-f16.gguf"]["test-random"]
+    assert shift["tasks"] == ["T01-01", "T09-02"] and q4["gguf_sha256"] == digest
+    fit = f16["vs_hf"]["exact"]
+    assert fit["corr"] > 0.99 and abs(fit["slope"] - 1) < 0.03, fit
+    fit = q4["vs_hf"]["exact"]
+    assert fit["corr"] > 0.5 and 0.5 < fit["slope"] < 1.5, fit
 
     c5 = [sys.executable, "checks/c5_roundtrip/c5.py", "test-random", "--rollouts", FIXTURE, "--n", "2", "--max", "8"]
     config = tmp_path / "adapters" / "test-random" / "adapter_config.json"

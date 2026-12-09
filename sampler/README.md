@@ -117,18 +117,25 @@ It teacher-forces the first tasks of the file (at least 20 completions) in the s
 
 ## 5. Check C5
 
-C5 compares the adapter converted to GGUF with the Hugging Face model with the same adapter merged. It runs after a GPU round, on the laptop, once `adapters/NAME/` (the PEFT files) and `adapters/NAME.gguf` exist, the GGUF is listed in `models/models.lock`, and the latest `models/conversions.csv` row for NAME and the route matches the GGUF and the current `adapter_model.safetensors` and `adapter_config.json` (that is, the GGUF was made by `scripts/convert_adapter.sh` from these exact files).
+C5 compares the adapter converted to GGUF with the Hugging Face model with the same adapter. It runs after a GPU round, on the laptop, once `adapters/NAME/` (the PEFT files) and `adapters/NAME.gguf` exist, the GGUF is listed in `models/models.lock`, and the latest `models/conversions.csv` row for NAME and the route matches the GGUF and the current `adapter_model.safetensors` and `adapter_config.json` (that is, the GGUF was made by `scripts/convert_adapter.sh` from these exact files).
 
 ```bash
 PY=python scripts/convert_adapter.sh dpo-r1                  # adapters/dpo-r1.gguf (LoRA route)
-python checks/c5_roundtrip/c5.py dpo-r1 --with-base          # results/c5/dpo-r1.json and .jsonl
+python checks/c5_roundtrip/c5.py dpo-r1 --with-base          # results/c5/dpo-r1.merged-bf16.json and .jsonl
+python checks/c5_roundtrip/c5.py dpo-r1 --reference float32  # diagnostic: results/c5/dpo-r1.float32.json and .jsonl
 python checks/c5_roundtrip/c5.py dpo-r1 --route merge        # only if the LoRA route does not convert
+python checks/c5_roundtrip/gguf_tensors.py dpo-r1 b2-r1 naive-r1   # results/c5/gguf_tensors.json
+python checks/c5_roundtrip/merge_loss.py dpo-r1 b2-r1 naive-r1     # results/c5/merge_loss.json
+python third_party/llama.cpp/convert_hf_to_gguf.py models/hf --outtype f16 --outfile models/llama-3.2-1b-instruct-f16.gguf
+python checks/c5_roundtrip/shift.py dpo-r1 b2-r1 naive-r1 --model models/llama-3.2-1b-instruct-Q4_K_M.gguf \
+    --model models/llama-3.2-1b-instruct-f16.gguf              # results/c5/shift.json
 ```
 
-It takes 20 rows spread evenly over the round-0 rollout file (`--rollouts`, default `data/r0/rollouts.jsonl`) and gives both models the same prompt token IDs. `build/bin/c5_greedy` decodes greedily with llama.cpp on the Q4_K_M base with `--lora` (or on the merged fallback model); the Hugging Face side decodes greedily from the merged model. Both stop at an end-of-generation token or after 384 tokens. The JSON reports:
+It takes 20 rows spread evenly over the round-0 rollout file (`--rollouts`, default `data/r0/rollouts.jsonl`) and gives both models the same prompt token IDs. `build/bin/c5_greedy` decodes greedily with llama.cpp on the Q4_K_M base with `--lora` (or on the merged fallback model); the Hugging Face side decodes greedily from the model with the same adapter, in one of two ways (`--reference`, below). Both stop at an end-of-generation token or after 384 tokens. The JSON reports:
 
 | Key | Meaning |
 |---|---|
+| `reference`, `hf_dtype` | How the Hugging Face side applies the adapter and computes |
 | `identical`, `agreement_rate` | Prompts whose greedy token IDs are identical, and their share |
 | `mean_prefix_share` | Mean share of the tokens before the first difference |
 | `top1_agreement` | Under teacher forcing on the fixed sample, the share of positions where both models have the same top token |
@@ -136,7 +143,11 @@ It takes 20 rows spread evenly over the round-0 rollout file (`--rollouts`, defa
 | `ppl_behavior` | The same perplexity from the stored `behavior_logprobs` (the base model in the sampling layout) |
 | `base` | With `--with-base`: the same comparison without the adapter, as a reference for the Q4_K_M quantization alone |
 
-Greedy outputs of Q4_K_M and bfloat16 models part at near-ties (for example a line break against a space between SQL clauses), so exact agreement over long outputs is lower than the top-1 agreement; the `base` reference shows how much of the gap comes from the quantization and not from the conversion. The Hugging Face side runs in bfloat16, as in training (float32 needs about 7.8 GB of memory, over the 4.5 GB limit), and computes the logits in float32 so that bfloat16 rounding of the logits makes no false ties. It takes about one minute per prompt on the laptop, so about 20 minutes, or 40 minutes with `--with-base`.
+Greedy outputs of the Q4_K_M model and the reference part at near-ties (for example a line break against a space between SQL clauses), so exact agreement over long outputs is lower than the top-1 agreement; the `base` reference shows how much of the gap comes from the quantization and not from the conversion.
+
+By default (`--reference merged_bf16`) the Hugging Face side is the check as the specification states it: the adapter merged into the bfloat16 model, which runs in bfloat16 and computes the logits in float32. A bfloat16 merge rounds every merged weight to a bfloat16 number, so the part of a small update below half a bfloat16 step is lost, and after a short round this is most of it (`merge_loss.py`). An unmerged adapter in plain bfloat16 loses it in the same way, because every layer output is rounded after the adapter term is added (the `bf16` row of `shift.py`). The diagnostic `--reference float32` keeps the bfloat16 checkpoint weights (float32 weights need more memory than the 4.5 GB limit) but computes in float32 (`hf_ref.py`), with the adapter unmerged in float32 and the logits in float32. That is the exact merged function W x + (alpha / r) B A x, which llama.cpp also computes, because its activations are float32; `checks/tests/test_hf_ref.py` checks it against a float32 merge on a small model. The trained policy itself is the bfloat16 model, as the specification defines π_θ and π_old, so the gap between the two references is part of the gap between π and µ. The run logs (`results/c5/*.run.log`) record the time and peak memory of each run.
+
+Because greedy agreement is dominated by the quantization, two further checks test the adapter itself. `gguf_tensors.py` compares every LoRA tensor in `adapters/NAME.gguf` with the trained tensor (the q and k rows in llama.cpp's rotary order) and reads the adapter's alpha; llama.cpp applies the adapter with scale alpha / rank, as PEFT does. `shift.py` measures, on the same fixed sample, how much the adapter changes the logprob of each token: in the GGUF, on each base given with `--model` (with and without `--lora`), and in the Hugging Face model (the float32 reference, plain bfloat16 and a bfloat16 merge). It reports the correlation and the slope between the changes, and the mean and largest absolute difference between the GGUF and Hugging Face logprobs. The error of each base cancels in its own change, so what remains compares how each side applies the same update. On an f16 base, whose rounding is tiny next to any adapter's effect, the GGUF must follow the float32 reference with a correlation and a slope of 1: this tests the conversion and llama.cpp's adapter code end to end. On the Q4_K_M base the quantization makes the change noisier and smaller, so the slope and correlation there show how closely the sampler's policy follows the trained one.
 
 ## 6. Tests
 
@@ -144,7 +155,7 @@ Greedy outputs of Q4_K_M and bfloat16 models part at near-ties (for example a li
 python -m pytest sampler/tests checks/tests scripts/tests tools/tests
 ```
 
-The smoke tests run the sampler on one or two train tasks with G = 8 (format I2, the Hugging Face prompt IDs and text, the fixture repeated exactly on the laptop that sampled it, C1, `--resume`, naive mode), check I1 on every prompt, repeat C1 on the fixture, rebuild llama.cpp, convert a random adapter made on CPU, sample with it and run C5 on two prompts, write one timing row, and check that `tools/validate.py` rejects broken rows. They need the build and the GGUF. The tests that need the Hugging Face files in `models/hf` are skipped without them, the C1 fixture test runs only on the laptop that sampled the fixture, and the chain check runs once `rl/` is on `main`. They take several minutes, because they run the model on the CPU.
+The smoke tests run the sampler on one or two train tasks with G = 8 (format I2, the Hugging Face prompt IDs and text, the fixture repeated exactly on the laptop that sampled it, C1, `--resume`, naive mode), check I1 on every prompt, repeat C1 on the fixture, rebuild llama.cpp, convert a random adapter made on CPU, sample with it, run C5 on two prompts with both references and the tensor, merge-loss and shift checks (with an f16 base), check the float32 reference against a float32 merge on a small random model, write one timing row, and check that `tools/validate.py` rejects broken rows. They need the build and the GGUF. The tests that need the Hugging Face files in `models/hf` are skipped without them, the C1 fixture test runs only on the laptop that sampled the fixture, and the chain check runs once `rl/` is on `main`. They take several minutes, because they run the model on the CPU.
 
 ## 7. For Pinaksh: model files and prompts
 
