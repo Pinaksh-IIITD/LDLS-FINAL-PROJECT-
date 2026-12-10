@@ -55,6 +55,8 @@ def main(argv=None):
 
     if args.policy != "base" and not args.adapter:
         ap.error("--adapter is needed unless --policy base")
+    if args.policy == "base" and args.adapter:
+        ap.error("--policy base takes no --adapter: name the adapter's policy, such as b2-r1")
     if args.dry_run:
         base, revision, device = tiny_model(), "tiny-random", "cpu"
     else:

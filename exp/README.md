@@ -21,6 +21,7 @@ python -m pytest exp -q
 | `exp/eval.py` | scored `data/eval/{model}/rollouts.jsonl` for the seven models | `results/eval/{model}.jsonl` and `results/eval/summary.csv` (I8) |
 | `exp/plots.py` | `data/`, `results/`, `adapters/*/train_log.csv` | `plots/*.png`, `plots/pass_table.tex`, `plots/numbers.json` |
 | `exp/passk.py` | (library) | the unbiased pass@k estimator used by `exp/eval.py` |
+| `exp/report_numbers.py` | the task list, `data/r0/`, `results/eval/`, `plots/numbers.json`, the `b2-r1` adapter and the HF model | `exp/numbers.json` and `exp/numbers.tex`, the numbers of the report's setup, results and analysis sections |
 
 ### `exp/score.py`
 
@@ -78,12 +79,22 @@ Makes each plot whose inputs exist and reports the others as skipped, so it can 
 | `curves_dpo.png`, `curves_b2.png` | DPO loss, margin, accuracy; B2 clip fraction, mean w_t, KL | `adapters/*/train_log.csv` |
 | `rounds.png` | mean train reward and zero-variance fraction per round | `data/r*/rollouts.jsonl` |
 | `q2_ess.png` | sequence weights W_i of round-0 data under `b2-r1`, and ESS/N for sequence and per-token truncated weights | `data/r0/rollouts.jsonl`, `data/r0/prepass-b2-r1.jsonl` |
+| `q3_data.png` | Q3: the round-0 completions DPO (`dpo-r1`, its pairs) and B2 (`b2-r1`, groups with mixed rewards) learn from, and their held-out pass@1 gain over the base with its paired standard error | `data/r0/rollouts.jsonl`, `data/r0/pairs.jsonl`, `results/eval/{base,dpo-r1,b2-r1}.jsonl` |
+| `curves_q5.png` | Q5: truncated share and KL per step of `b2-r2` (C = 2) and `b2-r2-c5` (C = 5) | `adapters/b2-r2/train_log.csv`, `adapters/b2-r2-c5/train_log.csv` |
 | `pass_table.tex` | the held-out pass@1 / pass@8 table, `b2-r2-fresh` as a separate control row | `results/eval/summary.csv` |
 
 The numbers behind the plots go to `plots/numbers.json`, which the report reads, so no number is typed by hand. The truncation constant C is read from `hyperparameters.C` in the adapter's `meta.json`: `adapters/b2-r1/meta.json` for Q1 and `adapters/b2-r2/meta.json` for Q2. If that file does not exist yet, the spec's starting value C = 2 is used and the script says so; `numbers.json` records the C used and where it came from.
 
 ```bash
 python exp/plots.py
+```
+
+### `exp/report_numbers.py`
+
+Writes the numbers of `report/sections/setup.tex`, `results.tex` and `analysis.tex` as the macro `\ex{key}` (`exp/numbers.tex`, with `exp/numbers.json` beside it), so no number in the report is typed by hand. It reads `plots/numbers.json`, so run `exp/plots.py` first. Held-out differences between two models are paired over the tasks, with the standard error of the mean difference; Q3 counts the completions in the DPO pairs and in the B2 groups with mixed rewards, as in `rl/report_numbers.py`. A key the report uses but the files do not give is listed, and the script then exits with an error.
+
+```bash
+python exp/report_numbers.py
 ```
 
 ### `exp/retune_tasks.py`

@@ -1,10 +1,16 @@
 # Check C5: the adapter converted to GGUF (base Q4_K_M + --lora, or the merged fallback) against the Hugging Face
-# model with the same adapter merged. Both get the same 20 prompts as token IDs: greedy outputs are compared as
+# model with the same adapter. Both get the same 20 prompts as token IDs: greedy outputs are compared as
 # token IDs, their top-1 tokens are compared under teacher forcing, and the perplexity of each is measured on a fixed
-# sample (completion 0 of the same 20 rollout rows). The HF side runs in bfloat16 (as in training, and under the 4.5 GB
-# limit; float32 needs about 7.8 GB) with float32 logits, so that bfloat16 rounding of the logits makes no false ties.
-# The rows are spread evenly over the rollout file. Writes results/c5/NAME.json and results/c5/NAME.jsonl.
-# Usage: c5.py NAME [--route lora|merge] [--rollouts FILE] [--n 20] [--max 384] [--threads 4] [--with-base]
+# sample (completion 0 of the same 20 rollout rows). The rows are spread evenly over the rollout file.
+# --reference merged_bf16 (the check as the specification states it): the adapter merged into the bfloat16 HF model,
+#   which runs in bfloat16 with float32 logits. A bfloat16 merge rounds away the part of a small update below half a
+#   bfloat16 step (merge_loss.py).
+# --reference float32 (a diagnostic): the bfloat16 checkpoint weights (float32 weights need about 7.8 GB, over the
+#   4.5 GB limit), float32 compute and the adapter unmerged in float32 (hf_ref.py): the exact merged function
+#   W x + (alpha / r) B A x, as llama.cpp computes it.
+# Writes results/c5/NAME.REFERENCE.json and .jsonl (REFERENCE merged-bf16 or float32).
+# Usage: c5.py NAME [--reference merged_bf16|float32] [--route lora|merge] [--rollouts FILE] [--n 20] [--max 384]
+#        [--threads 4] [--with-base]
 import argparse
 import csv
 import hashlib
@@ -15,6 +21,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+from hf_ref import float32_compute
+
 root = Path(__file__).resolve().parents[2]
 base_gguf = root / "models" / "llama-3.2-1b-instruct-Q4_K_M.gguf"
 hf_dir = root / "models" / "hf"
@@ -22,6 +30,7 @@ eog = [128001, 128008, 128009]
 
 ap = argparse.ArgumentParser()
 ap.add_argument("name")
+ap.add_argument("--reference", default="merged_bf16", choices=["merged_bf16", "float32"])
 ap.add_argument("--route", default="lora", choices=["lora", "merge"])
 ap.add_argument("--rollouts", default=str(root / "data" / "r0" / "rollouts.jsonl"))
 ap.add_argument("--n", type=int, default=20)
@@ -86,9 +95,12 @@ def run_hf(items, adapter):
 
     torch.set_num_threads(args.threads)
     model = AutoModelForCausalLM.from_pretrained(hf_dir, dtype=torch.bfloat16)
+    if args.reference == "float32":
+        float32_compute(model)
     if adapter:
         from peft import PeftModel
-        model = PeftModel.from_pretrained(model, adapter).merge_and_unload()
+        model = PeftModel.from_pretrained(model, adapter)
+        model = model.merge_and_unload() if args.reference == "merged_bf16" else model.get_base_model()
     model.eval()
     head = model.lm_head.weight
 
@@ -182,7 +194,9 @@ per, summary = compare(items, run_gguf(items, model, lora), run_hf(items, adapte
 result = {
     "check": "C5", "adapter": args.name, "route": args.route, "gguf": str(gguf_file.relative_to(root)),
     "gguf_sha256": gguf_sha, "weights_sha256": weights_sha, "config_sha256": config_sha, "base_gguf_sha256": sha256(base_gguf),
-    "hf_dtype": "bfloat16, float32 logits", "rollouts": args.rollouts, "rollouts_sha256": sha256(args.rollouts),
+    "reference": args.reference, "hf_dtype": {"merged_bf16": "bfloat16, adapter merged into the bfloat16 weights, float32 logits",
+                                              "float32": "bfloat16 weights, float32 compute, adapter unmerged in float32"}[args.reference],
+    "rollouts": args.rollouts, "rollouts_sha256": sha256(args.rollouts),
     "sample": "completion 0 of each picked row", "max_new_tokens": args.max, "threads": args.threads,
     "tasks": [x["id"] for x in items],
     **summary,
@@ -196,9 +210,10 @@ if args.with_base:
 
 out_dir = Path(args.out_dir)
 out_dir.mkdir(parents=True, exist_ok=True)
-(out_dir / f"{args.name}.json").write_text(json.dumps(result, indent=1) + "\n")
-(out_dir / f"{args.name}.jsonl").write_text("".join(json.dumps(p) + "\n" for p in per))
-print(json.dumps({k: result[k] for k in ["adapter", "route", "identical", "prompts", "agreement_rate",
+stem = f"{args.name}.{args.reference.replace('_', '-')}"
+(out_dir / f"{stem}.json").write_text(json.dumps(result, indent=1) + "\n")
+(out_dir / f"{stem}.jsonl").write_text("".join(json.dumps(p) + "\n" for p in per))
+print(json.dumps({k: result[k] for k in ["adapter", "reference", "route", "identical", "prompts", "agreement_rate",
                                          "mean_prefix_share", "top1_agreement", "ppl_gguf", "ppl_hf", "ppl_behavior"]}))
 if args.with_base:
     print(json.dumps({"base": base_summary}))

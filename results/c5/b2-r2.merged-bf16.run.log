@@ -1,0 +1,47 @@
+start 09 Dec 07:30:06
+Loading weights:   0%|          | 0/146 [00:00<?, ?it/s]Loading weights: 100%|██████████| 146/146 [00:00<00:00, 1588.94it/s]
+[1/20] T01-01  26 greedy tokens (HF)
+[2/20] T02-01  26 greedy tokens (HF)
+[3/20] T03-02  22 greedy tokens (HF)
+[4/20] T04-02  29 greedy tokens (HF)
+[5/20] T06-03  31 greedy tokens (HF)
+[6/20] T07-04  27 greedy tokens (HF)
+[7/20] T08-04  35 greedy tokens (HF)
+[8/20] T09-05  28 greedy tokens (HF)
+[9/20] T11-05  31 greedy tokens (HF)
+[10/20] T12-06  99 greedy tokens (HF)
+[11/20] T13-07  56 greedy tokens (HF)
+[12/20] T14-07  49 greedy tokens (HF)
+[13/20] T15-08  64 greedy tokens (HF)
+[14/20] T16-08  39 greedy tokens (HF)
+[15/20] T19-01  70 greedy tokens (HF)
+[16/20] T21-01  174 greedy tokens (HF)
+[17/20] T22-04  75 greedy tokens (HF)
+[18/20] T25-01  66 greedy tokens (HF)
+[19/20] T27-02  96 greedy tokens (HF)
+[20/20] T11-12  31 greedy tokens (HF)
+{"adapter": "b2-r2", "reference": "merged_bf16", "route": "lora", "identical": 1, "prompts": 20, "agreement_rate": 0.05, "mean_prefix_share": 0.24206592701575894, "top1_agreement": 0.9169626998223801, "ppl_gguf": 3.6821966762908405, "ppl_hf": 3.8224749041081365, "ppl_behavior": 3.6119760247856156}
+	Command being timed: ".venv/bin/python checks/c5_roundtrip/c5.py b2-r2"
+	User time (seconds): 4740.81
+	System time (seconds): 547.81
+	Percent of CPU this job got: 386%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 22:47.84
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 3890424
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 3643
+	Minor (reclaiming a frame) page faults: 293277279
+	Voluntary context switches: 694452
+	Involuntary context switches: 80458
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 385
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+exit 0 at 07:52:53

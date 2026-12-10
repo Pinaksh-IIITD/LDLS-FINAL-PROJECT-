@@ -23,3 +23,17 @@ def test_job_runs_prepass_and_train_with_caches_in_the_group_folder(data, tmp_pa
             "--rollouts", rollouts, "--prepass", str(prepass))
     print(validate(adapter, "--root", data["root"]))
     assert (tmp_path / "group" / "cache" / "triton").is_dir() and (tmp_path / "group" / "tmp").is_dir()
+
+
+def test_job_goes_on_when_nvidia_smi_cannot_reach_the_driver(tmp_path):
+    fake = tmp_path / "bin" / "nvidia-smi"
+    fake.parent.mkdir()
+    fake.write_text("#!/bin/sh\necho 'NVIDIA-SMI has failed' >&2\nexit 9\n", newline="\n")
+    fake.chmod(0o755)
+    script = tmp_path / "noop.py"
+    script.write_text("print('script ran')\n")
+    env = dict(os.environ, GROUP_DIR=str(tmp_path / "group"), MASTER_DIR=str(tmp_path / "none"),
+               PATH=f"{fake.parent}{os.pathsep}{os.environ['PATH']}")
+    result = subprocess.run(["bash", "rl/job.sh", str(script)], cwd=ROOT, env=env, capture_output=True, text=True)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "script ran" in result.stdout and "done at" in result.stdout

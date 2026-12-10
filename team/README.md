@@ -40,7 +40,7 @@ The git hooks in the setup refuse a commit on your branch that touches a path yo
 | `PLAN.md`, `.gitignore`, `.gitattributes`, `team/README.md`, `team/MERGE.md`, `team/REVIEW.md`, `team/VIVA.md`, `team/WORKFLOW.md` | Pinaksh | Shared files; others propose changes in the team chat |
 | `team/<name>.md`, `team/progress/<name>.md` | Each member | Your own brief (tick your boxes) and your own progress log |
 
-From 6 Dec 2026 (night), while Ishan is unavailable, Pinaksh also holds Ishan's paths (`PLAN.md` section 2); Reehan's paths stay his.
+From 6 Dec 2026 (night), because of the time constraints, Pinaksh also holds Ishan's paths (`PLAN.md` section 2); Reehan's paths stay his.
 
 **Which data files get committed, and by whom.** The last stage that writes a file commits it. The sampler's raw rollouts go only to the shared drive; Ishan commits the scored `data/r{n}/rollouts.jsonl`, `data/r1/pilot/*.jsonl` and `data/eval/{model}/rollouts.jsonl`. Files over 20 MB are never committed: their SHA-256 goes into a `*.sha256` file next to where they would be.
 

@@ -1,0 +1,47 @@
+start 09 Dec 07:01:38
+Loading weights:   0%|          | 0/146 [00:00<?, ?it/s]Loading weights: 100%|██████████| 146/146 [00:00<00:00, 3292.18it/s]
+[1/20] T01-01  47 greedy tokens (HF)
+[2/20] T02-01  45 greedy tokens (HF)
+[3/20] T03-02  76 greedy tokens (HF)
+[4/20] T04-02  55 greedy tokens (HF)
+[5/20] T06-03  44 greedy tokens (HF)
+[6/20] T07-04  56 greedy tokens (HF)
+[7/20] T08-04  54 greedy tokens (HF)
+[8/20] T09-05  47 greedy tokens (HF)
+[9/20] T11-05  83 greedy tokens (HF)
+[10/20] T12-06  130 greedy tokens (HF)
+[11/20] T13-07  70 greedy tokens (HF)
+[12/20] T14-07  112 greedy tokens (HF)
+[13/20] T15-08  87 greedy tokens (HF)
+[14/20] T16-08  74 greedy tokens (HF)
+[15/20] T19-01  70 greedy tokens (HF)
+[16/20] T21-01  270 greedy tokens (HF)
+[17/20] T22-04  118 greedy tokens (HF)
+[18/20] T25-01  130 greedy tokens (HF)
+[19/20] T27-02  139 greedy tokens (HF)
+[20/20] T11-12  89 greedy tokens (HF)
+{"adapter": "dpo-r2", "reference": "merged_bf16", "route": "lora", "identical": 0, "prompts": 20, "agreement_rate": 0.0, "mean_prefix_share": 0.15510538738960467, "top1_agreement": 0.9209591474245116, "ppl_gguf": 3.71639442954811, "ppl_hf": 3.7876835892889185, "ppl_behavior": 3.6119760247856156}
+	Command being timed: ".venv/bin/python checks/c5_roundtrip/c5.py dpo-r2"
+	User time (seconds): 5704.11
+	System time (seconds): 887.85
+	Percent of CPU this job got: 386%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 28:27.31
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 3921100
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 6166
+	Minor (reclaiming a frame) page faults: 478320147
+	Voluntary context switches: 714458
+	Involuntary context switches: 92229
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 415
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+exit 0 at 07:30:06

@@ -89,3 +89,19 @@ def test_prepass_from_another_rollout_file_is_an_error(prepared):
     write_rows(prepared["rollouts"], prepared["rows"][:2])
     with pytest.raises(SystemExit, match="another rollout file"):
         run(prepared, "b2", "b2-stale")
+
+
+def test_resume_refuses_a_checkpoint_from_other_inputs(prepared):
+    run(prepared, "b2", "b2-bound", "--max-steps", "2", "--save-every", "1")
+    write_rows(prepared["rollouts"], prepared["rows"][::-1])
+    prepared["prepass"] = prepass.main(["--rollouts", str(prepared["rollouts"]), "--dry-run"])
+    with pytest.raises(SystemExit, match="other input files"):
+        run(prepared, "b2", "b2-bound", "--max-steps", "4", "--resume")
+
+
+def test_identical_fresh_and_stale_files_are_an_error(prepared):
+    copy = write_rows(prepared["root"] / "data" / "r1" / "rollouts.jsonl", prepared["rows"])
+    with pytest.raises(SystemExit, match="identical"):
+        train.main(["--loss", "b2", "--round", "2", "--dry-run", "--out", str(prepared["root"] / "adapters" / "b2-r2"),
+                    "--rollouts", str(copy), str(prepared["rollouts"]),
+                    "--prepass", str(prepared["prepass"]), str(prepared["prepass"])])

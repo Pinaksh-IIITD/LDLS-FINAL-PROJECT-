@@ -7,7 +7,7 @@ set(llama_src ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/llama.cpp)
 add_subdirectory(${llama_src} llama.cpp)
 
 add_executable(sampler sampler.cpp)
-target_include_directories(sampler PRIVATE ${llama_src}/vendor)
+target_include_directories(sampler PRIVATE ${llama_src}/vendor ${llama_src}/src)
 target_link_libraries(sampler PRIVATE llama)
 target_compile_features(sampler PRIVATE cxx_std_17)
 

@@ -1,5 +1,9 @@
-# Smoke tests of build/bin/sampler on train tasks (G = 8): format I2, prompt IDs, exact text, the fixture repeated, C1, --resume, naive mode.
+# Smoke tests of build/bin/sampler on train tasks (G = 8): format I2, prompt IDs, exact text, the fixture repeated, C1, --resume, naive mode,
+# and the A2 grammar (masked logprobs, C1 with the mask, every cached mask checked against the grammar engine).
+import hashlib
 import json
+import math
+import re
 import socket
 import subprocess
 import sys
@@ -32,8 +36,8 @@ def validate(path, shard):
     assert done.returncode == 0, done.stdout + done.stderr
 
 
-def rescore(path, out):
-    done = subprocess.run([str(SAMPLER), "--rescore", str(path), "--out", str(out)],
+def rescore(path, out, *args):
+    done = subprocess.run([str(SAMPLER), "--rescore", str(path), "--out", str(out), *args],
                           cwd=ROOT, capture_output=True, text=True)
     assert done.returncode == 0, done.stderr
     return json.loads(done.stdout.strip().splitlines()[-1])
@@ -92,6 +96,75 @@ def test_resume_samples_only_the_missing_task(a1, tmp_path):
     done = sample(part, "--shard", "1/106", "--resume")
     assert done.returncode == 0, done.stderr
     assert part.read_text(encoding="utf-8") == a1.read_text(encoding="utf-8")
+
+
+@pytest.fixture(scope="module")
+def a2(tmp_path_factory):
+    out = tmp_path_factory.mktemp("a2") / "rollouts.jsonl"
+    done = sample(out, "--shard", "1/212", "--a2", "grammar", "--a2-check", "--stats", out.with_suffix(".stats.json"))
+    assert done.returncode == 0, done.stderr
+    return out
+
+
+def test_a2_output_follows_the_grammar(a2):
+    validate(a2, "1/212")
+    r = rows(a2)[0]
+    digest = hashlib.sha256((ROOT / "sampler" / "grammars" / "sql-block.gbnf").read_bytes()).hexdigest()
+    assert r["sampler"]["mode"] == "a1+a2" and r["sampler"]["a2"] == f"grammar:sql-block.gbnf:{digest[:12]}"
+    for text, finish, lps in zip(r["completions"], r["finish"], r["behavior_logprobs"]):
+        assert text.startswith("```sql\n") and all(math.isfinite(x) and x <= 0 for x in lps)
+        if finish == "stop":
+            assert re.fullmatch(r"```sql\n((?!```).)*```\n{0,2}", text, re.S), text
+
+
+def test_a2_c1_rescore_applies_the_mask_in_both_layouts(a2, tmp_path):
+    same = rescore(a2, tmp_path / "same.csv")
+    assert (same["mode"], same["completions"], same["max_abs_diff"]) == ("a1+a2", 8, 0)
+    full = rescore(a2, tmp_path / "full.csv", "--layout", "full")
+    assert (full["completions"], full["tokens"]) == (8, same["tokens"])
+
+
+def test_a2_rescore_refuses_another_grammar(a2, tmp_path):
+    r = rows(a2)[0]
+    r["sampler"]["a2"] = r["sampler"]["a2"][:-1] + ("1" if r["sampler"]["a2"].endswith("0") else "0")
+    bad = tmp_path / "bad.jsonl"
+    bad.write_text(json.dumps(r) + "\n", encoding="utf-8")
+    done = subprocess.run([str(SAMPLER), "--rescore", str(bad), "--out", str(tmp_path / "bad.csv")],
+                          cwd=ROOT, capture_output=True, text=True)
+    assert done.returncode != 0 and "is not the grammar of" in done.stderr
+
+
+def test_a2_summary_against_a1_on_the_same_task(a2, tmp_path):
+    a1 = tmp_path / "a1.jsonl"
+    done = sample(a1, "--shard", "1/212", "--stats", tmp_path / "a1.stats.json")
+    assert done.returncode == 0, done.stderr
+    for path, name in [(a1, "a1"), (a2, "a2")]:
+        done = subprocess.run([sys.executable, "exp/score.py", str(path), "--out", str(tmp_path / f"{name}.scored.jsonl")],
+                              cwd=ROOT, capture_output=True, text=True)
+        assert done.returncode == 0, done.stdout + done.stderr
+    r = rows(a2)[0]
+    r["sampler"]["mode"], r["sampler"]["a2"] = "a1", None
+    plain = tmp_path / "a2-plain.jsonl"
+    plain.write_text(json.dumps(r) + "\n", encoding="utf-8")
+    rescore(plain, tmp_path / "unmasked.csv")
+    out = tmp_path / "summary.json"
+    done = subprocess.run([sys.executable, "sampler/a2_summary.py", str(tmp_path / "a1.scored.jsonl"), str(tmp_path / "a1.stats.json"),
+                           str(tmp_path / "a2.scored.jsonl"), str(a2.with_suffix(".stats.json")), str(tmp_path / "unmasked.csv"),
+                           "--out", str(out)],
+                          cwd=ROOT, capture_output=True, text=True)
+    assert done.returncode == 0, done.stdout + done.stderr
+    s = json.loads(out.read_text())
+    assert (s["a1"]["rollouts"], s["a2"]["rollouts"], s["a2"]["format_ok"]) == (8, 8, 1.0)
+    assert s["log_z"]["tokens"] == sum(len(t) for t in r["token_ids"]) and s["log_z"]["min"] <= 0
+    assert s["log_z"]["stopped"] == r["finish"].count("stop") and s["a2"]["grammar_states"] > 0
+    m = s["same_tokens"]
+    assert m["completions"] == 8 and m["a2_is_a1_prefix"] + m["parted_same_batch"] + m["parted_batch_changed"] == 8
+    assert s["a2"]["format_fail"] == 0 and s["a1"]["format_fail"] >= s["a1"]["format_fail_at_limit"]
+
+
+def test_a2_works_only_with_a1(tmp_path):
+    done = sample(tmp_path / "x.jsonl", "--shard", "1/212", "--mode", "naive", "--a2", "grammar")
+    assert done.returncode != 0 and "only with --mode a1" in done.stderr
 
 
 def test_naive_mode(tmp_path):

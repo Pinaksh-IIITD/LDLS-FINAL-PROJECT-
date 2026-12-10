@@ -1,0 +1,1 @@
+{"mode":"a1+a2","tasks":15,"rollouts":120,"wall_s":235.8763568190043,"rollouts_per_hour":1831.4680022444466,"prefill_tokens_per_task":61.666666666666664,"decode_tok_s":36.29186472432306,"threads":4,"host":"ASUS-ROG-GL553VE","shared_prefix":570,"a2":"grammar:sql-block.gbnf:75a8bd95be19","a2_mask_s":5.727675731002819,"a2_masks":8220,"a2_states":104}

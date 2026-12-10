@@ -1,0 +1,8 @@
+{
+ "read_gbs": 25.027366666666666,
+ "read_runs": 3,
+ "fma_gflops": 405.3985666666667,
+ "fma_runs": 3,
+ "source": "Project 1 (same laptop): results/raw/roof.csv, mean of the healthy runs of the read test with 4 threads and 128 MiB per thread, and of the fma test with 4 threads",
+ "source_sha256": "e75873976aaf44d8a60fbf9422d6442cc5aad06a7d7ffb83a993e65a123daab4"
+}

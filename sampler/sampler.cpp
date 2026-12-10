@@ -1,5 +1,7 @@
-// CPU sampler (PLAN.md I1, I2): shared-prefix batched sampling (a1), the naive baseline, and C1 teacher-forced rescoring.
+// CPU sampler (PLAN.md I1, I2): shared-prefix batched sampling (a1), the A2 grammar option (a1+a2), the naive baseline,
+// and C1 teacher-forced rescoring.
 #include "llama.h"
+#include "llama-grammar.h"
 #include <nlohmann/json.hpp>
 
 #include <unistd.h>
@@ -10,6 +12,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
+#include <iterator>
 #include <map>
 #include <random>
 #include <set>
@@ -129,6 +132,74 @@ static llama_token pick(const Dist & d, Rng & rng) {
     return last;
 }
 
+struct Grammar {
+    std::string tag;
+    llama_grammar * base = nullptr;
+    std::vector<char> control;
+    std::map<std::string, std::vector<char>> masks;
+    bool check = false;
+    double mask_s = 0;
+    long masked = 0;
+};
+
+// llama_grammar_apply_impl reads only the grammar's stacks and its partial UTF-8 character, so the mask is a function
+// of these and is computed once per state. Stack elements are written as rule and element indices, because every
+// copy of the grammar has its own copy of the rules.
+static std::string grammar_state(const llama_grammar * g) {
+    std::string k = std::to_string(g->partial_utf8.value) + "/" + std::to_string(g->partial_utf8.n_remain);
+    for (auto & stack : g->stacks) {
+        k += "|";
+        for (auto * e : stack) {
+            for (size_t r = 0; r < g->rules.size(); ++r) {
+                const auto & rule = g->rules[r];
+                if (e >= rule.data() && e < rule.data() + rule.size()) {
+                    k += std::to_string(r) + "." + std::to_string(e - rule.data()) + " ";
+                }
+            }
+        }
+    }
+    return k;
+}
+
+// llama.cpp's grammar reads control tokens as their text, so control tokens other than end-of-generation are masked here.
+static std::vector<char> grammar_mask(const Grammar & gr, const llama_grammar * g) {
+    const int n = gr.control.size();
+    std::vector<llama_token_data> cand(n);
+    for (int i = 0; i < n; ++i) cand[i] = {i, 0.0f, 0.0f};
+    llama_token_data_array arr = {cand.data(), cand.size(), -1, false};
+    llama_grammar_apply_impl(*g, &arr);
+    std::vector<char> ok(n);
+    for (int i = 0; i < n; ++i) ok[i] = std::isfinite(cand[i].logit) && !gr.control[i];
+    return ok;
+}
+
+// A copy of the logits with every token the grammar does not allow at -inf: prep, pick and logprob then give the
+// masked, renormalised distribution, and the stored logprob is the masked one.
+static const float * apply_grammar(Grammar & gr, const llama_grammar * g, const float * lg, std::vector<float> & out) {
+    const double t0 = now_s();
+    const std::string key = grammar_state(g);
+    auto it = gr.masks.find(key);
+    if (it == gr.masks.end()) {
+        it = gr.masks.emplace(key, grammar_mask(gr, g)).first;
+        if (std::find(it->second.begin(), it->second.end(), 1) == it->second.end()) fail("the grammar allows no token");
+    } else if (gr.check && grammar_mask(gr, g) != it->second) {
+        fail("a stored grammar mask differs from the grammar engine");
+    }
+    const int n = gr.control.size();
+    out.assign(lg, lg + n);
+    for (int i = 0; i < n; ++i) {
+        if (!it->second[i]) out[i] = -INFINITY;
+    }
+    gr.mask_s += now_s() - t0;
+    gr.masked += 1;
+    return out.data();
+}
+
+static void grammar_accept(llama_grammar * g, llama_token y, double lp, const std::string & task_id) {
+    if (!std::isfinite(lp)) fail(task_id + ": token " + std::to_string(y) + " is not allowed by the grammar");
+    llama_grammar_accept_impl(*g, y);
+}
+
 static void batch_add(llama_batch & b, llama_token t, llama_pos p, llama_seq_id s, bool out) {
     const int i = b.n_tokens++;
     b.token[i] = t;
@@ -186,9 +257,10 @@ static void clear_seqs(llama_context * ctx, int G) {
 // One task in A1 layout: the resident prefix (seq 0) is copied to seq 1, the suffix is prefilled once,
 // seq 1 is copied to seqs 2..G, then all live sequences decode together, one token each per step.
 // With forced == nullptr the tokens are drawn; otherwise the stored tokens are fed (C1 teacher forcing).
+// With a grammar (A2), each sequence has its own grammar state and every distribution is masked by it.
 static std::vector<Comp> run_a1(llama_context * ctx, const llama_vocab * vocab, const Prompt & p, int P, int G,
                                 std::vector<Rng> & rngs, const std::vector<std::vector<llama_token>> * forced,
-                                Stats & st) {
+                                Stats & st, Grammar * gr) {
     const int nv = llama_vocab_n_tokens(vocab);
     const int L = p.ids.size();
     llama_memory_t mem = llama_get_memory(ctx);
@@ -199,12 +271,16 @@ static std::vector<Comp> run_a1(llama_context * ctx, const llama_vocab * vocab, 
 
     std::vector<Comp> comps(G);
     std::vector<int> live;
+    std::vector<llama_grammar *> gs;
+    for (int i = 0; gr && i < G; ++i) gs.push_back(llama_grammar_clone_impl(*gr->base));
+    std::vector<float> masked;
     Dist d;
     auto take = [&](int i, const float * lg, const Dist & dist) {
         Comp & c = comps[i];
         const llama_token y = forced ? (*forced)[i][c.tokens.size()] : pick(dist, rngs[i]);
         c.tokens.push_back(y);
         c.lps.push_back(logprob(lg, dist, y));
+        if (gr) grammar_accept(gs[i], y, c.lps.back(), p.task_id);
         const int n = c.tokens.size();
         if (forced ? n == (int) (*forced)[i].size() : llama_vocab_is_eog(vocab, y) || n == max_tokens) {
             c.finish = llama_vocab_is_eog(vocab, y) ? "stop" : "length";
@@ -213,6 +289,7 @@ static std::vector<Comp> run_a1(llama_context * ctx, const llama_vocab * vocab, 
         }
     };
     const float * first = llama_get_logits_ith(ctx, -1);
+    if (gr) first = apply_grammar(*gr, gs[0], first, masked);
     prep(first, nv, d);
     for (int i = 0; i < G; ++i) take(i, first, d);
 
@@ -227,12 +304,14 @@ static std::vector<Comp> run_a1(llama_context * ctx, const llama_vocab * vocab, 
         st.decoded += step.size();
         for (size_t k = 0; k < step.size(); ++k) {
             const float * lg = llama_get_logits_ith(ctx, k);
+            if (gr) lg = apply_grammar(*gr, gs[step[k]], lg, masked);
             prep(lg, nv, d);
             take(step[k], lg, d);
         }
     }
     st.decode_s += now_s() - t0;
     llama_batch_free(b);
+    for (auto * g : gs) llama_grammar_free_impl(g);
     clear_seqs(ctx, G);
     return comps;
 }
@@ -277,7 +356,7 @@ static std::vector<Comp> run_naive(llama_context * ctx, const llama_vocab * voca
 
 // C1 with a different layout, for comparison only: each completion alone, prompt suffix and all its tokens in one batch.
 static std::vector<double> run_full(llama_context * ctx, const llama_vocab * vocab, const Prompt & p, int P,
-                                    const std::vector<llama_token> & toks, Stats & st) {
+                                    const std::vector<llama_token> & toks, Stats & st, Grammar * gr) {
     const int nv = llama_vocab_n_tokens(vocab);
     llama_memory_t mem = llama_get_memory(ctx);
     clear_seqs(ctx, 1);
@@ -291,11 +370,16 @@ static std::vector<double> run_full(llama_context * ctx, const llama_vocab * voc
     st.prefill += all.size() - P;
     std::vector<double> lps;
     Dist d;
+    llama_grammar * g = gr ? llama_grammar_clone_impl(*gr->base) : nullptr;
+    std::vector<float> masked;
     for (size_t t = 0; t < toks.size(); ++t) {
         const float * lg = llama_get_logits_ith(ctx, L - 1 - P + t);
+        if (g) lg = apply_grammar(*gr, g, lg, masked);
         prep(lg, nv, d);
         lps.push_back(logprob(lg, d, toks[t]));
+        if (g) grammar_accept(g, toks[t], lps.back(), p.task_id);
     }
+    if (g) llama_grammar_free_impl(g);
     llama_batch_free(b);
     clear_seqs(ctx, 1);
     return lps;
@@ -368,6 +452,7 @@ static void quiet_log(ggml_log_level level, const char * text, void *) {
 
 static const char * usage =
     "usage: sampler --split train|heldout --out FILE [--shard k/N] [--round R] [--n G] [--mode a1|naive]\n"
+    "               [--a2 grammar [--grammar FILE.gbnf] [--a2-check]]\n"
     "               [--lora FILE.gguf] [--adapter NAME] [--model FILE.gguf] [--prompts FILE] [--tasks FILE] [--seed S]\n"
     "               [--threads T] [--host NAME] [--stats FILE] [--resume]\n"
     "       sampler --rescore ROLLOUTS --out FILE.csv [--layout same|full] [--limit N] [--model ...] [--lora ...]\n";
@@ -376,6 +461,8 @@ int main(int argc, char ** argv) {
     std::string model_path = "models/llama-3.2-1b-instruct-Q4_K_M.gguf", prompts_path = "sampler/prompts.jsonl",
                 tasks_path = "env/lab/data/tasks.jsonl";
     std::string split, out_path, lora_path, adapter_name, mode = "a1", rescore_path, layout = "same", stats_path, host;
+    std::string a2, grammar_path = "sampler/grammars/sql-block.gbnf";
+    bool a2_check = false;
     int shard_k = 1, shard_n = 1, round = 0, G = 0, threads = 4, limit = 20;
     long seed = 12345;
     bool resume = false;
@@ -397,6 +484,9 @@ int main(int argc, char ** argv) {
         else if (a == "--round") round = std::stoi(next());
         else if (a == "--n") G = std::stoi(next());
         else if (a == "--mode") mode = next();
+        else if (a == "--a2") a2 = next();
+        else if (a == "--grammar") grammar_path = next();
+        else if (a == "--a2-check") a2_check = true;
         else if (a == "--lora") lora_path = next();
         else if (a == "--adapter") adapter_name = next();
         else if (a == "--seed") seed = std::stol(next());
@@ -415,6 +505,11 @@ int main(int argc, char ** argv) {
     if (out_path.empty()) fail(usage);
     if (!rescore && split != "train" && split != "heldout") fail(usage);
     if (mode != "a1" && mode != "naive") fail("--mode must be a1 or naive");
+    if (!a2.empty()) {
+        if (a2 != "grammar") fail("--a2 takes grammar");
+        if (mode != "a1") fail("--a2 grammar works only with --mode a1");
+        mode = "a1+a2";
+    }
     if (layout != "same" && layout != "full") fail("--layout must be same or full");
     if (shard_k < 1 || shard_k > shard_n) fail("--shard k/N needs 1 <= k <= N");
     const std::string model_file = base_name(model_path);
@@ -454,7 +549,20 @@ int main(int argc, char ** argv) {
         if (rows.empty()) fail("no rows in " + rescore_path);
         G = rows[0]["sampler"]["G"];
         mode = rows[0]["sampler"]["mode"];
-        if (mode != "a1" && mode != "naive") fail("cannot rescore mode " + mode);
+        if (mode != "a1" && mode != "naive" && mode != "a1+a2") fail("cannot rescore mode " + mode);
+        if (mode == "a1+a2") {
+            const std::string tag = rows[0]["sampler"]["a2"];
+            const size_t c1 = tag.find(':'), c2 = tag.rfind(':');
+            if (tag.compare(0, 8, "grammar:") != 0 || c2 <= c1) fail("cannot rescore the a2 setting " + tag);
+            grammar_path = "sampler/grammars/" + tag.substr(c1 + 1, c2 - c1 - 1);
+        }
+    }
+    std::string grammar_tag;
+    if (mode == "a1+a2") {
+        grammar_tag = "grammar:" + base_name(grammar_path) + ":" + sha256_of(grammar_path).substr(0, 12);
+        if (rescore && grammar_tag != rows[0]["sampler"]["a2"].get<std::string>()) {
+            fail(grammar_path + " is not the grammar of " + rescore_path + " (" + grammar_tag + ")");
+        }
     }
     if (G == 0) G = split == "heldout" ? 16 : 8;
     if (G < 1 || G > 64) fail("--n must be in 1..64");
@@ -469,6 +577,24 @@ int main(int argc, char ** argv) {
     char ftype[32] = {0};
     llama_model_meta_val_str(model, "general.file_type", ftype, sizeof(ftype));
     if (std::string(ftype) != "15") fail(model_path + " is not Q4_K_M (general.file_type " + ftype + ")");
+
+    Grammar grammar;
+    Grammar * gr = nullptr;
+    if (mode == "a1+a2") {
+        std::ifstream gf(grammar_path);
+        if (!gf) fail("cannot open " + grammar_path);
+        const std::string text((std::istreambuf_iterator<char>(gf)), std::istreambuf_iterator<char>());
+        grammar.base = llama_grammar_init_impl(vocab, text.c_str(), "root", false, nullptr, 0, nullptr, 0);
+        if (!grammar.base) fail("cannot parse " + grammar_path);
+        grammar.tag = grammar_tag;
+        grammar.check = a2_check;
+        const int nv = llama_vocab_n_tokens(vocab);
+        grammar.control.resize(nv);
+        for (int i = 0; i < nv; ++i) {
+            grammar.control[i] = (llama_vocab_get_attr(vocab, i) & LLAMA_TOKEN_ATTR_CONTROL) && !llama_vocab_is_eog(vocab, i);
+        }
+        gr = &grammar;
+    }
 
     std::vector<Prompt> prompts = load_prompts(prompts_path, vocab);
     check_tasks(prompts, tasks_path);
@@ -503,7 +629,7 @@ int main(int argc, char ** argv) {
     }
 
     Stats st;
-    const bool use_prefix = mode == "a1" || layout == "full";
+    const bool use_prefix = mode != "naive" || layout == "full";
     const double t_prefix = now_s();
     if (use_prefix) prefill(ctx, prompts[0].ids, 0, P, 0, st);
     const double prefix_s = now_s() - t_prefix;
@@ -525,11 +651,11 @@ int main(int argc, char ** argv) {
             if ((int) toks.size() != G) fail(tid + ": number of completions differs from sampler.G");
             std::vector<std::vector<double>> got(G);
             if (layout == "full") {
-                for (int i = 0; i < G; ++i) got[i] = run_full(ctx, vocab, p, P, toks[i], st);
+                for (int i = 0; i < G; ++i) got[i] = run_full(ctx, vocab, p, P, toks[i], st, gr);
             } else {
                 std::vector<Rng> rngs(G);
-                auto comps_out = mode == "a1" ? run_a1(ctx, vocab, p, P, G, rngs, &toks, st)
-                                              : run_naive(ctx, vocab, p, G, rngs, &toks, st);
+                auto comps_out = mode != "naive" ? run_a1(ctx, vocab, p, P, G, rngs, &toks, st, gr)
+                                                 : run_naive(ctx, vocab, p, G, rngs, &toks, st);
                 for (int i = 0; i < G; ++i) got[i] = comps_out[i].lps;
             }
             for (int i = 0; i < G; ++i) {
@@ -585,7 +711,7 @@ int main(int argc, char ** argv) {
             {"G", G}, {"max_tokens", max_tokens}, {"round", round}, {"seed", seed},
             {"adapter", adapter_name.empty() ? json(nullptr) : json(adapter_name)},
             {"adapter_sha256", adapter_sha.empty() ? json(nullptr) : json(adapter_sha)},
-            {"prompt_variant", prompts[0].variant}, {"mode", mode}, {"a2", nullptr}, {"threads", threads}, {"host", host},
+            {"prompt_variant", prompts[0].variant}, {"mode", mode}, {"a2", gr ? json(grammar.tag) : json(nullptr)}, {"threads", threads}, {"host", host},
             {"git_commit", commit.empty() ? json(nullptr) : json(commit)},
         };
         const double t0 = now_s();
@@ -596,8 +722,8 @@ int main(int argc, char ** argv) {
             std::vector<Rng> rngs;
             for (int i = 0; i < G; ++i) rngs.push_back(rng_for(seed, round, p->task_id, i));
             const double t1 = now_s();
-            auto comps = mode == "a1" ? run_a1(ctx, vocab, *p, P, G, rngs, nullptr, st)
-                                      : run_naive(ctx, vocab, *p, G, rngs, nullptr, st);
+            auto comps = mode != "naive" ? run_a1(ctx, vocab, *p, P, G, rngs, nullptr, st, gr)
+                                         : run_naive(ctx, vocab, *p, G, rngs, nullptr, st);
             json row;
             row["task_id"] = p->task_id;
             row["model"] = base_name(model_path);
@@ -635,6 +761,12 @@ int main(int argc, char ** argv) {
             {"decode_tok_s", st.decode_s > 0 ? st.decoded / st.decode_s : 0.0},
             {"threads", threads}, {"host", host}, {"shared_prefix", use_prefix ? P : 0},
         };
+        if (gr) {
+            stats["a2"] = grammar.tag;
+            stats["a2_mask_s"] = grammar.mask_s;
+            stats["a2_masks"] = grammar.masked;
+            stats["a2_states"] = grammar.masks.size();
+        }
         fprintf(stderr, "%s\n", stats.dump().c_str());
         if (!stats_path.empty()) {
             std::ofstream sf(stats_path);
@@ -642,6 +774,7 @@ int main(int argc, char ** argv) {
         }
     }
 
+    if (grammar.base) llama_grammar_free_impl(grammar.base);
     if (lora) llama_adapter_lora_free(lora);
     llama_free(ctx);
     llama_model_free(model);
