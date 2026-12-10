@@ -5,8 +5,8 @@ Update this at the end of every work session. The others read it with `git show 
 ## Status
 
 - Working on: the report, the talk, the README and the plots (with the Q2 and Q3 answers); since 9 Dec they are mine, and Ishan does the sampling and evaluation runs. The A2 option (a) is built and measured.
-- Next: merging all three branches into `main` and the merge review; M4 (Thu 10 Dec, 14:00) and the full review on the zip; submission.
-- Waiting for (from whom): the pushes of the hand-overs I prepared for Reehan (one commit) and Ishan (two commits).
+- Next: merging Ishan's PR #10 (its conflict is resolved) and the fixes of 10 Dec into `main`; M4 (Thu 10 Dec, 14:00) and the full review on the zip; submission.
+- Waiting for (from whom): nothing. Reehan's hand-over is on `main` (PR #8); Ishan's two hand-over commits are in PR #10.
 - Questions for the team: none.
 
 ## Hand-offs I made
@@ -27,6 +27,18 @@ Update this at the end of every work session. The others read it with `git show 
 | 2026-12-06 12:28 | `models/llama-3.2-1b-instruct-Q4_K_M.gguf` (drive `LDLS-Final-Data/models/`; hash in `models/models.lock`) | 59a46f096af5 | – | All |
 
 ## Log (newest first)
+
+### 2026-12-10 (06:40: the conflict of PR #10)
+- GitHub showed Ishan's PR #10 as conflicting. The cause was the history, not the files: `main` and `ishan` had two merge bases (`280f896` and `6780622`), and either one alone gives conflicts in files that both branches had taken from earlier merges. With both bases, git merges them with no conflict.
+- I merged `origin/main` into `ishan` (`e9ea46a`, no edit by hand, run by me because of the time constraints) and pushed it, so the pull request now has one merge base. Of the 184 files that differ between the two branches, the 33 files of Ishan's data, held-out results, brief and progress log come from `ishan`, and the other 151 come from `main`. For each of the 28 files that both branches had changed, the version on `ishan` is an older version from the history of `main`, so no change of Ishan's is lost. The merged tree is the one checked in the entry below (`02cc470`).
+
+### 2026-12-10 (03:30: check of `main` before M4, and three fixes)
+- After PRs #8 and #9 were merged (`main` = `731034c`), I checked `main` together with Ishan's open PR #10 on a `git archive` export, which is the form of the submission zip. All eight G3 validator calls pass, every G2 item is present, and the number files regenerated from the export equal the ones the report was built from. Three problems, fixed here:
+- `exp/tests/test_report_numbers.py` had the same name as `rl/tests/test_report_numbers.py`, so the README's `python -m pytest exp rl/tests` stopped at collection. The `exp` file is now `exp/tests/test_exp_report_numbers.py`.
+- `README.md` now has the "File formats" section, a copy of `PLAN.md` section 3, because the zip leaves `PLAN.md` out. It also lists where the SHA-256 of each large file is, instead of pointing to `team/progress/*.md`, which the zip leaves out too.
+- 17 result files held an absolute local path: the `rollouts` field of 11 files in `results/c5/` and the timed command of 6 files in `results/sampler/runs/`. The paths are now relative to the repository root. No hash covers these files, and `sampler/numbers.tex` regenerated from them is unchanged. `checks/c5_roundtrip/c5.py` now writes the `rollouts` path relative to the root.
+- Two G1 lines stay on purpose: one flagged word inside a model-generated completion (row 38 of `data/eval/b2-r2-fresh/rollouts.jsonl`; measured data, left as it is) and the three `Co-authored-by: Pinaksh Kumar` lines of 10 Dec.
+- On the export with these fixes, both test commands of the README pass: `python -m pytest exp rl/tests` (60 tests) and `python -m pytest sampler/tests checks/tests scripts/tests tools/tests` (48 tests, with the GGUF and `models/hf` present and the sampler built at llama.cpp b12286).
 
 ### 2026-12-10 (morning: who ran what)
 - The hand-overs for Reehan and Ishan now name me for every step I ran for them, with the reason (the time constraints); the parts stay theirs, as in `PLAN.md` section 2. This matches the files: every round-1 and held-out rollout records my laptop (`ASUS-ROG-GL553VE`) in its `sampler` field. The three hand-over zips are rebuilt. Their commit commands also name me as co-author, so GitHub shows both names on those commits. `PLAN.md` section 2, its decision log and `team/README.md` section 2 give the same reason for the change of 6 Dec.

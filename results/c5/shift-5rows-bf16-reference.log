@@ -29,7 +29,7 @@ hf merged b2-r1
   "T22-04"
  ],
  "tokens": 505,
- "rollouts": "/media/wireshark10/REPUBLIC OF GAMERS STORAGE DRIVE1/IIITD-PROJECTS/LDLS-PROJECT/The Final Project/results/c5/diag-f16/data/r0/rollouts.jsonl",
+ "rollouts": "results/c5/diag-f16/data/r0/rollouts.jsonl",
  "rollouts_sha256": "a5046c4817b80a2b1e5e1e2354e431d0462cb7e396d7afc90f8bd351dc6e6f32",
  "hf_dtype": "bfloat16, float32 logits",
  "hf": {

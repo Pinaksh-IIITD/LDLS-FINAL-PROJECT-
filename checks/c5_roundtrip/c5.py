@@ -16,6 +16,7 @@ import csv
 import hashlib
 import json
 import math
+import os
 import subprocess
 import sys
 import tempfile
@@ -196,7 +197,7 @@ result = {
     "gguf_sha256": gguf_sha, "weights_sha256": weights_sha, "config_sha256": config_sha, "base_gguf_sha256": sha256(base_gguf),
     "reference": args.reference, "hf_dtype": {"merged_bf16": "bfloat16, adapter merged into the bfloat16 weights, float32 logits",
                                               "float32": "bfloat16 weights, float32 compute, adapter unmerged in float32"}[args.reference],
-    "rollouts": args.rollouts, "rollouts_sha256": sha256(args.rollouts),
+    "rollouts": os.path.relpath(Path(args.rollouts).resolve(), root), "rollouts_sha256": sha256(args.rollouts),
     "sample": "completion 0 of each picked row", "max_new_tokens": args.max, "threads": args.threads,
     "tasks": [x["id"] for x in items],
     **summary,
