@@ -1,4 +1,4 @@
-	Command being timed: "build/bin/sampler --split train --shard 2/15 --n 8 --round 0 --threads 4 --mode naive --host pinaksh-laptop --stats /media/wireshark10/REPUBLIC OF GAMERS STORAGE DRIVE1/IIITD-PROJECTS/LDLS-PROJECT/The Final Project/results/timing/naive-main.stats.json --out <tmp>/raw/naive-main.jsonl"
+	Command being timed: "build/bin/sampler --split train --shard 2/15 --n 8 --round 0 --threads 4 --mode naive --host pinaksh-laptop --stats results/timing/naive-main.stats.json --out <tmp>/raw/naive-main.jsonl"
 	User time (seconds): 4722.55
 	System time (seconds): 4.00
 	Percent of CPU this job got: 397%

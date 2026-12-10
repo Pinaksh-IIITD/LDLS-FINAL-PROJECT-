@@ -9,7 +9,7 @@
  "base_gguf_sha256": "59a46f096af53ee07abf9a21847e4bd0481c63ed6744a04a8221a7a4b0a380db",
  "reference": "merged_bf16",
  "hf_dtype": "bfloat16, adapter merged into the bfloat16 weights, float32 logits",
- "rollouts": "/media/wireshark10/REPUBLIC OF GAMERS STORAGE DRIVE1/IIITD-PROJECTS/LDLS-PROJECT/The Final Project/data/r0/rollouts.jsonl",
+ "rollouts": "data/r0/rollouts.jsonl",
  "rollouts_sha256": "a5046c4817b80a2b1e5e1e2354e431d0462cb7e396d7afc90f8bd351dc6e6f32",
  "sample": "completion 0 of each picked row",
  "max_new_tokens": 384,

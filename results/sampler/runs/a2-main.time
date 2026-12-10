@@ -1,4 +1,4 @@
-	Command being timed: "build/bin/sampler --split train --shard 2/15 --n 8 --round 0 --threads 4 --mode a1 --a2 grammar --stats /media/wireshark10/REPUBLIC OF GAMERS STORAGE DRIVE1/IIITD-PROJECTS/LDLS-PROJECT/The Final Project/../final-project-timing-evidence/a2/a2-main.stats.json --out /media/wireshark10/REPUBLIC OF GAMERS STORAGE DRIVE1/IIITD-PROJECTS/LDLS-PROJECT/The Final Project/../final-project-timing-evidence/a2/rollouts/a2-main.jsonl"
+	Command being timed: "build/bin/sampler --split train --shard 2/15 --n 8 --round 0 --threads 4 --mode a1 --a2 grammar --stats ../final-project-timing-evidence/a2/a2-main.stats.json --out ../final-project-timing-evidence/a2/rollouts/a2-main.jsonl"
 	User time (seconds): 931.37
 	System time (seconds): 1.28
 	Percent of CPU this job got: 389%

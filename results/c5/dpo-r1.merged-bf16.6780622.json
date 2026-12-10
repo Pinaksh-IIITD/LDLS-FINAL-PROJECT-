@@ -8,7 +8,7 @@
  "config_sha256": "6e5d089d9845cdb7222a91bc760c9936ed394d08bd7c141a619be0ce1fba5dd6",
  "base_gguf_sha256": "59a46f096af53ee07abf9a21847e4bd0481c63ed6744a04a8221a7a4b0a380db",
  "hf_dtype": "bfloat16, float32 logits",
- "rollouts": "/media/wireshark10/REPUBLIC OF GAMERS STORAGE DRIVE1/IIITD-PROJECTS/LDLS-PROJECT/The Final Project/data/r0/rollouts.jsonl",
+ "rollouts": "data/r0/rollouts.jsonl",
  "rollouts_sha256": "a5046c4817b80a2b1e5e1e2354e431d0462cb7e396d7afc90f8bd351dc6e6f32",
  "sample": "completion 0 of each picked row",
  "max_new_tokens": 384,
