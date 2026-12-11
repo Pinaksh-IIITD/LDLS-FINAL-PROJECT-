@@ -2,7 +2,42 @@
 
 LDLS Final Project, IIIT-Delhi, Monsoon 2026. Team: Pinaksh Kumar (MT25075), Reehan Sarmah (MT25036), Ishan Kumar (MT25069).
 
+- Recorded talk (video): https://drive.google.com/file/d/1Eqe1YNbL0cqnBOx7gB6J1gSP8ZqgiU5R/view?usp=sharing
+- GitHub repository: https://github.com/Pinaksh-IIITD/LDLS-FINAL-PROJECT-
+- For the TAs: [Quick start](#quick-start-for-the-tas) and [Team and contributions](#team-and-contributions)
+
 We train `meta-llama/Llama-3.2-1B-Instruct` on the campus text-to-SQL environment of the Lecture 27 lab in two off-policy rounds. Rollouts are sampled on laptop CPUs by our own C++ sampler on llama.cpp (our Q4_K_M conversion of the model, the behaviour policy µ), scored by the lab's execution-match verifier, and used for LoRA training on one GPU with two losses we implemented ourselves: DPO and an importance-weighted clipped policy gradient (B2). Each adapter goes back to GGUF and samples the next round. The report is `report/main.tex` and the talk is `talk/talk.tex`; every number in them is generated from the files in this repository.
+
+## Quick start for the TAs
+
+Run every command from the repository root on a Linux laptop (Ubuntu, or WSL on Windows). Only the prepass and training steps need a GPU. The scored rollouts, prepass files, pairs, held-out rollouts, adapter records and result files are committed, so steps 1 to 3 check the results without sampling or training again.
+
+1. Install the build tools (`sampler/README.md` section 1) and create the Python environment (`rl/README.md`, "Set-up on a laptop"). Then build the sampler and the model, and check the model hashes:
+   ```bash
+   scripts/build_llamacpp.sh        # llama.cpp at tag b12286 and build/bin/sampler
+   scripts/make_model.sh            # Q4_K_M GGUF; needs access to meta-llama/Llama-3.2-1B-Instruct on Hugging Face
+   sha256sum -c --ignore-missing models/models.lock
+   ```
+2. Run the tests: the sampler, checks I1, C1 and C5, the scoring replay and the validator; then scoring, pairs, plots and checks C2, C3 and C4:
+   ```bash
+   python -m pytest sampler/tests checks/tests scripts/tests tools/tests
+   python -m pytest exp rl/tests
+   ```
+3. Recompute the held-out results and the report numbers from the committed files, and compare them with the committed results (`git diff --stat`):
+   ```bash
+   python exp/eval.py               # results/eval/<model>.jsonl and summary.csv
+   python exp/plots.py              # plots/*.png and plots/numbers.json
+   python exp/report_numbers.py; python sampler/report_numbers.py; python rl/report_numbers.py
+   ```
+4. To run the whole pipeline again (sampling on the CPU, prepass and training on one A100 on PARAM Rudra, conversion, C5, evaluation, the bonus round and the QLoRA comparison), follow [Rerun everything](#rerun-everything), steps 1 to 10. The trained adapter weights are not in git; each `adapters/*/meta.json` holds their SHA-256, and steps 3 and 5 train them again.
+
+## Team and contributions
+
+Parts follow the team plan (`team/README.md` section 2 on GitHub). Who ran each step is recorded in `team/progress/` on GitHub, in the data and result files, and in the git history.
+
+- **Pinaksh Kumar (MT25075), inference lead and integrator:** the CPU sampler (A1 shared-prefix reuse, the naive baseline, the A2 grammar option) and its timing and roofline measurements; model download, conversion and quantization, and the adapter conversion (`models/`, `scripts/`); checks I1, C1 and C5; the validator and test fixtures (`tools/`, `fixtures/`); integration of the repository; the records of the bonus third round and of the separate QLoRA comparison (`results/bonus/`, `results/qlora/`). From 6 Dec (night) he also held Ishan's paths.
+- **Reehan Sarmah (MT25036), RL lead:** the DPO and B2 losses, the prepasses, GPU training and the job scripts (`rl/`); checks C2, C3 and C4 (`rl/tests/`); the adapter records and `gpu_budget.csv`; the RL diagnostics.
+- **Ishan Kumar (MT25069), experiments and analysis lead:** scoring, calibration, pair mining and evaluation (`exp/`, `env/`); the scored data and the evaluation results (`data/`, `results/eval/`); the analysis, plots, report assembly and slides.
 
 ## Repository layout
 
@@ -18,7 +53,7 @@ We train `meta-llama/Llama-3.2-1B-Instruct` on the campus text-to-SQL environmen
 | `tools/` | `validate.py`, the format checks for every data and result file | [File formats](#file-formats) below (the formats it checks) |
 | `data/` | Rollouts, prepass files and pairs of each round, held-out rollouts of every model | [File formats](#file-formats) below |
 | `adapters/` | The trained LoRA adapters (PEFT files, `meta.json`, `train_log.csv`) | `rl/README.md` |
-| `results/` | C1, C5, timing, A2 and evaluation results; the records of the bonus round in `results/bonus/` | the folder READMEs above, `results/bonus/README.md` |
+| `results/` | C1, C5, timing, A2 and evaluation results; the records of the bonus round in `results/bonus/`; the separate QLoRA comparison in `results/qlora/` | the folder READMEs above, `results/bonus/README.md`, `results/qlora/README.md` |
 | `plots/`, `report/`, `talk/` | The plots, the report and the slides, kept on the shared drive (not in git) | section 8 below |
 | `gpu_budget.csv` | One row per GPU job: date, purpose, minutes, outcome | `rl/README.md` |
 
@@ -143,6 +178,10 @@ scripts/bonus/bonus-eval-r3.sh       # held-out evaluation; results/eval/dpo-r3.
 python exp/plots.py                  # plots/bonus_rounds.png: held-out pass@1 and pass@8 against round
 python scripts/bonus/bonus_rounds.py # results/bonus/rounds.csv: the DPO rounds side by side
 ```
+
+### 10. Separate comparison: QLoRA in round 1
+
+On 11 Dec, after the main results, the three round-1 runs were trained again on a 4-bit NF4 base (QLoRA) with the same data, settings and seed and a new NF4 prepass. `results/qlora/README.md` gives the setup, the plan fixed in advance (`results/qlora/preregistration.md`), the checks, the code and commands as run (`results/qlora/code/`), the conversion, C5 and the held-out results (`results/qlora/qlora.csv`). No main result depends on it, and no NF4 adapter sampled a later round.
 
 ## File formats
 
