@@ -1,6 +1,8 @@
 date,purpose,minutes,outcome,gpu_type,job_id
 2026-12-04,TA sample job (Bhaskera SFT sanity check; --cpus-per-task 24),8,failed: Ray worker needs 32 CPUs; startup timed out; cancelled,A100,817651
 2026-12-04,TA sample job (Bhaskera SFT sanity check; guide flags),5,completed: 21 LoRA steps; loss 2.32 to 0.05,A100,817654
+2026-12-05,Failed submission: rl/job.sh (command not recorded),0,failed: exit 1 at start after 0 s; no GPU assigned (sacct in results/bonus/cluster/sacct-818374-818375-818962.txt),A100 (requested),818374
+2026-12-05,Failed submission: rl/job.sh (command not recorded),0,failed: exit 1 at start after 0 s; no GPU assigned (sacct in results/bonus/cluster/sacct-818374-818375-818962.txt),A100 (requested),818375
 2026-12-05,GPU smoke test: rl/prepass.py on the 3-task synthetic fixture (real Llama; bf16),3,completed: 3 tasks; 653 tokens; 2:16 incl. start-up,A100,818377
 2026-12-05,GPU smoke test: rl/train.py --loss b2 --max-steps 2 on the fixture,2,completed: rho check passed; 2 steps; 1:47 incl. start-up,A100,818378
 2026-12-07,Prepass 1: base logprobs (pi_old = pi_ref) on data/r0/rollouts.jsonl (212 tasks; 1696 completions),4,completed: 212 tasks; 194584 tokens; 3:01 incl. start-up,A100,818961
@@ -13,3 +15,10 @@ date,purpose,minutes,outcome,gpu_type,job_id
 2026-12-09,b2-r2-c5 (Q5): b2-r2 with C = 5 (same start; data; seed; batch order and 106 steps),6,completed: rho check passed; 5:05 incl. start-up,A100,820171
 2026-12-09,dpo-r2: DPO round 2 from dpo-r1 on data/r1/pairs.jsonl (120 pairs; batch 8; 2 passes; 30 steps; reference base),3,completed: 2:48 incl. start-up,A100,820172
 2026-12-09,b2-r2-fresh: B2 round 2 from b2-r1 on fresh data/r1 only (115 mixed groups; batch 4; --max-steps 106 = b2-r2's step count; staleness control for Q2),5,completed: rho check passed; 5:00 incl. start-up,A100,820173
+2026-12-10,bonus prepass: data/r2/rollouts.jsonl under dpo-r2 (212 tasks; 232042 tokens; pi_old = dpo-r2; base reference with the adapter disabled),4,completed: 212 tasks; 232042 tokens; 3:29 incl. start-up,A100,820442
+2026-12-10,dpo-r3: bonus DPO round 3 from dpo-r2 on data/r2/pairs.jsonl (141 pairs; batch 8; 2 passes; 36 steps; reference base),3,completed: 2:44 incl. start-up,A100,820443
+2026-12-11,QLoRA feasibility benchmark (not a result; code and outputs outside the repository; bitsandbytes 0.50.2 in an isolated folder): NF4 load; NF4 prepass on a 40-task round-0 subset; 8 B2 steps (ratio check passed); 6 DPO steps,4,completed: 3:11 incl. start-up,A100,820680
+2026-12-11,QLoRA prepass-nf4 (separate round-1 comparison; not the main lineage): NF4 prepass of round 0 under the NF4 base; pi_old for B2 and the reference for DPO and the KL terms,3,completed: 212 tasks; 194584 tokens; 2:55 incl. start-up,A100,820739
+2026-12-11,QLoRA b2-r1-nf4 (separate round-1 comparison; not the main lineage): corrected B2 from the NF4 base with the b2-r1 arguments,4,completed: rho check passed; 48 steps; 3:31 incl. start-up,A100,820740
+2026-12-11,QLoRA dpo-r1-nf4 (separate round-1 comparison; not the main lineage): DPO from the NF4 base with the dpo-r1 arguments,3,completed: 26 steps; 2:48 incl. start-up,A100,820741
+2026-12-11,QLoRA naive-r1-nf4 (separate round-1 comparison; not the main lineage): naive B2 from the NF4 base with the naive-r1 arguments,4,completed: 48 steps; 3:25 incl. start-up,A100,820742

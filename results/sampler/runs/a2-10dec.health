@@ -1,0 +1,6 @@
+tag=a2-10dec mode=a1+a2 shard=2/15 date=2026-12-10T13:58:51+05:30
+binary_sha256=a9468648a56c32d6 git=249ec14 sampler_dirty=3
+ac_online=1 epp=performance governor=powersave no_turbo=0
+before: temp_c=39 mem_avail_mb=10335 swap_used_mb=3897 pswp_in_out=3983213,6319130 throttle=40862799 waited_s=0
+after: temp_c=37 mem_avail_mb=10332 pswp_in_out=3983265,6319130 throttle=41042875 rc=0
+monitor: samples=236 max_temp_c=40 min_mem_avail_mb=9523 mean_freq_mhz=3168

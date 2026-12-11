@@ -1,0 +1,25 @@
+data/r2/rollouts.jsonl: OK
+data/r2/pairs.jsonl: OK
+adapters/dpo-r2/adapter_model.safetensors: OK
+adapters/dpo-r2/adapter_config.json: OK
+0f857e068109b79d855b19f55869c32e0fba3184ae6dd86355a6685057f16e19  /scratch/ldls-iiitd/ldls2026/group_5/pk-smoke/bonus-smoke-r3.sh
+e996ed349a1202322af3031727554e98124c0c39c5dc55e2c4f4fd05dbb30dd4  /scratch/ldls-iiitd/ldls2026/group_5/pk-smoke/bonus-submit-r3.sh
+data/r2/rollouts.jsonl: OK
+data/r2/pairs.jsonl: OK
+adapters/dpo-r2/adapter_model.safetensors: OK
+adapters/dpo-r2/adapter_config.json: OK
+2026-12-10T09:53:44+05:30 bonus smoke 820441
+     JOBID         NAME    STATE       TIME NODELIST(REASON)
+    820441    pk-smoke3  PENDING       0:00 (None)
+JobID|JobName|State|ExitCode|ReqTRES|Submit
+818374|rl|FAILED|1:0|billing=82,cpu=8,gres/gpu=1,mem=64G,node=1|2026-12-05T23:27:05
+818375|rl|FAILED|1:0|billing=82,cpu=8,gres/gpu=1,mem=64G,node=1|2026-12-05T23:27:17
+818962|bash|FAILED|1:0|billing=12,cpu=8,mem=16G,node=1|2026-12-07T14:10:29
+data/r2/rollouts.jsonl: OK
+data/r2/pairs.jsonl: OK
+adapters/dpo-r2/adapter_model.safetensors: OK
+adapters/dpo-r2/adapter_config.json: OK
+2026-12-10T09:57:21+05:30 bonus after smoke 820441: prepass 820442 dpo-r3 820443
+     JOBID         NAME    STATE       TIME NODELIST(REASON)
+    820443           rl  PENDING       0:00 (Dependency)
+    820442           rl  PENDING       0:00 (None)

@@ -1,0 +1,5 @@
+ccab17362d4db25e04c65cfb84fa6069509b6f90ac6e7db03d17e08a50122bd7  data/r2/prepass-dpo-r2.jsonl
+97f6a0aa075f10f6bc57421ec3ec3d6016f8d0440a83be92525a34cb6ab2de12  adapters/dpo-r3/adapter_model.safetensors
+fa62136257f1438ce6e3f0e23802be265aeea5062bdc0e12d30d9e3d8ab57796  adapters/dpo-r3/adapter_config.json
+bbe0c75b2c506348b2bef3fc3d38cda94fd2f5829ff3f38f771a39d9bfb6ed7e  adapters/dpo-r3/meta.json
+f72827f60c38f7ee564b8168e3ba500f0075d4c40ed8aed0120d223865008e3c  adapters/dpo-r3/train_log.csv

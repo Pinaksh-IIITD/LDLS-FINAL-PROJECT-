@@ -13,10 +13,11 @@ git log --format='%an <%ae>%n%B' | grep -niEf kb/setup/ai-words.txt
 git log --format=%B | grep -ni 'co-authored-by'
 git grep -nE 'hf_[A-Za-z0-9]{30,}'
 git grep -nE '/home/|/media/|/Users/|C:\\' -- ':!team/REVIEW.md'
+git grep -noE '/scratch/[^[:space:]]*' -- ':!team/REVIEW.md' | grep -v ':/scratch/ldls-iiitd/ldls2026/'
 git ls-files -z | xargs -0 du -k | sort -n | tail -5
 ```
 
-- [ ] The first six commands print nothing. The word list `kb/setup/ai-words.txt` comes with the team kit and is never committed, so no tracked file has to contain the words (the word "gpt2", llama.cpp's tokenizer type, is fine).
+- [ ] The first seven commands print nothing. A cluster path may appear only inside the course's shared `/scratch/ldls-iiitd/ldls2026/` tree, where the job scripts and their logs record it as run. The word list `kb/setup/ai-words.txt` comes with the team kit and is never committed, so no tracked file has to contain the words (the word "gpt2", llama.cpp's tokenizer type, is fine).
 - [ ] No tracked file is over 20 MB; large files are listed by SHA-256 instead.
 - [ ] Each owner's paths were committed by that owner: `git log --format='%an' -- rl/ | sort | uniq -c` (likewise `sampler/`, `exp/`).
 

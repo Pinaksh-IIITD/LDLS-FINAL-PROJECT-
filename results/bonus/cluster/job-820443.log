@@ -1,0 +1,58 @@
+==========================================
+SLURM_CLUSTER_NAME = paramprabha
+SLURM_JOB_ACCOUNT = nsmext
+SLURM_JOB_ID = 820443
+SLURM_JOB_NAME = rl
+SLURM_JOB_NODELIST = rpgpu005
+SLURM_JOB_USER = ldls-iiitd
+SLURM_JOB_UID = 52385
+SLURM_JOB_PARTITION = gpu
+SLURM_TASK_PID = 910557
+SLURM_SUBMIT_DIR = /scratch/ldls-iiitd/ldls2026/group_5/pk-repo
+SLURM_CPUS_ON_NODE = 8
+SLURM_NTASKS = 
+SLURM_TASK_PID = 910557
+==========================================
+job 820443 on rpgpu005 at 2026-12-10T10:00:55+05:30
+NVIDIA A100 80GB PCIe, 81920 MiB
+NVIDIA A100 80GB PCIe, 81920 MiB
+dpo: learning from {'pairs': 141, 'completions': 282}
+steps 1..36, 18 per pass, batch 8, lr 5e-06, device cuda
+step=1 loss=0.6764 margin=0.03531 accuracy=0.625 lr=5e-07
+step=2 loss=0.6454 margin=0.1024 accuracy=0.875 lr=1e-06
+step=3 loss=0.6681 margin=0.05212 accuracy=0.625 lr=1.5e-06
+step=4 loss=0.6507 margin=0.08998 accuracy=0.75 lr=2e-06
+step=5 loss=0.6779 margin=0.03168 accuracy=0.75 lr=2.5e-06
+step=6 loss=0.6633 margin=0.06341 accuracy=0.75 lr=3e-06
+step=7 loss=0.6938 margin=-0.0007852 accuracy=0.375 lr=3.5e-06
+step=8 loss=0.6653 margin=0.05754 accuracy=0.875 lr=4e-06
+step=9 loss=0.6905 margin=0.006109 accuracy=0.625 lr=4.5e-06
+step=10 loss=0.6596 margin=0.07029 accuracy=0.875 lr=5e-06
+step=11 loss=0.6908 margin=0.007487 accuracy=0.625 lr=5e-06
+step=12 loss=0.6853 margin=0.01639 accuracy=0.5 lr=5e-06
+step=13 loss=0.623 margin=0.1515 accuracy=0.875 lr=5e-06
+step=14 loss=0.6568 margin=0.07722 accuracy=0.875 lr=5e-06
+step=15 loss=0.6647 margin=0.05948 accuracy=0.75 lr=5e-06
+step=16 loss=0.6564 margin=0.07661 accuracy=0.875 lr=5e-06
+step=17 loss=0.7001 margin=-0.009757 accuracy=0.5 lr=5e-06
+step=18 loss=0.6527 margin=0.08423 accuracy=0.6 lr=5e-06
+step=19 loss=0.6715 margin=0.04528 accuracy=0.75 lr=5e-06
+step=20 loss=0.6149 margin=0.173 accuracy=0.75 lr=5e-06
+step=21 loss=0.6667 margin=0.05575 accuracy=0.875 lr=5e-06
+step=22 loss=0.6613 margin=0.06873 accuracy=0.875 lr=5e-06
+step=23 loss=0.6594 margin=0.07028 accuracy=0.75 lr=5e-06
+step=24 loss=0.6213 margin=0.1502 accuracy=1 lr=5e-06
+step=25 loss=0.6428 margin=0.107 accuracy=0.75 lr=5e-06
+step=26 loss=0.6258 margin=0.1404 accuracy=1 lr=5e-06
+step=27 loss=0.6376 margin=0.12 accuracy=0.75 lr=5e-06
+step=28 loss=0.6117 margin=0.1751 accuracy=0.875 lr=5e-06
+step=29 loss=0.6099 margin=0.1763 accuracy=1 lr=5e-06
+step=30 loss=0.6421 margin=0.1086 accuracy=0.75 lr=5e-06
+step=31 loss=0.6372 margin=0.1199 accuracy=0.75 lr=5e-06
+step=32 loss=0.5962 margin=0.2152 accuracy=0.875 lr=5e-06
+step=33 loss=0.564 margin=0.2843 accuracy=1 lr=5e-06
+step=34 loss=0.6317 margin=0.1304 accuracy=0.875 lr=5e-06
+step=35 loss=0.6547 margin=0.08271 accuracy=0.625 lr=5e-06
+step=36 loss=0.6181 margin=0.1614 accuracy=1 lr=5e-06
+wrote adapters/dpo-r3: 36 steps, weights 97f6a0aa075f
+done at 2026-12-10T10:03:38+05:30

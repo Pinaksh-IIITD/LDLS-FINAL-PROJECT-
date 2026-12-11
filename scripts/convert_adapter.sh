@@ -44,7 +44,7 @@ else
 fi
 
 touch models/models.lock
-grep -v "  $out\$" models/models.lock > models/models.lock.tmp || true
+grep -v "  $out\$" models/models.lock > models/models.lock.tmp || [ $? -eq 1 ]
 sha256sum "$out" >> models/models.lock.tmp
 mv models/models.lock.tmp models/models.lock
 

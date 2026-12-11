@@ -126,6 +126,20 @@ def test_lora_route_on_a_random_adapter(tmp_path):
 
 
 @pytest.mark.skipif(not MODEL.exists(), reason="needs the GGUF")
+def test_timing_rerun_needs_a_suffix_and_never_overwrites(tmp_path):
+    (tmp_path / "scripts").mkdir()
+    shutil.copy(ROOT / "scripts" / "timing_rerun.sh", tmp_path / "scripts")
+    runs = tmp_path / "results" / "sampler" / "runs"
+    runs.mkdir(parents=True)
+    (runs / "a1-old.health").write_text("kept\n")
+    done = run(["bash", tmp_path / "scripts" / "timing_rerun.sh"], cwd=tmp_path)
+    assert done.returncode == 2 and "usage" in done.stdout
+    done = run(["bash", tmp_path / "scripts" / "timing_rerun.sh", "old"], cwd=tmp_path)
+    assert done.returncode == 2 and "exists" in done.stdout
+    assert (runs / "a1-old.health").read_text() == "kept\n"
+    assert sorted(p.name for p in runs.iterdir()) == ["a1-old.health"]
+
+
 def test_timing_harness_writes_one_i7_row_per_mode(tmp_path):
     out = tmp_path / "timing.csv"
     for mode in ["a1", "a1+a2"]:

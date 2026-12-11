@@ -1,0 +1,6 @@
+b79a795e79ae6ff2af7215642cae511fd412e7f36db2dad71f3359b25cb372fc  adapters/b2-r1-nf4/adapter_model.safetensors
+8edd5a86c73b3b74cd30fc90de97d921bcd25303d09c4712d1a27ad1e057f54f  adapters/b2-r1-nf4.gguf
+b1895cd3d76679310c475ae17a98de304f20f6cf4f0dc1ce9ad53642dedf8b1a  data/eval/b2-r1-nf4/parts/shard-1.jsonl
+c05484a979fa582c1231854a62d7c438d2f0a247d7279074d423c449f0af5858  data/eval/b2-r1-nf4/parts/shard-2.jsonl
+831fa7d00463282894334e182e26da78a56fc23272ae78cf35c55fdd1d9aa547  data/eval/b2-r1-nf4/parts/shard-3.jsonl
+009858c03bdc4ad7b96eb6e601c1c177286179e4591cdcefa3cad873d04e5be5  data/eval/b2-r1-nf4/rollouts.jsonl

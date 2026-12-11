@@ -1,0 +1,18 @@
+{
+ "dpo-r1-nf4": {
+  "gguf_tensors": 224,
+  "safetensors_tensors": 224,
+  "unmatched_gguf": [],
+  "tensor_types": [
+   "F32"
+  ],
+  "general_type": "adapter",
+  "adapter_type": "lora",
+  "alpha": 32.0,
+  "config_alpha": 32,
+  "config_r": 16,
+  "use_rslora": false,
+  "max_abs_diff": 0.0,
+  "max_abs_diff_qk_b_without_permutation": 0.0001980401575565338
+ }
+}

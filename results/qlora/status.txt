@@ -1,0 +1,14 @@
+04:35:11 chain start
+04:35:42 b2-r1-nf4: checks passed, converted, GGUF tensors compared
+05:05:03 b2-r1-nf4: C5 exit 0
+05:41:58 b2-r1-nf4: evaluation exit 0
+05:41:58 b2-r1-nf4: pass@k exit 0
+05:42:20 dpo-r1-nf4: checks passed, converted, GGUF tensors compared
+06:15:41 dpo-r1-nf4: C5 exit 0
+06:55:11 dpo-r1-nf4: evaluation exit 0
+06:55:12 dpo-r1-nf4: pass@k exit 0
+06:55:34 naive-r1-nf4: checks passed, converted, GGUF tensors compared
+07:19:36 naive-r1-nf4: C5 exit 0
+07:45:26 naive-r1-nf4: evaluation exit 0
+07:45:27 naive-r1-nf4: pass@k exit 0
+07:45:27 chain done

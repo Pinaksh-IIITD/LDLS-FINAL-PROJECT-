@@ -1,0 +1,31 @@
+start 2026-12-10T10:05:55+05:30 on ASUS-ROG-GL553VE, commit 249ec14b2fecdf750695ff7fb1aaf36858fee114
+models/llama-3.2-1b-instruct-Q4_K_M.gguf: OK
+adapters/dpo-r1.gguf: OK
+adapters/b2-r1.gguf: OK
+adapters/naive-r1.gguf: OK
+adapters/dpo-r2.gguf: OK
+adapters/b2-r2.gguf: OK
+adapters/b2-r2-fresh.gguf: OK
+adapters/b2-r2-c5.gguf: OK
+adapters/dpo-r3.gguf: OK
+OK   results/bonus/eval/loadcheck-dpo-r3.jsonl (rollouts, 1 rows)
+load check passed at 2026-12-10T10:06:54+05:30
+shard 1/3 done at 2026-12-10T10:18:27+05:30: 	Elapsed (wall clock) time (h:mm:ss or m:ss): 11:33.12 	Maximum resident set size (kbytes): 1646420 
+shard 2/3 done at 2026-12-10T10:29:17+05:30: 	Elapsed (wall clock) time (h:mm:ss or m:ss): 10:49.58 	Maximum resident set size (kbytes): 1646520 
+shard 3/3 done at 2026-12-10T10:40:08+05:30: 	Elapsed (wall clock) time (h:mm:ss or m:ss): 10:51.20 	Maximum resident set size (kbytes): 1646280 
+tasks: 40   completions: 640   verifier timeouts: 0   crashes: 0
+mean reward: 0.2437   zero-variance tasks: 22 (55.0%)
+written: data/eval/dpo-r3/rollouts.jsonl
+OK   data/eval/dpo-r3/rollouts.jsonl (rollouts, 40 rows)
+dpo-r3       pass@1 0.2437   pass@8 0.4463
+written: results/eval
+OK   results/eval/dpo-r3.jsonl (eval, 40 rows)
+OK   results/eval/bonus.csv (bonus, 1 rows)
+8206f0a774b9f3fbaa2e82504e4fd800b375f9d91669602cdadf029122b2124f  data/eval/dpo-r3/parts/shard-1.jsonl
+6a350479eb088928905cc524e4d86ba251545df981265c1d32f791fe9adef6ed  data/eval/dpo-r3/parts/shard-2.jsonl
+ff42810435d0ca7963cd1a49a9ab0d25cb05f5f969b04eeb78f6e6afedfb3c66  data/eval/dpo-r3/parts/shard-3.jsonl
+7d0efd1570490e72a9d1e8e7ba874213920a042ec9a9d6683b6699e8115bff62  data/eval/dpo-r3/rollouts.jsonl
+1a5bb819206b62c204c2fc412a90abe05a1f6b84e00e592a45c6095e7988ba2b  results/eval/dpo-r3.jsonl
+e90993c3d5c5135edb46518e6ec45851fe0f60a0f5642815ab2522c55a6f4f91  results/eval/bonus.csv
+done 2026-12-10T10:40:10+05:30
+exit 0

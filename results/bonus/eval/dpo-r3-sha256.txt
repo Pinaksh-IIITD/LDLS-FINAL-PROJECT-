@@ -1,0 +1,6 @@
+8206f0a774b9f3fbaa2e82504e4fd800b375f9d91669602cdadf029122b2124f  data/eval/dpo-r3/parts/shard-1.jsonl
+6a350479eb088928905cc524e4d86ba251545df981265c1d32f791fe9adef6ed  data/eval/dpo-r3/parts/shard-2.jsonl
+ff42810435d0ca7963cd1a49a9ab0d25cb05f5f969b04eeb78f6e6afedfb3c66  data/eval/dpo-r3/parts/shard-3.jsonl
+7d0efd1570490e72a9d1e8e7ba874213920a042ec9a9d6683b6699e8115bff62  data/eval/dpo-r3/rollouts.jsonl
+1a5bb819206b62c204c2fc412a90abe05a1f6b84e00e592a45c6095e7988ba2b  results/eval/dpo-r3.jsonl
+e90993c3d5c5135edb46518e6ec45851fe0f60a0f5642815ab2522c55a6f4f91  results/eval/bonus.csv

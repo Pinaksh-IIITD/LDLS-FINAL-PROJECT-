@@ -1,0 +1,3 @@
+tasks: 40   completions: 640   verifier timeouts: 0   crashes: 0
+mean reward: 0.2437   zero-variance tasks: 22 (55.0%)
+written: data/eval/dpo-r3/rollouts.jsonl

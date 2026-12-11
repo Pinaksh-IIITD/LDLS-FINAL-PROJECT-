@@ -1,0 +1,4 @@
+JobID|JobName|State|ExitCode|Elapsed|Submit|Start|End|NodeList|ReqTRES|AllocTRES
+818374|rl|FAILED|1:0|00:00:00|2026-12-05T23:27:05|2026-12-05T23:27:05|2026-12-05T23:27:05|None assigned|billing=82,cpu=8,gres/gpu=1,mem=64G,node=1|
+818375|rl|FAILED|1:0|00:00:00|2026-12-05T23:27:17|2026-12-05T23:27:17|2026-12-05T23:27:17|None assigned|billing=82,cpu=8,gres/gpu=1,mem=64G,node=1|
+818962|bash|FAILED|1:0|00:00:00|2026-12-07T14:10:29|2026-12-07T14:10:29|2026-12-07T14:10:29|None assigned|billing=12,cpu=8,mem=16G,node=1|

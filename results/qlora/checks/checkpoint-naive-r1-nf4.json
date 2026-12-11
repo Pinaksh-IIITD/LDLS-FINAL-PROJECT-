@@ -1,0 +1,1 @@
+{"adapter": "naive-r1-nf4", "checkpoint_step": 48, "logged_steps": 48, "lora_tensors": 224, "equal_to_saved": 224, "optimizer_tensors": 672, "last_lr": [1e-05], "problems": []}

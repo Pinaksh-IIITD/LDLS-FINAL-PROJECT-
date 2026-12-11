@@ -18,7 +18,7 @@ python -m pytest exp -q
 | `exp/score.py` | raw parts `data/r{n}/parts/shard-{k}.jsonl` (I2 without `rewards`) | `data/r{n}/rollouts.jsonl` (I2 with `rewards`) |
 | `exp/calibrate.sh` | scored rollouts | `data/r{n}/calibration/`: `report.txt` (k histogram, zero-gradient fraction, pass rate by tier), `passrate_train.csv`, `passrate_hist_train.csv`, `keep_train.jsonl` |
 | `exp/mine_pairs.py` | scored rollouts | `data/r{n}/pairs.jsonl` (I4) |
-| `exp/eval.py` | scored `data/eval/{model}/rollouts.jsonl` for the seven models | `results/eval/{model}.jsonl` and `results/eval/summary.csv` (I8) |
+| `exp/eval.py` | scored `data/eval/{model}/rollouts.jsonl` for the seven models (with `--bonus`: `dpo-r3`) | `results/eval/{model}.jsonl` and `results/eval/summary.csv` (I8); with `--bonus`, `results/eval/dpo-r3.jsonl` and `results/eval/bonus.csv` |
 | `exp/plots.py` | `data/`, `results/`, `adapters/*/train_log.csv` | `plots/*.png`, `plots/pass_table.tex`, `plots/numbers.json` |
 | `exp/passk.py` | (library) | the unbiased pass@k estimator used by `exp/eval.py` |
 | `exp/report_numbers.py` | the task list, `data/r0/`, `results/eval/`, `plots/numbers.json`, the `b2-r1` adapter and the HF model | `exp/numbers.json` and `exp/numbers.tex`, the numbers of the report's setup, results and analysis sections |
@@ -68,6 +68,13 @@ python exp/eval.py
 python tools/validate.py results/eval/*.jsonl results/eval/summary.csv
 ```
 
+The bonus model `dpo-r3` (third DPO round) has its own file, because the summary validator expects exactly the seven models above. `python exp/eval.py --bonus` reads `data/eval/dpo-r3/rollouts.jsonl` and writes `results/eval/dpo-r3.jsonl` and `results/eval/bonus.csv` (same columns as `summary.csv`, one row) and leaves `summary.csv` untouched:
+
+```bash
+python exp/eval.py --bonus
+python tools/validate.py results/eval/dpo-r3.jsonl results/eval/bonus.csv
+```
+
 ### `exp/plots.py`
 
 Makes each plot whose inputs exist and reports the others as skipped, so it can be rerun as the data arrives:
@@ -82,6 +89,7 @@ Makes each plot whose inputs exist and reports the others as skipped, so it can 
 | `q3_data.png` | Q3: the round-0 completions DPO (`dpo-r1`, its pairs) and B2 (`b2-r1`, groups with mixed rewards) learn from, and their held-out pass@1 gain over the base with its paired standard error | `data/r0/rollouts.jsonl`, `data/r0/pairs.jsonl`, `results/eval/{base,dpo-r1,b2-r1}.jsonl` |
 | `curves_q5.png` | Q5: truncated share and KL per step of `b2-r2` (C = 2) and `b2-r2-c5` (C = 5) | `adapters/b2-r2/train_log.csv`, `adapters/b2-r2-c5/train_log.csv` |
 | `pass_table.tex` | the held-out pass@1 / pass@8 table, `b2-r2-fresh` as a separate control row | `results/eval/summary.csv` |
+| `bonus_rounds.png` | bonus: held-out pass@1 and pass@8 against round (0 `base`, 1 `dpo-r1`, 2 `dpo-r2`, 3 `dpo-r3`); `numbers.json` holds the four points and the round 2 to 3 change, which is reported even if flat or negative | `results/eval/summary.csv`, `results/eval/bonus.csv` |
 
 The numbers behind the plots go to `plots/numbers.json`, which the report reads, so no number is typed by hand. The truncation constant C is read from `hyperparameters.C` in the adapter's `meta.json`: `adapters/b2-r1/meta.json` for Q1 and `adapters/b2-r2/meta.json` for Q2. If that file does not exist yet, the spec's starting value C = 2 is used and the script says so; `numbers.json` records the C used and where it came from.
 

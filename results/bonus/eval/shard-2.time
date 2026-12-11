@@ -1,0 +1,23 @@
+	Command being timed: "build/bin/sampler --split heldout --shard 2/3 --n 16 --threads 4 --lora adapters/dpo-r3.gguf --adapter dpo-r3 --out data/eval/dpo-r3/parts/shard-2.jsonl"
+	User time (seconds): 2555.04
+	System time (seconds): 3.21
+	Percent of CPU this job got: 393%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 10:49.58
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 1646520
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 260493
+	Voluntary context switches: 5561
+	Involuntary context switches: 27541
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 1774
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

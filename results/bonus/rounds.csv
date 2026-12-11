@@ -1,0 +1,5 @@
+round,policy,starts_from,data,sampled_by,tasks,completions,mean_reward,no_correct_pct,mixed_groups,pairs,steps,pass1,pass8,diff1,se1,z1,measurable1,diff8,se8,z8,measurable8,tasks_up1,tasks_down1,tasks_same1
+0,base,,,,,,,,,,,0.126562,0.256474,,,,,,,,,,,
+1,dpo-r1,base,data/r0,base,212,1696,0.135613,55.188679,95,99,26,0.140625,0.284590,0.014063,0.007247,1.940411,no,0.028116,0.025144,1.118201,no,9,3,28
+2,dpo-r2,dpo-r1,data/r1,b2-r1,212,1696,0.236439,42.924528,115,120,30,0.179688,0.384534,0.039062,0.011775,3.317305,yes,0.099944,0.039253,2.546127,yes,12,2,26
+3,dpo-r3,dpo-r2,data/r2,dpo-r2,212,1696,0.261203,43.867925,110,141,36,0.243750,0.446344,0.064062,0.019053,3.362324,yes,0.061810,0.032691,1.890759,no,15,2,23

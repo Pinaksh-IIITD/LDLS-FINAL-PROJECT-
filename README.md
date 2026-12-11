@@ -10,15 +10,15 @@ We train `meta-llama/Llama-3.2-1B-Instruct` on the campus text-to-SQL environmen
 |---|---|---|
 | `sampler/` | The CPU sampler (A1 shared-prefix reuse, the naive baseline, A2 grammar), its tests, the timing and A2 summaries | `sampler/README.md` |
 | `models/` | `models.lock` (SHA-256 of every model and adapter GGUF), `conversions.csv`, how the GGUF files were made | `models/README.md` |
-| `scripts/` | Build of llama.cpp, model and adapter conversion, the timing harness | `sampler/README.md` |
-| `checks/` | I1 (chat template), C1 (rescoring), C5 (adapter round trip) | `sampler/README.md` sections 4 and 5 |
+| `scripts/` | Build of llama.cpp, model and adapter conversion, the timing harness; the bonus scripts in `scripts/bonus/` | `sampler/README.md`, `results/bonus/README.md` |
+| `checks/` | I1 (chat template), C1 (rescoring), C5 (adapter round trip), scoring replay | `sampler/README.md` sections 4 and 5; `checks/replay/README.md` |
 | `rl/` | The DPO and B2 losses, checks C2–C4, the prepass, training and the GPU job script | `rl/README.md` |
 | `env/lab/` | The Lecture 27 lab kit (environment, verifier, tasks) | `env/lab/README.md` |
 | `exp/` | Scoring, calibration, pair mining, evaluation, plots and the report numbers | `exp/README.md` |
 | `tools/` | `validate.py`, the format checks for every data and result file | [File formats](#file-formats) below (the formats it checks) |
 | `data/` | Rollouts, prepass files and pairs of each round, held-out rollouts of every model | [File formats](#file-formats) below |
 | `adapters/` | The trained LoRA adapters (PEFT files, `meta.json`, `train_log.csv`) | `rl/README.md` |
-| `results/` | C1, C5, timing, A2 and evaluation results | the folder READMEs above |
+| `results/` | C1, C5, timing, A2 and evaluation results; the records of the bonus round in `results/bonus/` | the folder READMEs above, `results/bonus/README.md` |
 | `plots/`, `report/`, `talk/` | The plots, the report and the slides, kept on the shared drive (not in git) | section 8 below |
 | `gpu_budget.csv` | One row per GPU job: date, purpose, minutes, outcome | `rl/README.md` |
 
@@ -26,7 +26,7 @@ Files over 20 MB are not in git: the Hugging Face checkpoint, the GGUF models an
 
 | Files | SHA-256 |
 |---|---|
-| `models/llama-3.2-1b-instruct-Q4_K_M.gguf` and the seven adapter GGUFs `adapters/{name}.gguf` | `models/models.lock` |
+| `models/llama-3.2-1b-instruct-Q4_K_M.gguf` and the adapter GGUFs `adapters/{name}.gguf` | `models/models.lock` |
 | The PEFT weights `adapters/{name}/adapter_model.safetensors` | `weights_sha256` in `adapters/{name}/meta.json` |
 | The Hugging Face checkpoint `models/hf/model.safetensors` | `models/README.md` |
 | `models/llama-3.2-1b-instruct-f16.gguf`, made by `scripts/make_model.sh` on the way to Q4_K_M | `6d5fabaa4d1cc2fa1c09847a85070c04f405ad9db9d5ef87758b01416a0051df` |
@@ -37,19 +37,22 @@ The raw rollout parts (`data/**/parts/`) are not in git either: they are the uns
 
 Run every command from the repository root. The CPU steps were run on Linux laptops (Ubuntu, or WSL on Windows) with 4 threads; each step's README gives the details, the time it takes and the checks to run before the next step.
 
+Before step 1, install the build tools as in `sampler/README.md` section 1 and create the Python environment as in `rl/README.md` ("Set-up on a laptop"); every `python` command below runs in that environment. The sampler does not create folders, so make each `parts/` folder before sampling into it, as the commands below do. Files that are not in git (listed above) come from `LDLS-Final-Data/` or from the step that makes them; step 8 names the ones the report numbers need.
+
 ### 1. Build and models (CPU)
 
 ```bash
 scripts/build_llamacpp.sh                     # llama.cpp at tag b12286 and build/bin/sampler (sampler/README.md section 1)
 scripts/make_model.sh                         # HF checkpoint -> f16 GGUF -> Q4_K_M GGUF (models/README.md); needs model access on Hugging Face
 sha256sum -c --ignore-missing models/models.lock
-python -m pytest sampler/tests checks/tests scripts/tests tools/tests   # sampler, I1, C1 and C5 tests
+python -m pytest sampler/tests checks/tests scripts/tests tools/tests   # sampler, I1, C1, C5, scoring replay, validator, provenance
 python -m pytest exp rl/tests                                          # scoring, pairs, plots; C2, C3 and C4
 ```
 
 ### 2. Round 0 (CPU): sample, score, calibrate, mine pairs
 
 ```bash
+mkdir -p data/r0/parts
 build/bin/sampler --split train --shard 1/3 --n 8 --round 0 --threads 4 --out data/r0/parts/shard-1.jsonl   # and shards 2/3, 3/3
 python exp/score.py data/r0/parts/shard-*.jsonl --split train --out data/r0/rollouts.jsonl
 python tools/validate.py data/r0/rollouts.jsonl --lock models/models.lock --split train
@@ -82,6 +85,7 @@ python checks/c5_roundtrip/gguf_tensors.py dpo-r1 b2-r1 naive-r1
 ### 5. Round 1 sampling (CPU) and round 2 (GPU)
 
 ```bash
+mkdir -p data/r1/parts
 build/bin/sampler --split train --shard 1/3 --n 8 --round 1 --lora adapters/b2-r1.gguf --out data/r1/parts/shard-1.jsonl   # and 2/3, 3/3
 python exp/score.py data/r1/parts/shard-*.jsonl --split train --out data/r1/rollouts.jsonl
 python exp/mine_pairs.py data/r1/rollouts.jsonl --out data/r1/pairs.jsonl
@@ -92,22 +96,24 @@ Then prepass 2 and the round-2 runs `dpo-r2`, `b2-r2`, the control `b2-r2-fresh`
 ### 6. Held-out evaluation (CPU)
 
 ```bash
+mkdir -p data/eval/dpo-r1/parts                     # one folder per model
 build/bin/sampler --split heldout --shard 1/3 --n 16 --lora adapters/dpo-r1.gguf --out data/eval/dpo-r1/parts/shard-1.jsonl   # every model and shard; no --lora for the base
 python exp/score.py data/eval/dpo-r1/parts/shard-*.jsonl --split heldout --out data/eval/dpo-r1/rollouts.jsonl
 python exp/eval.py                                     # results/eval/<model>.jsonl and summary.csv
+python tools/provenance.py                             # results/eval/provenance.md: code, data, jobs and hashes of every policy
 ```
 
 ### 7. Sampler measurements and A2 (CPU)
 
 ```bash
-scripts/timing.sh naive 2/15; scripts/timing.sh a1 2/15; scripts/timing.sh a1+a2 2/15     # rows of results/timing.csv (charger in, performance mode, swap off)
+scripts/timing.sh naive 2/15; scripts/timing.sh a1 2/15; scripts/timing.sh a1+a2 2/15     # rows of results/timing.csv; run on the charger, in performance mode, with swap off (the recorded runs had swap on; `scripts/timing_rerun.sh SUFFIX --strict` repeats all three modes into new files, with the system swap counters recorded, and starts only while the charger is in, swap is off and every CPU uses the performance governor; the 10 Dec rerun, suffix `10dec`, ran before `--strict` existed, with swap on: see the report)
 ```
 
 `sampler/README.md` section 8 describes the A2 grammar and the A2 summary (`sampler/a2_summary.py`, `results/sampler/a2-summary.json`); `sampler/timing_summary.py` writes the per-run details in `results/sampler/timing-runs.json`.
 
 ### 8. Plots, report and talk
 
-The sources of the report and the talk are in `LDLS-Final-Data/report/` and `talk/` on the shared drive. Copy both folders into the checkout; the commands below write `plots/` and the number files, then build the two PDFs.
+The sources of the report and the talk are in `LDLS-Final-Data/report/` and `talk/` on the shared drive. Copy both folders into the checkout; the commands below write `plots/` and the number files, then build the two PDFs. The number scripts also read three files that are not in git; copy them from `LDLS-Final-Data/` to the same paths first: `data/r0/parts/retune-new.jsonl` (the retune tasks), `adapters/b2-r1/adapter_model.safetensors` and `models/hf/model.safetensors` (the LoRA and base parameter counts).
 
 ```bash
 python exp/plots.py                  # plots/*.png and plots/numbers.json
@@ -120,6 +126,24 @@ cd talk && pdflatex talk.tex && cd ..
 
 Each numbers script names any key whose input file is missing, and LaTeX stops at such a key, so a report built from incomplete files cannot show a stale number.
 
+### 9. Bonus: a third DPO round
+
+`dpo-r2` samples the train split, and `dpo-r3` trains from `dpo-r2` on the pairs mined from those samples. `results/bonus/README.md` gives the design, the checks before each stage, the comparison fixed in advance (`results/bonus/preregistration.md`) and the records of every stage; `scripts/bonus/` holds the scripts that ran it.
+
+```bash
+C1_DIR=results/bonus/gate/c1 scripts/bonus/bonus-sample.sh   # CPU: dpo-r2 samples the train split; data/r2/rollouts.jsonl, pairs.jsonl,
+    # the audit, and C1 on shard 1 (without C1_DIR, C1 writes to results/c1/, whose files feed the main report)
+# GPU, after the CPU smoke test (scripts/bonus/bonus-smoke-r3.sh), with data/r2/ on the cluster:
+sbatch rl/job.sh rl/prepass.py --policy dpo-r2 --adapter adapters/dpo-r2 --rollouts data/r2/rollouts.jsonl
+sbatch --dependency=afterok:PREPASS_JOB rl/job.sh rl/train.py --loss dpo --round 3 --init-adapter adapters/dpo-r2 --out adapters/dpo-r3 \
+    --rollouts data/r2/rollouts.jsonl --prepass data/r2/prepass-dpo-r2.jsonl --pairs data/r2/pairs.jsonl
+# CPU, with adapters/dpo-r3/ copied back:
+PY=python scripts/convert_adapter.sh dpo-r3
+scripts/bonus/bonus-eval-r3.sh       # held-out evaluation; results/eval/dpo-r3.jsonl and results/eval/bonus.csv
+python exp/plots.py                  # plots/bonus_rounds.png: held-out pass@1 and pass@8 against round
+python scripts/bonus/bonus_rounds.py # results/bonus/rounds.csv: the DPO rounds side by side
+```
+
 ## File formats
 
 This section is section 3 ("Frozen interfaces", interfaces version 1.2) of the team's plan, `PLAN.md`, copied here because `PLAN.md` is not part of this archive. Where a file in the archive cites `PLAN.md` section 3 or an interface by its number (I1–I9), it means this section. Other references to `PLAN.md`, and the section numbers inside this copy, point to parts of the team's plan that are not included.
@@ -130,7 +154,7 @@ All files are UTF-8 JSONL (one JSON object per line) unless stated. Logprobs are
 
 - The prompt is `render_prompt(task)` from the lab kit (system: `SYSTEM_PROMPT`; user: "Database schema: … Question: …"), passed through the model's chat template with the assistant header added.
 - **Pin the template date.** The Llama 3.2 chat template writes "Today Date" into the system turn, filled from the current date when no `date_string` is given. If one stage runs on a different day, its prompt tokens differ. We fix `date_string = "26 Jul 2024"` (the template's own fallback) in HF, and pass the same rendered text to llama.cpp.
-- Day-1 check (spec): the HF tokenizer and the GGUF give the **same token IDs** for the same rendered prompt. The sampler stores these IDs in `prompt_ids`, and the trainer uses them as stored.
+- Day-1 check (spec): the HF tokenizer and the GGUF give the **same token IDs** for the same rendered prompt. The sampler stores these IDs in `prompt_ids`, and the trainer uses them as stored. The recorded check is `checks/i1_template/result.json` (every prompt identical, Q4_K_M GGUF; the counts are in the file), committed on 6 Dec 2026 with the llama.cpp build and the model files; no earlier dated record of this check is kept.
 
 ### I2. Rollout file (sampler → everyone)
 

@@ -25,6 +25,7 @@ TIMING_COLS = ["mode", "tasks", "rollouts", "wall_s", "rollouts_per_hour", "pref
                "peak_rss_mb", "threads", "host", "date"]
 META_KEYS = ["hf_revision", "round", "loss", "hyperparameters", "data", "gpu", "git_commit", "weights_sha256"]
 MODELS = ["base", "dpo-r1", "b2-r1", "naive-r1", "dpo-r2", "b2-r2", "b2-r2-fresh"]
+BONUS = ["dpo-r3"]
 G_FOR = {"train": 8, "heldout": 16}
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
 errors = []
@@ -411,11 +412,11 @@ def pass_at(c, n, k):
     return 1 - math.comb(n - c, k) / math.comb(n, k)
 
 
-def summary(path, args):
+def summary(path, args, models=MODELS):
     rows = [r for r in header(path, ["model", "pass@1", "pass@8"]) if r]
     names = [r[0] for r in rows]
-    if sorted(names) != sorted(MODELS):
-        err("file", f"models must be exactly {MODELS}, found {names}")
+    if sorted(names) != sorted(models):
+        err("file", f"models must be exactly {models}, found {names}")
     root = Path(args.root)
     for r in rows:
         name = r[0]
@@ -453,6 +454,10 @@ def summary(path, args):
     return rows
 
 
+def bonus(path, args):
+    return summary(path, args, BONUS)
+
+
 def kind_of(path):
     p = Path(path)
     if p.is_dir():
@@ -464,6 +469,8 @@ def kind_of(path):
         return "train_log"
     if name == "summary.csv":
         return "summary"
+    if name == "bonus.csv":
+        return "bonus"
     if name.startswith("prepass"):
         return "prepass"
     if "pairs" in name:
@@ -483,7 +490,7 @@ def shard_arg(text):
 def main():
     ap = argparse.ArgumentParser(description="Check files against the interfaces in PLAN.md section 3 (v1.2)")
     ap.add_argument("files", nargs="+")
-    ap.add_argument("--kind", choices=["rollouts", "prepass", "pairs", "adapter", "train_log", "timing", "eval", "summary"])
+    ap.add_argument("--kind", choices=["rollouts", "prepass", "pairs", "adapter", "train_log", "timing", "eval", "summary", "bonus"])
     ap.add_argument("--rollouts", help="scored rollout file to check prepass or pairs against")
     ap.add_argument("--lock", help="models/models.lock: every model_sha256 and adapter_sha256 must be listed")
     ap.add_argument("--split", choices=["train", "heldout"], help="the file must hold every task of this split once")
@@ -511,6 +518,7 @@ def main():
             "timing": lambda f, a: header(f, TIMING_COLS),
             "eval": eval_rows,
             "summary": summary,
+            "bonus": bonus,
         }[kind]
         rows = run(f, args)
         if errors:

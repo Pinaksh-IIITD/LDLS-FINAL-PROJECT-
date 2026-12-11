@@ -1,0 +1,10 @@
+# Bonus: the comparison fixed before any round-3 result
+
+Written on 10 Dec 2026, before `dpo-r3` was trained and before any held-out completion of `dpo-r3` existed. This file is not edited after that; its SHA-256 and the time it was recorded are in `gate/notes.txt`.
+
+1. **Model.** One training run of `dpo-r3`: `rl/train.py --loss dpo --round 3 --init-adapter adapters/dpo-r2`, on the round-2 pairs mined from `dpo-r2`'s own samples, with the base reference and the round-2 DPO settings (the defaults of `rl/train.py`). No data, setting or hyperparameter is changed after any held-out result. A job that fails for a technical reason may be resubmitted with the same command and inputs; any such resubmission is recorded.
+2. **Evaluation.** The held-out evaluation of every main model: the same 40 tasks, 16 completions each, prompt, seeds, sampling settings, threads and scorer, with the locked `dpo-r3` GGUF. It runs once. A run that stops is resumed; sampling is seeded per completion, so resuming changes no completion.
+3. **Primary comparison.** The paired per-task difference `dpo-r3` minus `dpo-r2` in held-out pass@1 and pass@8 (unbiased estimator), averaged over the 40 tasks, with the standard error of that mean: the estimator of every paired comparison in the report (`exp/report_numbers.py`).
+4. **Decision rule.** A change is called measurable only if the mean difference is at least twice its standard error in size. Otherwise it is reported as no measurable change. The result is reported whatever its sign.
+5. **Also reported.** The plot of held-out pass@1 against round for `base`, `dpo-r1`, `dpo-r2` and `dpo-r3` (`plots/bonus_rounds.png`), and the number of tasks whose pass@1 rose, fell or stayed the same from `dpo-r2` to `dpo-r3`.
+6. **Limits stated in advance.** One seed and 40 tasks, so small changes are within noise. The change from round 2 to round 3 combines one more round with a change of sampling policy (round 2 trained on `b2-r1` samples, round 3 on `dpo-r2` samples), so it does not isolate the effect of one more round.

@@ -1,0 +1,23 @@
+	Command being timed: "build/bin/sampler --split train --shard 2/15 --n 8 --round 0 --threads 4 --mode a1 --a2 grammar --host pinaksh-laptop --stats results/sampler/runs/a2-10dec.stats.json --out results/sampler/runs/a2-10dec.jsonl"
+	User time (seconds): 928.80
+	System time (seconds): 1.26
+	Percent of CPU this job got: 390%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 3:58.40
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 1532940
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 211382
+	Voluntary context switches: 1883
+	Involuntary context switches: 31407
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 591
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

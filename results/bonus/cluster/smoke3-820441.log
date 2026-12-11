@@ -1,0 +1,30 @@
+==========================================
+SLURM_CLUSTER_NAME = paramprabha
+SLURM_JOB_ACCOUNT = nsmext
+SLURM_JOB_ID = 820441
+SLURM_JOB_NAME = pk-smoke3
+SLURM_JOB_NODELIST = rpgpu005
+SLURM_JOB_USER = ldls-iiitd
+SLURM_JOB_UID = 52385
+SLURM_JOB_PARTITION = gpu
+SLURM_TASK_PID = 910196
+SLURM_SUBMIT_DIR = /scratch/ldls-iiitd/ldls2026/group_5/pk-repo
+SLURM_CPUS_ON_NODE = 8
+SLURM_NTASKS = 
+SLURM_TASK_PID = 910196
+==========================================
+bonus smoke on rpgpu005 at 2026-12-10T09:53:45+05:30, commit 34eb280461bf47dde8d7cc9aed46579848c23a00, gpus: none
+data/r2/rollouts.jsonl: OK
+data/r2/pairs.jsonl: OK
+adapters/dpo-r2/adapter_model.safetensors: OK
+adapters/dpo-r2/adapter_config.json: OK
+wrote /scratch/ldls-iiitd/ldls2026/group_5/pk-smoke/out3/data/r2/prepass-base.jsonl: 212 tasks, 232042 tokens, policy base, device cpu
+OK   /scratch/ldls-iiitd/ldls2026/group_5/pk-smoke/out3/data/r2/prepass-base.jsonl (prepass, 212 rows)
+OK   data/r2/pairs.jsonl (pairs, 141 rows)
+dpo: learning from {'pairs': 141, 'completions': 282}
+steps 1..2, 18 per pass, batch 8, lr 5e-06, device cpu
+step=1 loss=0.6931 margin=2.289e-06 accuracy=0.375 lr=5e-07
+step=2 loss=0.6931 margin=1.068e-05 accuracy=0.25 lr=1e-06
+wrote /scratch/ldls-iiitd/ldls2026/group_5/pk-smoke/out3/adapters/dpo-r3: 2 steps, weights 5f4665419094
+OK   /scratch/ldls-iiitd/ldls2026/group_5/pk-smoke/out3/adapters/dpo-r3 (adapter, 0 rows)
+bonus smoke passed at 2026-12-10T09:57:12+05:30

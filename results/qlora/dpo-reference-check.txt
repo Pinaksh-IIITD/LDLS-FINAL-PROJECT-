@@ -1,0 +1,4 @@
+DPO reference check on the 25 pairs of the 40-task test subset (beta 0.1).
+If the bf16 reference were used with the NF4 policy at its start, the step-0 margins would be: mean |margin| 0.451, largest |margin| 1.554, mean loss 0.6839 (ln 2 = 0.6931).
+Observed step-1 margins (batch of 8 pairs): NF4 test job 820680 with the NF4 reference 0.00245; bf16 production dpo-r1 with the bf16 reference 0.00132.
+In round 1 the NF4 prepass stores identical old_logprobs and ref_logprobs in every row, and the B2 ratio check on the same prepass gave max |log rho| below 0.01 at step 1.

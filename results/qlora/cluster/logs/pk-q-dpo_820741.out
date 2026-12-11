@@ -1,0 +1,109 @@
+==========================================
+SLURM_CLUSTER_NAME = paramprabha
+SLURM_JOB_ACCOUNT = nsmext
+SLURM_JOB_ID = 820741
+SLURM_JOB_NAME = pk-q-dpo
+SLURM_JOB_NODELIST = rpgpu006
+SLURM_JOB_USER = ldls-iiitd
+SLURM_JOB_UID = 52385
+SLURM_JOB_PARTITION = gpu
+SLURM_TASK_PID = 909802
+SLURM_SUBMIT_DIR = /scratch/ldls-iiitd/ldls2026/group_5/pk-qlora-feas/r1
+SLURM_CPUS_ON_NODE = 8
+SLURM_NTASKS = 
+SLURM_TASK_PID = 909802
+==========================================
+job 820741 on rpgpu006 at 2026-12-11T04:26:05+05:30
+NVIDIA A100 80GB PCIe, 81920 MiB
+NVIDIA A100 80GB PCIe, 81920 MiB
+392782e9769ee92ff100f8fd091b67fc320e895ed4690fc2282464e8aa10aec0  qjob.sh
+d1005f11cac7002772f9c207cda43434392b0ecaa6efafb7cd950bd9c029a554  rl/common.py
+4ea4117ce59a05eb79e7301b2b14d53b034be209ea075a8d13cdcd81e9d2d301  rl/losses.py
+834bf5bda9d6f1a5c80d365b94aaee0c345b7ca2e0a9a2352eb3481d4b59ef73  rl/prepass.py
+131bd86519e34940d5bde9ce505b7f50877f746e80750bc315f8fa4260e5dc22  rl/train.py
+torch 2.6.0+cu124 bitsandbytes 0.50.2
+dpo: learning from {'pairs': 99, 'completions': 198}
+TIMING load_policy 6.04 s quant=qlora
+QUANT {"quant_method": "QuantizationMethod.BITS_AND_BYTES", "load_in_4bit": "True", "bnb_4bit_quant_type": "nf4", "bnb_4bit_compute_dtype": "bfloat16", "bnb_4bit_use_double_quant": "True"} Linear4bit layers 112
+steps 1..26, 13 per pass, batch 8, lr 5e-06, device cuda
+CHECK step 1 loss 0.69163 grad_norm 5.4439
+TIMING step 1 3.634 s
+step=1 loss=0.6916 margin=0.003053 accuracy=0.125 lr=5e-07
+CHECK step 2 loss 0.688257 grad_norm 7.08263
+TIMING step 2 0.936 s
+step=2 loss=0.6883 margin=0.01051 accuracy=0.5 lr=1e-06
+CHECK step 3 loss 0.70389 grad_norm 7.15237
+TIMING step 3 0.921 s
+step=3 loss=0.7039 margin=-0.02104 accuracy=0.375 lr=1.5e-06
+CHECK step 4 loss 0.70241 grad_norm 5.9945
+TIMING step 4 0.923 s
+step=4 loss=0.7024 margin=-0.01803 accuracy=0.375 lr=2e-06
+CHECK step 5 loss 0.707758 grad_norm 5.93088
+TIMING step 5 0.930 s
+step=5 loss=0.7078 margin=-0.02852 accuracy=0.375 lr=2.5e-06
+CHECK step 6 loss 0.688655 grad_norm 6.93794
+TIMING step 6 0.928 s
+step=6 loss=0.6887 margin=0.009361 accuracy=0.5 lr=3e-06
+CHECK step 7 loss 0.698514 grad_norm 7.30508
+TIMING step 7 0.928 s
+step=7 loss=0.6985 margin=-0.009928 accuracy=0.375 lr=3.5e-06
+CHECK step 8 loss 0.693307 grad_norm 4.64459
+TIMING step 8 1.097 s
+step=8 loss=0.6933 margin=-0.000143 accuracy=0.625 lr=4e-06
+CHECK step 9 loss 0.693407 grad_norm 6.4917
+TIMING step 9 0.916 s
+step=9 loss=0.6934 margin=-0.0002183 accuracy=0.5 lr=4.5e-06
+CHECK step 10 loss 0.695622 grad_norm 7.17449
+TIMING step 10 0.923 s
+step=10 loss=0.6956 margin=-0.004516 accuracy=0.375 lr=5e-06
+CHECK step 11 loss 0.694359 grad_norm 7.05144
+TIMING step 11 0.929 s
+step=11 loss=0.6944 margin=-0.002165 accuracy=0.375 lr=5e-06
+CHECK step 12 loss 0.688571 grad_norm 5.90593
+TIMING step 12 0.917 s
+step=12 loss=0.6886 margin=0.009905 accuracy=0.375 lr=5e-06
+CHECK step 13 loss 0.696955 grad_norm 11.7605
+TIMING step 13 0.346 s
+step=13 loss=0.697 margin=-0.006952 accuracy=0.6667 lr=5e-06
+CHECK step 14 loss 0.69099 grad_norm 5.57125
+TIMING step 14 0.905 s
+step=14 loss=0.691 margin=0.004434 accuracy=0.5 lr=5e-06
+CHECK step 15 loss 0.695626 grad_norm 6.88861
+TIMING step 15 0.906 s
+step=15 loss=0.6956 margin=-0.004221 accuracy=0.375 lr=5e-06
+CHECK step 16 loss 0.688079 grad_norm 5.92238
+TIMING step 16 0.906 s
+step=16 loss=0.6881 margin=0.01047 accuracy=0.75 lr=5e-06
+CHECK step 17 loss 0.690435 grad_norm 5.86648
+TIMING step 17 0.903 s
+step=17 loss=0.6904 margin=0.005831 accuracy=0.5 lr=5e-06
+CHECK step 18 loss 0.684135 grad_norm 6.8703
+TIMING step 18 0.902 s
+step=18 loss=0.6841 margin=0.01825 accuracy=0.75 lr=5e-06
+CHECK step 19 loss 0.685646 grad_norm 6.66884
+TIMING step 19 0.907 s
+step=19 loss=0.6856 margin=0.01571 accuracy=0.375 lr=5e-06
+CHECK step 20 loss 0.66966 grad_norm 7.84244
+TIMING step 20 0.915 s
+step=20 loss=0.6697 margin=0.04875 accuracy=0.875 lr=5e-06
+CHECK step 21 loss 0.676873 grad_norm 5.60528
+TIMING step 21 0.919 s
+step=21 loss=0.6769 margin=0.03313 accuracy=0.75 lr=5e-06
+CHECK step 22 loss 0.664358 grad_norm 6.73053
+TIMING step 22 0.917 s
+step=22 loss=0.6644 margin=0.05978 accuracy=0.875 lr=5e-06
+CHECK step 23 loss 0.690945 grad_norm 7.64407
+TIMING step 23 0.913 s
+step=23 loss=0.6909 margin=0.004897 accuracy=0.5 lr=5e-06
+CHECK step 24 loss 0.672991 grad_norm 7.06606
+TIMING step 24 0.914 s
+step=24 loss=0.673 margin=0.04117 accuracy=0.75 lr=5e-06
+CHECK step 25 loss 0.669966 grad_norm 7.10627
+TIMING step 25 0.917 s
+step=25 loss=0.67 margin=0.04734 accuracy=0.875 lr=5e-06
+CHECK step 26 loss 0.681189 grad_norm 8.51885
+TIMING step 26 0.343 s
+step=26 loss=0.6812 margin=0.02478 accuracy=0.6667 lr=5e-06
+wrote adapters/dpo-r1-nf4: 26 steps, weights c0e04b66a002
+MEMORY peak 4.63 GiB
+done at 2026-12-11T04:28:49+05:30

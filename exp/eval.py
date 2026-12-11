@@ -1,4 +1,5 @@
 # From scored held-out rollouts data/eval/{model}/rollouts.jsonl to results/eval/{model}.jsonl and summary.csv (PLAN.md I8).
+# With --bonus: the same for the bonus model dpo-r3, written to bonus.csv (summary.csv keeps exactly the seven models).
 import argparse
 import csv
 import json
@@ -9,6 +10,7 @@ from passk import mean_pass_at_k
 
 ROOT = Path(__file__).resolve().parent.parent
 MODELS = ["base", "dpo-r1", "b2-r1", "naive-r1", "dpo-r2", "b2-r2", "b2-r2-fresh"]
+BONUS = ["dpo-r3"]
 N = 16
 
 
@@ -39,14 +41,17 @@ def counts_for(model, path, ids):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Held-out pass@1 and pass@8 for the seven evaluation models.")
+    ap = argparse.ArgumentParser(description="Held-out pass@1 and pass@8 for the seven evaluation models, or for the bonus model.")
+    ap.add_argument("--bonus", action="store_true", help="evaluate the bonus model dpo-r3 into results/eval/bonus.csv; summary.csv is not touched")
     ap.add_argument("--root", default=str(ROOT), help="folder holding data/eval/ and results/eval/")
     ap.add_argument("--tasks-file", default=str(ROOT / "env" / "lab" / "data" / "tasks.jsonl"))
     args = ap.parse_args()
     root = Path(args.root)
     ids = heldout_ids(args.tasks_file)
+    models = BONUS if args.bonus else MODELS
+    table_name = "bonus.csv" if args.bonus else "summary.csv"
     table, problems = [], []
-    for model in MODELS:
+    for model in models:
         path = root / "data" / "eval" / model / "rollouts.jsonl"
         if not path.is_file():
             problems.append(f"{model}: {path} not found")
@@ -61,7 +66,7 @@ def main():
         sys.exit(1)
     out = root / "results" / "eval"
     out.mkdir(parents=True, exist_ok=True)
-    with open(out / "summary.csv", "w", newline="", encoding="utf-8") as f:
+    with open(out / table_name, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["model", "pass@1", "pass@8"])
         for model, rows in table:

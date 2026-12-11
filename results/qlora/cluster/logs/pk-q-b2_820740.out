@@ -1,0 +1,175 @@
+==========================================
+SLURM_CLUSTER_NAME = paramprabha
+SLURM_JOB_ACCOUNT = nsmext
+SLURM_JOB_ID = 820740
+SLURM_JOB_NAME = pk-q-b2
+SLURM_JOB_NODELIST = rpgpu005
+SLURM_JOB_USER = ldls-iiitd
+SLURM_JOB_UID = 52385
+SLURM_JOB_PARTITION = gpu
+SLURM_TASK_PID = 955531
+SLURM_SUBMIT_DIR = /scratch/ldls-iiitd/ldls2026/group_5/pk-qlora-feas/r1
+SLURM_CPUS_ON_NODE = 8
+SLURM_NTASKS = 
+SLURM_TASK_PID = 955531
+==========================================
+job 820740 on rpgpu005 at 2026-12-11T04:26:05+05:30
+NVIDIA A100 80GB PCIe, 81920 MiB
+NVIDIA A100 80GB PCIe, 81920 MiB
+392782e9769ee92ff100f8fd091b67fc320e895ed4690fc2282464e8aa10aec0  qjob.sh
+d1005f11cac7002772f9c207cda43434392b0ecaa6efafb7cd950bd9c029a554  rl/common.py
+4ea4117ce59a05eb79e7301b2b14d53b034be209ea075a8d13cdcd81e9d2d301  rl/losses.py
+834bf5bda9d6f1a5c80d365b94aaee0c345b7ca2e0a9a2352eb3481d4b59ef73  rl/prepass.py
+131bd86519e34940d5bde9ce505b7f50877f746e80750bc315f8fa4260e5dc22  rl/train.py
+torch 2.6.0+cu124 bitsandbytes 0.50.2
+b2: learning from {'groups': 95, 'completions': 760}
+TIMING load_policy 7.66 s quant=qlora
+QUANT {"quant_method": "QuantizationMethod.BITS_AND_BYTES", "load_in_4bit": "True", "bnb_4bit_quant_type": "nf4", "bnb_4bit_compute_dtype": "bfloat16", "bnb_4bit_use_double_quant": "True"} Linear4bit layers 112
+steps 1..48, 24 per pass, batch 4, lr 1e-05, device cuda
+CHECK step 1 loss 0.278444 grad_norm 0.35671 max_abs_log_ratio 0
+TIMING step 1 5.606 s
+step=1 loss=0.2784 pg_loss=0.2784 kl=0 clip_frac=0 mean_w=0.9632 trunc_frac=0.03026 lr=1e-06
+CHECK step 2 loss 0.287923 grad_norm 0.441862 max_abs_log_ratio 0.4922
+TIMING step 2 1.373 s
+step=2 loss=0.2879 pg_loss=0.2879 kl=0.0008006 clip_frac=0.003536 mean_w=0.9644 trunc_frac=0.03147 lr=2e-06
+CHECK step 3 loss 0.302867 grad_norm 0.331989 max_abs_log_ratio 0.3463
+TIMING step 3 1.502 s
+step=3 loss=0.3029 pg_loss=0.3029 kl=0.0007021 clip_frac=0.004913 mean_w=0.9631 trunc_frac=0.02572 lr=3e-06
+CHECK step 4 loss 0.156154 grad_norm 0.481925 max_abs_log_ratio 0.4459
+TIMING step 4 1.301 s
+step=4 loss=0.1562 pg_loss=0.1561 kl=0.0006183 clip_frac=0.004219 mean_w=0.9716 trunc_frac=0.0257 lr=4e-06
+CHECK step 5 loss 0.327094 grad_norm 0.307345 max_abs_log_ratio 0.5089
+TIMING step 5 1.662 s
+step=5 loss=0.3271 pg_loss=0.3271 kl=0.0006507 clip_frac=0.002947 mean_w=0.9615 trunc_frac=0.02471 lr=5e-06
+CHECK step 6 loss 0.189526 grad_norm 0.466864 max_abs_log_ratio 0.3187
+TIMING step 6 1.359 s
+step=6 loss=0.1895 pg_loss=0.1895 kl=0.0006775 clip_frac=0.004226 mean_w=0.964 trunc_frac=0.02382 lr=6e-06
+CHECK step 7 loss 0.191053 grad_norm 0.370885 max_abs_log_ratio 0.3717
+TIMING step 7 1.441 s
+step=7 loss=0.1911 pg_loss=0.191 kl=0.0008002 clip_frac=0.005063 mean_w=0.969 trunc_frac=0.02532 lr=7e-06
+CHECK step 8 loss 0.250558 grad_norm 0.388998 max_abs_log_ratio 0.2875
+TIMING step 8 1.461 s
+step=8 loss=0.2506 pg_loss=0.2505 kl=0.0006573 clip_frac=0.002481 mean_w=0.9612 trunc_frac=0.02564 lr=8e-06
+CHECK step 9 loss 0.323182 grad_norm 0.397828 max_abs_log_ratio 0.3118
+TIMING step 9 1.419 s
+step=9 loss=0.3232 pg_loss=0.3232 kl=0.0007952 clip_frac=0.005765 mean_w=0.9646 trunc_frac=0.02973 lr=9e-06
+CHECK step 10 loss 0.167914 grad_norm 0.447236 max_abs_log_ratio 0.3062
+TIMING step 10 1.309 s
+step=10 loss=0.1679 pg_loss=0.1679 kl=0.0007956 clip_frac=0.006421 mean_w=0.9643 trunc_frac=0.02501 lr=1e-05
+CHECK step 11 loss 0.232078 grad_norm 0.402445 max_abs_log_ratio 0.4971
+TIMING step 11 1.326 s
+step=11 loss=0.2321 pg_loss=0.2321 kl=0.0008492 clip_frac=0.005501 mean_w=0.9665 trunc_frac=0.01834 lr=1e-05
+CHECK step 12 loss 0.157287 grad_norm 0.526235 max_abs_log_ratio 0.3021
+TIMING step 12 1.288 s
+step=12 loss=0.1573 pg_loss=0.1573 kl=0.0008854 clip_frac=0.004584 mean_w=0.961 trunc_frac=0.02786 lr=1e-05
+CHECK step 13 loss 0.0902554 grad_norm 0.401735 max_abs_log_ratio 0.4618
+TIMING step 13 1.393 s
+step=13 loss=0.09026 pg_loss=0.09024 kl=0.0009848 clip_frac=0.006674 mean_w=0.962 trunc_frac=0.02531 lr=1e-05
+CHECK step 14 loss 0.302524 grad_norm 0.417809 max_abs_log_ratio 0.544
+TIMING step 14 1.563 s
+step=14 loss=0.3025 pg_loss=0.3025 kl=0.001074 clip_frac=0.008278 mean_w=0.9663 trunc_frac=0.02401 lr=1e-05
+CHECK step 15 loss 0.29088 grad_norm 0.372671 max_abs_log_ratio 0.749
+TIMING step 15 1.336 s
+step=15 loss=0.2909 pg_loss=0.2909 kl=0.001318 clip_frac=0.01126 mean_w=0.9678 trunc_frac=0.02797 lr=1e-05
+CHECK step 16 loss 0.0540019 grad_norm 0.576889 max_abs_log_ratio 0.5491
+TIMING step 16 1.254 s
+step=16 loss=0.054 pg_loss=0.05397 kl=0.001363 clip_frac=0.01285 mean_w=0.9766 trunc_frac=0.02972 lr=1e-05
+CHECK step 17 loss 0.135935 grad_norm 0.404298 max_abs_log_ratio 0.7505
+TIMING step 17 1.424 s
+step=17 loss=0.1359 pg_loss=0.1359 kl=0.001761 clip_frac=0.01116 mean_w=0.9651 trunc_frac=0.03008 lr=1e-05
+CHECK step 18 loss -0.12068 grad_norm 0.525188 max_abs_log_ratio 0.8
+TIMING step 18 1.475 s
+step=18 loss=-0.1207 pg_loss=-0.1207 kl=0.001568 clip_frac=0.01209 mean_w=0.9651 trunc_frac=0.02418 lr=1e-05
+CHECK step 19 loss 0.0232648 grad_norm 0.457993 max_abs_log_ratio 0.3955
+TIMING step 19 1.423 s
+step=19 loss=0.02326 pg_loss=0.02324 kl=0.001262 clip_frac=0.01202 mean_w=0.955 trunc_frac=0.02655 lr=1e-05
+CHECK step 20 loss 0.0176885 grad_norm 0.534194 max_abs_log_ratio 0.8162
+TIMING step 20 1.268 s
+step=20 loss=0.01769 pg_loss=0.01764 kl=0.002258 clip_frac=0.02049 mean_w=0.9658 trunc_frac=0.02543 lr=1e-05
+CHECK step 21 loss 0.0944794 grad_norm 0.479148 max_abs_log_ratio 0.6556
+TIMING step 21 1.511 s
+step=21 loss=0.09448 pg_loss=0.09445 kl=0.001664 clip_frac=0.01587 mean_w=0.9546 trunc_frac=0.02737 lr=1e-05
+CHECK step 22 loss 0.127066 grad_norm 0.365109 max_abs_log_ratio 0.4573
+TIMING step 22 1.419 s
+step=22 loss=0.1271 pg_loss=0.127 kl=0.001233 clip_frac=0.01232 mean_w=0.9632 trunc_frac=0.02494 lr=1e-05
+CHECK step 23 loss 0.10991 grad_norm 0.357106 max_abs_log_ratio 0.6643
+TIMING step 23 1.409 s
+step=23 loss=0.1099 pg_loss=0.1099 kl=0.001877 clip_frac=0.01816 mean_w=0.9627 trunc_frac=0.02244 lr=1e-05
+CHECK step 24 loss 0.333688 grad_norm 0.456632 max_abs_log_ratio 0.7121
+TIMING step 24 1.234 s
+step=24 loss=0.3337 pg_loss=0.3337 kl=0.001634 clip_frac=0.01374 mean_w=0.959 trunc_frac=0.02451 lr=1e-05
+CHECK step 25 loss 0.253168 grad_norm 0.436891 max_abs_log_ratio 0.5654
+TIMING step 25 1.460 s
+step=25 loss=0.2532 pg_loss=0.2531 kl=0.00191 clip_frac=0.02256 mean_w=0.9623 trunc_frac=0.02503 lr=1e-05
+CHECK step 26 loss 0.0540094 grad_norm 0.492498 max_abs_log_ratio 0.6784
+TIMING step 26 1.289 s
+step=26 loss=0.05401 pg_loss=0.05397 kl=0.002025 clip_frac=0.02136 mean_w=0.9613 trunc_frac=0.02961 lr=1e-05
+CHECK step 27 loss 0.119361 grad_norm 0.431005 max_abs_log_ratio 0.4903
+TIMING step 27 1.373 s
+step=27 loss=0.1194 pg_loss=0.1193 kl=0.001616 clip_frac=0.0161 mean_w=0.9572 trunc_frac=0.0259 lr=1e-05
+CHECK step 28 loss 0.205648 grad_norm 0.298251 max_abs_log_ratio 0.65
+TIMING step 28 1.670 s
+step=28 loss=0.2056 pg_loss=0.2056 kl=0.001787 clip_frac=0.02032 mean_w=0.9683 trunc_frac=0.02426 lr=1e-05
+CHECK step 29 loss 0.29372 grad_norm 0.416557 max_abs_log_ratio 0.9491
+TIMING step 29 1.552 s
+step=29 loss=0.2937 pg_loss=0.2937 kl=0.001787 clip_frac=0.01888 mean_w=0.9688 trunc_frac=0.02376 lr=1e-05
+CHECK step 30 loss -0.129429 grad_norm 0.459181 max_abs_log_ratio 0.7093
+TIMING step 30 1.550 s
+step=30 loss=-0.1294 pg_loss=-0.1295 kl=0.001962 clip_frac=0.02031 mean_w=0.965 trunc_frac=0.01972 lr=1e-05
+CHECK step 31 loss 0.245138 grad_norm 0.371167 max_abs_log_ratio 0.8119
+TIMING step 31 1.432 s
+step=31 loss=0.2451 pg_loss=0.2451 kl=0.003028 clip_frac=0.02702 mean_w=0.9736 trunc_frac=0.02604 lr=1e-05
+CHECK step 32 loss 0.325377 grad_norm 0.383244 max_abs_log_ratio 1.027
+TIMING step 32 1.550 s
+step=32 loss=0.3254 pg_loss=0.3253 kl=0.00205 clip_frac=0.02061 mean_w=0.9635 trunc_frac=0.02514 lr=1e-05
+CHECK step 33 loss 0.150054 grad_norm 0.35022 max_abs_log_ratio 0.5921
+TIMING step 33 1.413 s
+step=33 loss=0.1501 pg_loss=0.15 kl=0.001986 clip_frac=0.02094 mean_w=0.9633 trunc_frac=0.03206 lr=1e-05
+CHECK step 34 loss 0.208931 grad_norm 0.428883 max_abs_log_ratio 0.7686
+TIMING step 34 1.371 s
+step=34 loss=0.2089 pg_loss=0.2089 kl=0.002453 clip_frac=0.02358 mean_w=0.9616 trunc_frac=0.02699 lr=1e-05
+CHECK step 35 loss 0.114476 grad_norm 0.454177 max_abs_log_ratio 1.112
+TIMING step 35 1.452 s
+step=35 loss=0.1145 pg_loss=0.1144 kl=0.003341 clip_frac=0.02805 mean_w=0.9646 trunc_frac=0.02326 lr=1e-05
+CHECK step 36 loss 0.260086 grad_norm 0.369233 max_abs_log_ratio 0.932
+TIMING step 36 1.315 s
+step=36 loss=0.2601 pg_loss=0.26 kl=0.003049 clip_frac=0.02628 mean_w=0.9646 trunc_frac=0.03327 lr=1e-05
+CHECK step 37 loss -0.0283451 grad_norm 0.500451 max_abs_log_ratio 0.9555
+TIMING step 37 1.294 s
+step=37 loss=-0.02835 pg_loss=-0.0284 kl=0.002782 clip_frac=0.02733 mean_w=0.9645 trunc_frac=0.02663 lr=1e-05
+CHECK step 38 loss 0.210599 grad_norm 0.352686 max_abs_log_ratio 0.6115
+TIMING step 38 1.571 s
+step=38 loss=0.2106 pg_loss=0.2106 kl=0.002369 clip_frac=0.02272 mean_w=0.9621 trunc_frac=0.02647 lr=1e-05
+CHECK step 39 loss 0.0972859 grad_norm 0.41096 max_abs_log_ratio 0.7447
+TIMING step 39 1.392 s
+step=39 loss=0.09729 pg_loss=0.09722 kl=0.003085 clip_frac=0.02768 mean_w=0.9687 trunc_frac=0.03367 lr=1e-05
+CHECK step 40 loss 0.187541 grad_norm 0.410546 max_abs_log_ratio 0.8146
+TIMING step 40 1.273 s
+step=40 loss=0.1875 pg_loss=0.1875 kl=0.003352 clip_frac=0.03723 mean_w=0.9687 trunc_frac=0.02853 lr=1e-05
+CHECK step 41 loss 0.302004 grad_norm 0.443887 max_abs_log_ratio 1.079
+TIMING step 41 1.413 s
+step=41 loss=0.302 pg_loss=0.3019 kl=0.003779 clip_frac=0.03529 mean_w=0.9491 trunc_frac=0.0233 lr=1e-05
+CHECK step 42 loss 0.107191 grad_norm 0.474687 max_abs_log_ratio 0.8052
+TIMING step 42 1.285 s
+step=42 loss=0.1072 pg_loss=0.1071 kl=0.003065 clip_frac=0.03198 mean_w=0.9584 trunc_frac=0.02382 lr=1e-05
+CHECK step 43 loss 0.175835 grad_norm 0.428773 max_abs_log_ratio 0.8923
+TIMING step 43 1.393 s
+step=43 loss=0.1758 pg_loss=0.1758 kl=0.00293 clip_frac=0.02994 mean_w=0.9641 trunc_frac=0.02349 lr=1e-05
+CHECK step 44 loss 0.182784 grad_norm 0.33653 max_abs_log_ratio 0.9219
+TIMING step 44 1.338 s
+step=44 loss=0.1828 pg_loss=0.1827 kl=0.003943 clip_frac=0.03776 mean_w=0.9648 trunc_frac=0.02779 lr=1e-05
+CHECK step 45 loss 0.214686 grad_norm 0.376076 max_abs_log_ratio 0.8705
+TIMING step 45 1.382 s
+step=45 loss=0.2147 pg_loss=0.2146 kl=0.003574 clip_frac=0.04131 mean_w=0.9673 trunc_frac=0.02383 lr=1e-05
+CHECK step 46 loss 0.288515 grad_norm 0.337972 max_abs_log_ratio 0.8235
+TIMING step 46 1.596 s
+step=46 loss=0.2885 pg_loss=0.2885 kl=0.002954 clip_frac=0.02749 mean_w=0.9682 trunc_frac=0.02352 lr=1e-05
+CHECK step 47 loss 0.174129 grad_norm 0.371961 max_abs_log_ratio 1.299
+TIMING step 47 1.376 s
+step=47 loss=0.1741 pg_loss=0.1741 kl=0.003141 clip_frac=0.0296 mean_w=0.9572 trunc_frac=0.02672 lr=1e-05
+CHECK step 48 loss 0.255332 grad_norm 0.464051 max_abs_log_ratio 0.5778
+TIMING step 48 0.989 s
+step=48 loss=0.2553 pg_loss=0.2553 kl=0.002354 clip_frac=0.02751 mean_w=0.9586 trunc_frac=0.02706 lr=1e-05
+wrote adapters/b2-r1-nf4: 48 steps, weights b79a795e79ae
+MEMORY peak 19.76 GiB
+done at 2026-12-11T04:29:34+05:30

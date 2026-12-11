@@ -1,0 +1,27 @@
+OK   adapters/b2-r1-nf4 (adapter, 0 rows)
+INFO:lora-to-gguf:Model successfully exported to adapters/b2-r1-nf4.gguf
+8edd5a86c73b3b74cd30fc90de97d921bcd25303d09c4712d1a27ad1e057f54f  adapters/b2-r1-nf4.gguf
+b2-r1-nf4 {"gguf_tensors": 224, "safetensors_tensors": 224, "unmatched_gguf": [], "tensor_types": ["F32"], "general_type": "adapter", "adapter_type": "lora", "alpha": 32.0, "config_alpha": 32, "config_r": 16, "use_rslora": false, "max_abs_diff": 0.0, "max_abs_diff_qk_b_without_permutation": 0.0005902157281525433}
+start 2026-12-11T05:05:03+05:30 on ASUS-ROG-GL553VE
+models/llama-3.2-1b-instruct-Q4_K_M.gguf: OK
+adapters/b2-r1-nf4.gguf: OK
+OK   results/qlora/eval/loadcheck-b2-r1-nf4.jsonl (rollouts, 1 rows)
+load check passed at 2026-12-11T05:06:47+05:30
+shard 1/3 done at 2026-12-11T05:21:23+05:30: 	Elapsed (wall clock) time (h:mm:ss or m:ss): 14:35.98 	Maximum resident set size (kbytes): 1646792 
+shard 2/3 done at 2026-12-11T05:30:37+05:30: 	Elapsed (wall clock) time (h:mm:ss or m:ss): 9:13.83 	Maximum resident set size (kbytes): 1646564 
+shard 3/3 done at 2026-12-11T05:41:55+05:30: 	Elapsed (wall clock) time (h:mm:ss or m:ss): 11:17.86 	Maximum resident set size (kbytes): 1646816 
+tasks: 40   completions: 640   verifier timeouts: 0   crashes: 0
+mean reward: 0.1453   zero-variance tasks: 28 (70.0%)
+written: data/eval/b2-r1-nf4/rollouts.jsonl
+OK   data/eval/b2-r1-nf4/rollouts.jsonl (rollouts, 40 rows)
+b79a795e79ae6ff2af7215642cae511fd412e7f36db2dad71f3359b25cb372fc  adapters/b2-r1-nf4/adapter_model.safetensors
+8edd5a86c73b3b74cd30fc90de97d921bcd25303d09c4712d1a27ad1e057f54f  adapters/b2-r1-nf4.gguf
+b1895cd3d76679310c475ae17a98de304f20f6cf4f0dc1ce9ad53642dedf8b1a  data/eval/b2-r1-nf4/parts/shard-1.jsonl
+c05484a979fa582c1231854a62d7c438d2f0a247d7279074d423c449f0af5858  data/eval/b2-r1-nf4/parts/shard-2.jsonl
+831fa7d00463282894334e182e26da78a56fc23272ae78cf35c55fdd1d9aa547  data/eval/b2-r1-nf4/parts/shard-3.jsonl
+009858c03bdc4ad7b96eb6e601c1c177286179e4591cdcefa3cad873d04e5be5  data/eval/b2-r1-nf4/rollouts.jsonl
+done 2026-12-11T05:41:58+05:30
+b2-r1-nf4 b2-r1 0.1453 0.2846 0.1797 0.3854 -0.0344 0.0107 40
+dpo-r1-nf4: not evaluated
+naive-r1-nf4: not evaluated
+written: results/eval/qlora.csv

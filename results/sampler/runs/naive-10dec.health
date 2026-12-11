@@ -1,0 +1,6 @@
+tag=naive-10dec mode=naive shard=2/15 date=2026-12-10T13:32:37+05:30
+binary_sha256=a9468648a56c32d6 git=249ec14 sampler_dirty=2
+ac_online=1 epp=performance governor=powersave no_turbo=0
+before: temp_c=40 mem_avail_mb=10293 swap_used_mb=3910 pswp_in_out=3979514,6319130 throttle=39823657 waited_s=0
+after: temp_c=39 mem_avail_mb=10269 pswp_in_out=3983027,6319130 throttle=40601785 rc=0
+monitor: samples=1178 max_temp_c=44 min_mem_avail_mb=9484 mean_freq_mhz=3177

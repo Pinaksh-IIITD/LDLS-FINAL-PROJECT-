@@ -1,0 +1,20 @@
+==========================================
+SLURM_CLUSTER_NAME = paramprabha
+SLURM_JOB_ACCOUNT = nsmext
+SLURM_JOB_ID = 820442
+SLURM_JOB_NAME = rl
+SLURM_JOB_NODELIST = rpgpu005
+SLURM_JOB_USER = ldls-iiitd
+SLURM_JOB_UID = 52385
+SLURM_JOB_PARTITION = gpu
+SLURM_TASK_PID = 910470
+SLURM_SUBMIT_DIR = /scratch/ldls-iiitd/ldls2026/group_5/pk-repo
+SLURM_CPUS_ON_NODE = 8
+SLURM_NTASKS = 
+SLURM_TASK_PID = 910470
+==========================================
+job 820442 on rpgpu005 at 2026-12-10T09:57:23+05:30
+NVIDIA A100 80GB PCIe, 81920 MiB
+NVIDIA A100 80GB PCIe, 81920 MiB
+wrote data/r2/prepass-dpo-r2.jsonl: 212 tasks, 232042 tokens, policy dpo-r2, device cuda
+done at 2026-12-10T10:00:51+05:30

@@ -1,4 +1,6 @@
 # Makes every required plot whose input files exist, plus plots/numbers.json and plots/pass_table.tex for the report.
+# Held-out scores come from the per-task counts in results/eval/{model}.jsonl at full precision, rounded once for display.
+# The bonus plot (held-out pass@1 and pass@8 against round, base and dpo-r1 to dpo-r3) also needs summary.csv and bonus.csv.
 import argparse
 import csv
 import json
@@ -6,6 +8,8 @@ import math
 from pathlib import Path
 
 import matplotlib
+
+from passk import mean_pass_at_k
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
@@ -81,7 +85,7 @@ def timing_plot(root, out):
         seen[(r["mode"], day)] = seen.get((r["mode"], day), 0) + 1
         n = seen[(r["mode"], day)]
         labels.append(f"{names.get(r['mode'], r['mode'])}, {day}" + (f", run {n}" if n > 1 else ""))
-    values = [float(r["rollouts_per_hour"]) for r in rows]
+    values = [int(r["rollouts"]) * 3600 / float(r["wall_s"]) for r in rows]
     fig, ax = plt.subplots(figsize=(3.4, 0.7 + 0.3 * len(rows)))
     ax.barh(labels, values, color=[INK if r["mode"] == "naive" else ONE for r in rows], height=0.5)
     for i, v in enumerate(values):
@@ -223,21 +227,70 @@ def q3_plot(root, out):
     return {"total": total, "used": used, "gain_pass1": gain}
 
 
+def exact_pass(root, model):
+    path = root / "results" / "eval" / f"{model}.jsonl"
+    if not path.is_file():
+        return None
+    rows = read_jsonl(path)
+    n = rows[0]["n"]
+    if any(r["n"] != n for r in rows):
+        raise SystemExit(f"{path}: tasks have different n")
+    counts = [r["c"] for r in rows]
+    return {"pass@1": mean_pass_at_k(n, counts, 1), "pass@8": mean_pass_at_k(n, counts, 8)}
+
+
 def pass_table(root, out):
     path = root / "results" / "eval" / "summary.csv"
     if not path.is_file():
         return None
-    rows = read_csv(path)
+    names = [r["model"] for r in read_csv(path)]
+    scores = {m: exact_pass(root, m) for m in names}
+    if any(v is None for v in scores.values()):
+        return None
     lines = ["\\begin{tabular}{lrr}", "\\hline", "Model & pass@1 & pass@8 \\\\", "\\hline"]
-    for r in rows:
-        name = r["model"] + (" (control)" if r["model"] == "b2-r2-fresh" else "")
-        if r["model"] == "b2-r2-fresh":
+    for m in names:
+        name = m + (" (control)" if m == "b2-r2-fresh" else "")
+        if m == "b2-r2-fresh":
             lines.append("\\hline")
-        lines.append(f"{name} & {float(r['pass@1']):.3f} & {float(r['pass@8']):.3f} \\\\")
+        lines.append(f"{name} & {scores[m]['pass@1']:.3f} & {scores[m]['pass@8']:.3f} \\\\")
     lines += ["\\hline", "\\end{tabular}"]
     (out / "pass_table.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"written: {out / 'pass_table.tex'}")
-    return {r["model"]: {"pass@1": float(r["pass@1"]), "pass@8": float(r["pass@8"])} for r in rows}
+    return scores
+
+
+BONUS_ROUNDS = [("base", 0), ("dpo-r1", 1), ("dpo-r2", 2), ("dpo-r3", 3)]
+
+
+def bonus_plot(root, out):
+    main_path = root / "results" / "eval" / "summary.csv"
+    bonus_path = root / "results" / "eval" / "bonus.csv"
+    if not main_path.is_file() or not bonus_path.is_file():
+        return None
+    listed = {r["model"] for r in read_csv(main_path) + read_csv(bonus_path)}
+    if any(model not in listed for model, _ in BONUS_ROUNDS):
+        return None
+    scores = {model: exact_pass(root, model) for model, _ in BONUS_ROUNDS}
+    if any(v is None for v in scores.values()):
+        return None
+    rounds = [{"round": n, "model": model, "pass@1": scores[model]["pass@1"], "pass@8": scores[model]["pass@8"]}
+              for model, n in BONUS_ROUNDS]
+    change = {k: rounds[3][k] - rounds[2][k] for k in ["pass@1", "pass@8"]}
+    fig, ax = plt.subplots(figsize=(3.0, 2.9))
+    for key, color, style in [("pass@1", ONE, "-"), ("pass@8", "#8d99a6", "--")]:
+        values = [r[key] for r in rounds]
+        ax.plot(range(4), values, style, color=color, marker="o", label=key)
+        for i, v in enumerate(values):
+            ax.annotate(f"{v:.3f}", (i, v), xytext=(0, 5), textcoords="offset points", ha="center", fontsize=7)
+    ax.set_xticks(range(4))
+    ax.set_xticklabels([f"{r['round']}\n{r['model']}" for r in rounds])
+    ax.set_xlim(-0.4, 3.4)
+    ax.set_ylim(0, min(1, max(r["pass@8"] for r in rounds) + 0.2))
+    ax.set_ylabel("held-out score")
+    ax.set_title("held-out pass@k against round", loc="left")
+    ax.legend(loc="upper center", ncol=2, frameon=False, fontsize=8)
+    save(fig, out, "bonus_rounds.png")
+    return {"rounds": rounds, "change_round_2_to_3": change}
 
 
 def main():
@@ -258,6 +311,7 @@ def main():
         "q3": q3_plot(root, out),
         "q5": curves_plot(root, out, "q5", ["b2-r2", "b2-r2-c5"], ["trunc_frac", "kl"]),
         "pass": pass_table(root, out),
+        "bonus": bonus_plot(root, out),
     }
     for name, value in numbers.items():
         if value is None:

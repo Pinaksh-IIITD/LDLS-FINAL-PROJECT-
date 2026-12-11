@@ -1,0 +1,32 @@
+OK   adapters/naive-r1-nf4 (adapter, 0 rows)
+INFO:lora-to-gguf:Model successfully exported to adapters/naive-r1-nf4.gguf
+348de44a1547fc9e6a10f8e726bffab6b5adfe569100ef02f1127d410641dd8a  adapters/naive-r1-nf4.gguf
+naive-r1-nf4 {"gguf_tensors": 224, "safetensors_tensors": 224, "unmatched_gguf": [], "tensor_types": ["F32"], "general_type": "adapter", "adapter_type": "lora", "alpha": 32.0, "config_alpha": 32, "config_r": 16, "use_rslora": false, "max_abs_diff": 0.0, "max_abs_diff_qk_b_without_permutation": 0.0006662117084488273}
+start 2026-12-11T07:19:36+05:30 on ASUS-ROG-GL553VE
+models/llama-3.2-1b-instruct-Q4_K_M.gguf: OK
+adapters/dpo-r1.gguf: OK
+adapters/b2-r1.gguf: OK
+adapters/naive-r1.gguf: OK
+adapters/b2-r1-nf4.gguf: OK
+adapters/dpo-r1-nf4.gguf: OK
+adapters/naive-r1-nf4.gguf: OK
+OK   results/qlora/eval/loadcheck-naive-r1-nf4.jsonl (rollouts, 1 rows)
+load check passed at 2026-12-11T07:20:09+05:30
+shard 1/3 done at 2026-12-11T07:28:54+05:30: 	Elapsed (wall clock) time (h:mm:ss or m:ss): 8:44.28 	Maximum resident set size (kbytes): 1647052 
+shard 2/3 done at 2026-12-11T07:36:50+05:30: 	Elapsed (wall clock) time (h:mm:ss or m:ss): 7:55.54 	Maximum resident set size (kbytes): 1646812 
+shard 3/3 done at 2026-12-11T07:45:21+05:30: 	Elapsed (wall clock) time (h:mm:ss or m:ss): 8:31.50 	Maximum resident set size (kbytes): 1647252 
+tasks: 40   completions: 640   verifier timeouts: 0   crashes: 0
+mean reward: 0.1797   zero-variance tasks: 23 (57.5%)
+written: data/eval/naive-r1-nf4/rollouts.jsonl
+OK   data/eval/naive-r1-nf4/rollouts.jsonl (rollouts, 40 rows)
+9640112b0613e6fe47e0f702a2eb55021c8b59f03955647d248d250281448a1c  adapters/naive-r1-nf4/adapter_model.safetensors
+348de44a1547fc9e6a10f8e726bffab6b5adfe569100ef02f1127d410641dd8a  adapters/naive-r1-nf4.gguf
+4c2f833fe3e8370e2298cac71c4023971192f749aa922f6ca81d98ea9f6a0796  data/eval/naive-r1-nf4/parts/shard-1.jsonl
+aebd56f33a8359d341064b328813912ccb7215d391dbb80623222ed8a54a383c  data/eval/naive-r1-nf4/parts/shard-2.jsonl
+07245045c5c69ff4e6241e7240341329b3854375dc8f466b42ef8c46ed17ab35  data/eval/naive-r1-nf4/parts/shard-3.jsonl
+da75b0ba8047b8778cb779aea92375673b4b41bcf2a293a49e0b2a101749b57c  data/eval/naive-r1-nf4/rollouts.jsonl
+done 2026-12-11T07:45:26+05:30
+b2-r1-nf4 b2-r1 0.1453 0.2846 0.1797 0.3854 -0.0344 0.0107 40
+dpo-r1-nf4 dpo-r1 0.1313 0.2723 0.1406 0.2846 -0.0094 0.0073 40
+naive-r1-nf4 naive-r1 0.1797 0.3863 0.1219 0.2993 +0.0578 0.0140 40
+written: results/eval/qlora.csv
