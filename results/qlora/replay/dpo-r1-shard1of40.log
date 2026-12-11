@@ -1,0 +1,2 @@
+[1/1] T05-01  2796 tokens  142.5 s
+{"mode":"a1","tasks":1,"rollouts":16,"wall_s":152.63658526999825,"rollouts_per_hour":377.36693269252316,"prefill_tokens_per_task":599.0,"decode_tok_s":19.62955093401198,"threads":4,"host":"ASUS-ROG-GL553VE","shared_prefix":570}

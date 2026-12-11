@@ -1,0 +1,58 @@
+{
+  "hf_revision": "9213176726f574b556790deb65791e0c5aa438b6",
+  "round": 1,
+  "loss": "naive_b2",
+  "hyperparameters": {
+    "lr": 1e-05,
+    "warmup_steps": 10,
+    "schedule": "linear warm-up, then constant",
+    "batch": 4,
+    "batch_unit": "groups of G completions",
+    "passes": 2,
+    "max_steps": null,
+    "steps": 48,
+    "beta": 0.02,
+    "epsilon": 0.2,
+    "C": null,
+    "advantage": "(r - mean r) / (population std r + 1e-6); zero-variance groups dropped",
+    "normalisation": "sum over tokens / tokens of kept completions, for both the policy-gradient and the KL term",
+    "kl": "k3 = kappa - 1 - log kappa, kappa = pi_ref / pi_theta per token",
+    "naive": "w = 1, pi_old = mu",
+    "dpo_reference": null,
+    "lora_r": 16,
+    "lora_alpha": 32,
+    "lora_dropout": 0.0,
+    "lora_targets": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj",
+      "gate_proj",
+      "up_proj",
+      "down_proj"
+    ],
+    "dtype": "bfloat16",
+    "quantization": "nf4-qlora",
+    "optimizer": "AdamW, weight decay 0",
+    "grad_clip": 1.0,
+    "seed": 0,
+    "init_adapter": null
+  },
+  "data": [
+    {
+      "path": "data/r0/prepass-base-nf4.jsonl",
+      "sha256": "9513195a7cc8966105a0c2ca03a81b7a6d0a39494ee3566789b6941bf05c9635"
+    },
+    {
+      "path": "data/r0/rollouts.jsonl",
+      "sha256": "a5046c4817b80a2b1e5e1e2354e431d0462cb7e396d7afc90f8bd351dc6e6f32"
+    }
+  ],
+  "used": {
+    "groups": 95,
+    "completions": 760
+  },
+  "gpu": "NVIDIA A100 80GB PCIe",
+  "git_commit": null,
+  "weights_sha256": "9640112b0613e6fe47e0f702a2eb55021c8b59f03955647d248d250281448a1c"
+}

@@ -1,0 +1,37 @@
+{
+ "saved_tensors": 224,
+ "model_lora_tensors": 224,
+ "missing": [],
+ "extra": [],
+ "max_abs_diff": 0.0,
+ "nonzero_lora_B": 112,
+ "dtypes": [
+  "torch.float32"
+ ],
+ "step1": {
+  "step": "1",
+  "loss": "0.668844",
+  "margin": "0.0492117",
+  "accuracy": "1",
+  "lr": "5e-07"
+ },
+ "meta_round": 3,
+ "meta_init": "/scratch/ldls-iiitd/ldls2026/group_5/pk-repo/adapters/dpo-r2",
+ "meta_reference": "base (ref_logprobs of the prepass, I3)",
+ "meta_data": [
+  {
+   "path": "data/r1/pairs.jsonl",
+   "sha256": "9ec6d3177039f719e35cb5ea40901771e38c4ec1aba2658bdb9704370871ef9e"
+  },
+  {
+   "path": "data/r1/prepass-b2-r1.jsonl",
+   "sha256": "72ff1d0af3c2a0b266de4f1e08617fd26450dfb8b0caef5d2136ce7b59cbe86f"
+  },
+  {
+   "path": "data/r1/rollouts.jsonl",
+   "sha256": "95532cb7e154bf7fa3d652d93e4a787dbb480fe9817640ade0f5b978eb5e9dd0"
+  }
+ ],
+ "weights_changed": true,
+ "pass": true
+}

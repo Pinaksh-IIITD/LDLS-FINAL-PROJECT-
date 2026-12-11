@@ -1,0 +1,23 @@
+	Command being timed: "build/bin/sampler --split heldout --shard 1/3 --n 16 --threads 4 --lora adapters/b2-r1-nf4.gguf --adapter b2-r1-nf4 --out data/eval/b2-r1-nf4/parts/shard-1.jsonl"
+	User time (seconds): 3372.18
+	System time (seconds): 5.62
+	Percent of CPU this job got: 385%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 14:35.98
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 1646792
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 261747
+	Voluntary context switches: 5256
+	Involuntary context switches: 365439
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 1704
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

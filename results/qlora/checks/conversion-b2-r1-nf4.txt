@@ -1,0 +1,4 @@
+models/models.lock line:
+8edd5a86c73b3b74cd30fc90de97d921bcd25303d09c4712d1a27ad1e057f54f  adapters/b2-r1-nf4.gguf
+models/conversions.csv line:
+b2-r1-nf4,lora,adapters/b2-r1-nf4.gguf,8edd5a86c73b3b74cd30fc90de97d921bcd25303d09c4712d1a27ad1e057f54f,b79a795e79ae6ff2af7215642cae511fd412e7f36db2dad71f3359b25cb372fc,c61bd3aa4c5611c04aa4ab8a0bb82a38d9f75ce322b24aab95db2d87dbb8c6e2,2026-12-11

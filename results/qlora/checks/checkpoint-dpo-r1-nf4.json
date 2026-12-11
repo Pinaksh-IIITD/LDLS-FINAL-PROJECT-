@@ -1,0 +1,1 @@
+{"adapter": "dpo-r1-nf4", "checkpoint_step": 26, "logged_steps": 26, "lora_tensors": 224, "equal_to_saved": 224, "optimizer_tensors": 672, "last_lr": [5e-06], "problems": []}

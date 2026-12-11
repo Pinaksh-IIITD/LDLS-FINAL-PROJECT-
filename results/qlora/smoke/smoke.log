@@ -1,0 +1,118 @@
+job local on ASUS-ROG-GL553VE at 2026-12-11T03:57:47+05:30
+NVIDIA-SMI has failed because it couldn't communicate with the NVIDIA driver. Make sure that the latest NVIDIA driver is installed and running.
+
+392782e9769ee92ff100f8fd091b67fc320e895ed4690fc2282464e8aa10aec0  qjob.sh
+d1005f11cac7002772f9c207cda43434392b0ecaa6efafb7cd950bd9c029a554  rl/common.py
+4ea4117ce59a05eb79e7301b2b14d53b034be209ea075a8d13cdcd81e9d2d301  rl/losses.py
+834bf5bda9d6f1a5c80d365b94aaee0c345b7ca2e0a9a2352eb3481d4b59ef73  rl/prepass.py
+131bd86519e34940d5bde9ce505b7f50877f746e80750bc315f8fa4260e5dc22  rl/train.py
+.venv/lib/python3.12/site-packages/torch/cuda/__init__.py:734: UserWarning: Can't initialize NVML
+  warnings.warn("Can't initialize NVML")
+torch 2.6.0+cu124 bitsandbytes 0.50.2
+.venv/lib/python3.12/site-packages/torch/cuda/__init__.py:734: UserWarning: Can't initialize NVML
+  warnings.warn("Can't initialize NVML")
+
+Loading weights:   0%|          | 0/20 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 20/20 [00:00<00:00, 1593.97it/s]
+TIMING load_policy 1.49 s quant=qlora
+QUANT {"quant_method": "QuantizationMethod.BITS_AND_BYTES", "load_in_4bit": "True", "bnb_4bit_quant_type": "nf4", "bnb_4bit_compute_dtype": "bfloat16", "bnb_4bit_use_double_quant": "True"} Linear4bit layers 14
+.venv/lib/python3.12/site-packages/torch/cuda/__init__.py:734: UserWarning: Can't initialize NVML
+  warnings.warn("Can't initialize NVML")
+wrote smoke/prepass-nf4-dry.jsonl: 40 tasks, 29366 tokens, policy base, device cpu
+TIMING prepass 100.68 s for 29366 tokens = 292 tokens/s
+done at 2026-12-11T03:59:49+05:30
+EXIT prepass 0
+job local on ASUS-ROG-GL553VE at 2026-12-11T03:59:50+05:30
+NVIDIA-SMI has failed because it couldn't communicate with the NVIDIA driver. Make sure that the latest NVIDIA driver is installed and running.
+
+392782e9769ee92ff100f8fd091b67fc320e895ed4690fc2282464e8aa10aec0  qjob.sh
+d1005f11cac7002772f9c207cda43434392b0ecaa6efafb7cd950bd9c029a554  rl/common.py
+4ea4117ce59a05eb79e7301b2b14d53b034be209ea075a8d13cdcd81e9d2d301  rl/losses.py
+834bf5bda9d6f1a5c80d365b94aaee0c345b7ca2e0a9a2352eb3481d4b59ef73  rl/prepass.py
+131bd86519e34940d5bde9ce505b7f50877f746e80750bc315f8fa4260e5dc22  rl/train.py
+.venv/lib/python3.12/site-packages/torch/cuda/__init__.py:734: UserWarning: Can't initialize NVML
+  warnings.warn("Can't initialize NVML")
+torch 2.6.0+cu124 bitsandbytes 0.50.2
+.venv/lib/python3.12/site-packages/torch/cuda/__init__.py:734: UserWarning: Can't initialize NVML
+  warnings.warn("Can't initialize NVML")
+b2: learning from {'groups': 30, 'completions': 240}
+
+Loading weights:   0%|          | 0/20 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 20/20 [00:00<00:00, 1472.20it/s]
+TIMING load_policy 1.81 s quant=qlora
+QUANT {"quant_method": "QuantizationMethod.BITS_AND_BYTES", "load_in_4bit": "True", "bnb_4bit_quant_type": "nf4", "bnb_4bit_compute_dtype": "bfloat16", "bnb_4bit_use_double_quant": "True"} Linear4bit layers 14
+.venv/lib/python3.12/site-packages/torch/cuda/__init__.py:734: UserWarning: Can't initialize NVML
+  warnings.warn("Can't initialize NVML")
+steps 1..2, 8 per pass, batch 4, lr 1e-05, device cpu
+CHECK step 1 loss -0.00114076 grad_norm 0.00171684 max_abs_log_ratio 0
+TIMING step 1 85.499 s
+step=1 loss=-0.001141 pg_loss=-0.001141 kl=0 clip_frac=0 mean_w=0.00459 trunc_frac=0.0003428 lr=1e-06
+CHECK step 2 loss 0.00229914 grad_norm 0.00168742 max_abs_log_ratio 0.0009842
+TIMING step 2 66.895 s
+step=2 loss=0.002299 pg_loss=0.002299 kl=5.54e-09 clip_frac=0 mean_w=0.002851 trunc_frac=0.0009732 lr=2e-06
+wrote smoke/b2: 2 steps, weights 64ad23a563eb
+done at 2026-12-11T04:02:46+05:30
+EXIT b2 0
+job local on ASUS-ROG-GL553VE at 2026-12-11T04:02:46+05:30
+NVIDIA-SMI has failed because it couldn't communicate with the NVIDIA driver. Make sure that the latest NVIDIA driver is installed and running.
+
+392782e9769ee92ff100f8fd091b67fc320e895ed4690fc2282464e8aa10aec0  qjob.sh
+d1005f11cac7002772f9c207cda43434392b0ecaa6efafb7cd950bd9c029a554  rl/common.py
+4ea4117ce59a05eb79e7301b2b14d53b034be209ea075a8d13cdcd81e9d2d301  rl/losses.py
+834bf5bda9d6f1a5c80d365b94aaee0c345b7ca2e0a9a2352eb3481d4b59ef73  rl/prepass.py
+131bd86519e34940d5bde9ce505b7f50877f746e80750bc315f8fa4260e5dc22  rl/train.py
+.venv/lib/python3.12/site-packages/torch/cuda/__init__.py:734: UserWarning: Can't initialize NVML
+  warnings.warn("Can't initialize NVML")
+torch 2.6.0+cu124 bitsandbytes 0.50.2
+.venv/lib/python3.12/site-packages/torch/cuda/__init__.py:734: UserWarning: Can't initialize NVML
+  warnings.warn("Can't initialize NVML")
+dpo: learning from {'pairs': 25, 'completions': 50}
+
+Loading weights:   0%|          | 0/20 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 20/20 [00:00<00:00, 1287.56it/s]
+TIMING load_policy 1.77 s quant=qlora
+QUANT {"quant_method": "QuantizationMethod.BITS_AND_BYTES", "load_in_4bit": "True", "bnb_4bit_quant_type": "nf4", "bnb_4bit_compute_dtype": "bfloat16", "bnb_4bit_use_double_quant": "True"} Linear4bit layers 14
+.venv/lib/python3.12/site-packages/torch/cuda/__init__.py:734: UserWarning: Can't initialize NVML
+  warnings.warn("Can't initialize NVML")
+steps 1..2, 4 per pass, batch 8, lr 5e-06, device cpu
+CHECK step 1 loss 0.693146 grad_norm 0.258868
+TIMING step 1 19.753 s
+step=1 loss=0.6931 margin=1.526e-06 accuracy=0.375 lr=5e-07
+CHECK step 2 loss 0.693124 grad_norm 0.199661
+TIMING step 2 20.691 s
+step=2 loss=0.6931 margin=4.654e-05 accuracy=0.5 lr=1e-06
+wrote smoke/dpo: 2 steps, weights 165d7a96a30b
+done at 2026-12-11T04:03:54+05:30
+EXIT dpo 0
+job local on ASUS-ROG-GL553VE at 2026-12-11T04:03:54+05:30
+NVIDIA-SMI has failed because it couldn't communicate with the NVIDIA driver. Make sure that the latest NVIDIA driver is installed and running.
+
+392782e9769ee92ff100f8fd091b67fc320e895ed4690fc2282464e8aa10aec0  qjob.sh
+d1005f11cac7002772f9c207cda43434392b0ecaa6efafb7cd950bd9c029a554  rl/common.py
+4ea4117ce59a05eb79e7301b2b14d53b034be209ea075a8d13cdcd81e9d2d301  rl/losses.py
+834bf5bda9d6f1a5c80d365b94aaee0c345b7ca2e0a9a2352eb3481d4b59ef73  rl/prepass.py
+131bd86519e34940d5bde9ce505b7f50877f746e80750bc315f8fa4260e5dc22  rl/train.py
+.venv/lib/python3.12/site-packages/torch/cuda/__init__.py:734: UserWarning: Can't initialize NVML
+  warnings.warn("Can't initialize NVML")
+torch 2.6.0+cu124 bitsandbytes 0.50.2
+.venv/lib/python3.12/site-packages/torch/cuda/__init__.py:734: UserWarning: Can't initialize NVML
+  warnings.warn("Can't initialize NVML")
+naive_b2: learning from {'groups': 30, 'completions': 240}
+
+Loading weights:   0%|          | 0/20 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 20/20 [00:00<00:00, 1537.73it/s]
+TIMING load_policy 1.62 s quant=qlora
+QUANT {"quant_method": "QuantizationMethod.BITS_AND_BYTES", "load_in_4bit": "True", "bnb_4bit_quant_type": "nf4", "bnb_4bit_compute_dtype": "bfloat16", "bnb_4bit_use_double_quant": "True"} Linear4bit layers 14
+.venv/lib/python3.12/site-packages/torch/cuda/__init__.py:734: UserWarning: Can't initialize NVML
+  warnings.warn("Can't initialize NVML")
+steps 1..2, 8 per pass, batch 4, lr 1e-05, device cpu
+CHECK step 1 loss 0.379666 grad_norm 0.000808368 max_abs_log_ratio 12.12
+TIMING step 1 95.481 s
+step=1 loss=0.3797 pg_loss=0.3797 kl=0 clip_frac=0.9986 mean_w=1 trunc_frac=0 lr=1e-06
+CHECK step 2 loss 0.467206 grad_norm 0.107999 max_abs_log_ratio 12.13
+TIMING step 2 79.211 s
+step=2 loss=0.4672 pg_loss=0.4672 kl=5.105e-09 clip_frac=0.9995 mean_w=1 trunc_frac=0 lr=2e-06
+wrote smoke/naive_b2: 2 steps, weights a728e90c3b34
+done at 2026-12-11T04:07:14+05:30
+EXIT naive_b2 0
+SMOKE PASSED 2026-12-11T04:07:14+05:30

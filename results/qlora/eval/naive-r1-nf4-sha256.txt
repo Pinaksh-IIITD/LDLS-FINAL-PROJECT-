@@ -1,0 +1,6 @@
+9640112b0613e6fe47e0f702a2eb55021c8b59f03955647d248d250281448a1c  adapters/naive-r1-nf4/adapter_model.safetensors
+348de44a1547fc9e6a10f8e726bffab6b5adfe569100ef02f1127d410641dd8a  adapters/naive-r1-nf4.gguf
+4c2f833fe3e8370e2298cac71c4023971192f749aa922f6ca81d98ea9f6a0796  data/eval/naive-r1-nf4/parts/shard-1.jsonl
+aebd56f33a8359d341064b328813912ccb7215d391dbb80623222ed8a54a383c  data/eval/naive-r1-nf4/parts/shard-2.jsonl
+07245045c5c69ff4e6241e7240341329b3854375dc8f466b42ef8c46ed17ab35  data/eval/naive-r1-nf4/parts/shard-3.jsonl
+da75b0ba8047b8778cb779aea92375673b4b41bcf2a293a49e0b2a101749b57c  data/eval/naive-r1-nf4/rollouts.jsonl

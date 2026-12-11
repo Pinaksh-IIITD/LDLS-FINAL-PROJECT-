@@ -1,0 +1,5 @@
+31d13a226d23e7c3d9db8639251fefd60d47f2d60aae61a86fe5fe2a528bfbe1  data/r2/parts/shard-1.jsonl
+b609631aa32f3752fa742688c1b404bc50a77d28d9d9b461c928ac3b49437c92  data/r2/parts/shard-2.jsonl
+f3738c4cf6154e88fa19bb42bfe8a0fe68c0bc6c1149fa4c69a186345cbef441  data/r2/parts/shard-3.jsonl
+ae5abd7487aae32eb9dc39dcd60e019ffd96187ec950f8e401b707939a3913e6  data/r2/rollouts.jsonl
+7807f7601f7c334de6568869df42f0642bad55ceb8993f6c225e2a5649ab981c  data/r2/pairs.jsonl

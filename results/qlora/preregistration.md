@@ -1,0 +1,21 @@
+# QLoRA round-1 comparison (11 Dec 2026): not part of the main lineage
+
+Not a submission folder. Three extra round-1 runs on an NF4 base (DPO, corrected B2, naive B2), compared with the verified bf16 round-1 adapters of the same loss. The bf16 project, round 2, the bonus, the report, the slides, the speaker scripts and the recording stay as they are; nothing here writes to `The Final Project` except new rows in `gpu_budget.csv` (one per GPU job, failed or cancelled jobs included).
+
+## Pre-registration (written 04:05 IST, before any production job or result)
+
+- Runs: `b2-r1-nf4`, `dpo-r1-nf4`, `naive-r1-nf4`, one seed (0), exactly the bf16 round-1 arguments of `rl/README.md` plus `--qlora`: same data (`data/r0/rollouts.jsonl` a5046c48..., `data/r0/pairs.jsonl` 849a0f41...), same hyperparameters, LoRA r 16, alpha 32, dropout 0, fp32 adapter weights. No round 2, no bonus run, no extra seeds, no reruns chosen by results.
+- NF4 base: Bhaskera `model.quantization: qlora` = bitsandbytes 4-bit NF4, double quantization, bf16 compute dtype (printed by every job as a `QUANT` line).
+- Prepass: one NF4 prepass of round 0 under the NF4 base (adapter-free). It gives π_old for B2 (round 1: the policy at the start of the update is the base) and π_ref for DPO and for the KL term of B2 and naive B2. The sampler's behaviour log-probabilities µ stay in the rollout file and are never replaced: B2 uses w = π_old/µ (truncated at C = 2), naive B2 uses w = 1 and π_old = µ by definition. No bf16 prepass value is reused (the NF4 and bf16 bases differ by more than 0.01 on 61% of tokens, job 820680).
+- Checks per model, in the fixed order B2, DPO, naive: `tools/validate.py` on the adapter; `check_adapter.py` (weights hash, NF4 flag, data hashes, hyperparameters and tensor names and shapes equal to the bf16 adapter, finite values, trained LoRA B); conversion with `scripts/convert_adapter.sh` (LoRA route); `gguf_tensors.py` (GGUF tensors against the safetensors); C5 with `checks/c5_roundtrip/c5.py` (20 prompts, greedy, reference = HF bf16 base with the adapter merged, as for the eight bf16 adapters); held-out evaluation with the project's protocol (shards 1-3 of the held-out split, 16 samples, 4 threads, same sampler build and Q4_K_M base), scoring with `exp/score.py`, pass@k with the functions of `exp/eval.py`.
+- Comparison rule: for each loss, NF4 minus bf16 held-out pass@1, paired over the held-out tasks (formula of `rl/report_numbers.py`, `pair_numbers`). A difference is called measurable only if its size is above 2 standard errors; otherwise "no measurable difference". pass@8 is reported without a test. C5 is reported as measured (agreement rate, identical outputs, top-1 agreement); exact GGUF tensors are not a C5 pass.
+- Training sanity: the B2 ratio check at step 1 (max |log ρ| at most 0.01, enforced by `train.py`), a `CHECK` line per step with the loss and the gradient norm before clipping (the job stops on a non-finite value), and the step-1 DPO margin compared with the bf16 `dpo-r1` step 1 (0.0013).
+- Cut-offs: content freeze 09:05 IST. Each stage starts only if its conservative duration ends before the freeze (`chain.sh`); a running stage stops at the freeze. GPU jobs still pending at 06:00 are cancelled (`watch.sh`).
+
+## Files
+
+- `rl/`: the tested isolated copy of the project's `rl/` (from `../code/rl/`) with `--qlora`, timing lines, the `QUANT` line and the per-step `CHECK` line. `qjob.sh`: the project's `rl/job.sh` with bitsandbytes from the isolated folder `group_5/pk-qlora-feas/site`. Hashes: `code-sha256.txt`.
+- `smoke.sh` and `smoke/`: CPU smoke of the exact production job script and arguments with `--dry-run --qlora` (tiny random Llama, 2 steps), bitsandbytes 0.50.2 from `site-laptop/` (the project's `.venv` is not changed).
+- `watch.sh`, `fetch.sh`: job watch and fetch through `final-project-scripts/rudra.sh`; outputs land in `cluster/`.
+- `shadow/`: an isolated copy of the project for conversion, C5 and evaluation (code and data copied, models, binaries and `.venv` linked read-only, its own `models/models.lock`); `chain.sh` and `eval_one.sh` run there; results in `shadow/results/qlora/`, `shadow/results/c5/`, `shadow/data/eval/`, `shadow/results/eval/qlora.csv`.
+- `../snapshot/`: SHA-256 of the verified project and the top-level deliverables taken at 03:48 before any change.

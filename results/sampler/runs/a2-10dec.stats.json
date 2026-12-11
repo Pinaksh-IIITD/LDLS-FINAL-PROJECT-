@@ -1,0 +1,1 @@
+{"mode":"a1+a2","tasks":15,"rollouts":120,"wall_s":235.18920540896943,"rollouts_per_hour":1836.8189953650176,"prefill_tokens_per_task":61.666666666666664,"decode_tok_s":36.375455818740825,"threads":4,"host":"pinaksh-laptop","shared_prefix":570,"a2":"grammar:sql-block.gbnf:75a8bd95be19","a2_mask_s":5.654120794206392,"a2_masks":8220,"a2_states":104}

@@ -1,0 +1,49 @@
+{
+ "rollouts": "data/r2/rollouts.jsonl",
+ "rollouts_sha256": "ae5abd7487aae32eb9dc39dcd60e019ffd96187ec950f8e401b707939a3913e6",
+ "pairs": "data/r2/pairs.jsonl",
+ "pairs_sha256": "7807f7601f7c334de6568869df42f0642bad55ceb8993f6c225e2a5649ab981c",
+ "round": 2,
+ "policy": "dpo-r2",
+ "tasks": 212,
+ "completions": 1696,
+ "mean_reward": 0.26120283018867924,
+ "k_hist": {
+  "0": 93,
+  "1": 22,
+  "2": 26,
+  "3": 16,
+  "4": 12,
+  "5": 11,
+  "6": 15,
+  "7": 8,
+  "8": 9
+ },
+ "all_wrong": 93,
+ "all_right": 9,
+ "mixed": 110,
+ "finish": {
+  "stop": 1600,
+  "length": 96
+ },
+ "mean_tokens": 136.81721698113208,
+ "tasks_with_duplicate_texts": 0,
+ "distinct_texts": 1696,
+ "rescore_status": {
+  "ok": 1696
+ },
+ "rescore_mismatches": 0,
+ "decode_mismatches": 0,
+ "pairs_count": 141,
+ "pair_tasks": 95,
+ "mine_stats": {
+  "no_contrast": 102,
+  "dropped_by_length": 55
+ },
+ "samplers": {
+  "{\"host\": \"ASUS-ROG-GL553VE\", \"git_commit\": \"249ec14b2fecdf750695ff7fb1aaf36858fee114\", \"threads\": 4, \"llama_cpp\": \"b12286\", \"hf_revision\": \"9213176726f574b556790deb65791e0c5aa438b6\"}": 71,
+  "{\"host\": \"ASUS-ROG-GL553VE\", \"git_commit\": \"249ec14b2fecdf750695ff7fb1aaf36858fee114-dirty\", \"threads\": 4, \"llama_cpp\": \"b12286\", \"hf_revision\": \"9213176726f574b556790deb65791e0c5aa438b6\"}": 141
+ },
+ "failures": [],
+ "pass": true
+}

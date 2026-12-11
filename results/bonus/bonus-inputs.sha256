@@ -1,0 +1,4 @@
+ae5abd7487aae32eb9dc39dcd60e019ffd96187ec950f8e401b707939a3913e6  data/r2/rollouts.jsonl
+7807f7601f7c334de6568869df42f0642bad55ceb8993f6c225e2a5649ab981c  data/r2/pairs.jsonl
+cd01607eab2108acc65ebd55afbbc4e2840149a7f84273f30f5b0cdc5c09b957  adapters/dpo-r2/adapter_model.safetensors
+040e55be1530b206c9f800b269b38f00f9ee2d120381101db05c13dade225fa0  adapters/dpo-r2/adapter_config.json

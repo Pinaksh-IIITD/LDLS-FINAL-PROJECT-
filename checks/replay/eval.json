@@ -1,0 +1,232 @@
+{
+ "split": "heldout",
+ "policies": {
+  "b2-r1": {
+   "rollouts": "data/eval/b2-r1/rollouts.jsonl",
+   "rollouts_sha256": "554cbc78dc2153290c644cdedb685c1e32d5d9000c7d9ddc46f288ed3ca27740",
+   "tasks": 40,
+   "completions": 640,
+   "hosts": {
+    "ASUS-ROG-GL553VE": 40
+   },
+   "git_commits": {
+    "52ab5b2c5a555022e110df83274fbf04d45c83e8": 40
+   },
+   "finish": {
+    "stop": 623,
+    "length": 17
+   },
+   "rescore_status": {
+    "ok": 640
+   },
+   "rescore_mismatches": 0,
+   "decode_mismatches": 0,
+   "results_file": "results/eval/b2-r1.jsonl",
+   "summary_row": "summary.csv",
+   "pass@1": 0.1796875,
+   "pass@8": 0.3853632478632479
+  },
+  "b2-r2": {
+   "rollouts": "data/eval/b2-r2/rollouts.jsonl",
+   "rollouts_sha256": "b2c872ab141d5d908bc3364bd0cd359c048c51be69c28fe2faa93ee21447a0bb",
+   "tasks": 40,
+   "completions": 640,
+   "hosts": {
+    "ASUS-ROG-GL553VE": 40
+   },
+   "git_commits": {
+    "52ab5b2c5a555022e110df83274fbf04d45c83e8": 40
+   },
+   "finish": {
+    "stop": 624,
+    "length": 16
+   },
+   "rescore_status": {
+    "ok": 640
+   },
+   "rescore_mismatches": 0,
+   "decode_mismatches": 0,
+   "results_file": "results/eval/b2-r2.jsonl",
+   "summary_row": "summary.csv",
+   "pass@1": 0.1953125,
+   "pass@8": 0.4294463869463869
+  },
+  "b2-r2-c5": {
+   "rollouts": "data/eval/b2-r2-c5/rollouts.jsonl",
+   "rollouts_sha256": "8127183c43b9b07a0cf2864cf3f9570eb1e5e04ac5e03e92c6ca4a0e4860469f",
+   "tasks": 40,
+   "completions": 640,
+   "hosts": {
+    "ASUS-ROG-GL553VE": 40
+   },
+   "git_commits": {
+    "52ab5b2c5a555022e110df83274fbf04d45c83e8": 40
+   },
+   "finish": {
+    "length": 14,
+    "stop": 626
+   },
+   "rescore_status": {
+    "ok": 640
+   },
+   "rescore_mismatches": 0,
+   "decode_mismatches": 0,
+   "results_file": null,
+   "summary_row": null,
+   "pass@1": 0.1890625,
+   "pass@8": 0.4137762237762238
+  },
+  "b2-r2-fresh": {
+   "rollouts": "data/eval/b2-r2-fresh/rollouts.jsonl",
+   "rollouts_sha256": "fc641171082301301bfbda921a26a10af36abc503dc94b40b403985b5a598815",
+   "tasks": 40,
+   "completions": 640,
+   "hosts": {
+    "ASUS-ROG-GL553VE": 40
+   },
+   "git_commits": {
+    "52ab5b2c5a555022e110df83274fbf04d45c83e8": 40
+   },
+   "finish": {
+    "stop": 628,
+    "length": 12
+   },
+   "rescore_status": {
+    "ok": 640
+   },
+   "rescore_mismatches": 0,
+   "decode_mismatches": 0,
+   "results_file": "results/eval/b2-r2-fresh.jsonl",
+   "summary_row": "summary.csv",
+   "pass@1": 0.196875,
+   "pass@8": 0.44280303030303025
+  },
+  "base": {
+   "rollouts": "data/eval/base/rollouts.jsonl",
+   "rollouts_sha256": "161431a45b2666d317656c4ab0b542d63cd023bb3954bd2936bfb5220ef41c59",
+   "tasks": 40,
+   "completions": 640,
+   "hosts": {
+    "ASUS-ROG-GL553VE": 40
+   },
+   "git_commits": {
+    "52ab5b2c5a555022e110df83274fbf04d45c83e8": 40
+   },
+   "finish": {
+    "stop": 614,
+    "length": 26
+   },
+   "rescore_status": {
+    "ok": 640
+   },
+   "rescore_mismatches": 0,
+   "decode_mismatches": 0,
+   "results_file": "results/eval/base.jsonl",
+   "summary_row": "summary.csv",
+   "pass@1": 0.1265625,
+   "pass@8": 0.25647435897435894
+  },
+  "dpo-r1": {
+   "rollouts": "data/eval/dpo-r1/rollouts.jsonl",
+   "rollouts_sha256": "2ae153908bd6370baaafe1da03795629e81231e1585f9d1733ac7731fe6c6ac3",
+   "tasks": 40,
+   "completions": 640,
+   "hosts": {
+    "ASUS-ROG-GL553VE": 40
+   },
+   "git_commits": {
+    "52ab5b2c5a555022e110df83274fbf04d45c83e8": 40
+   },
+   "finish": {
+    "stop": 607,
+    "length": 33
+   },
+   "rescore_status": {
+    "ok": 640
+   },
+   "rescore_mismatches": 0,
+   "decode_mismatches": 0,
+   "results_file": "results/eval/dpo-r1.jsonl",
+   "summary_row": "summary.csv",
+   "pass@1": 0.140625,
+   "pass@8": 0.2845901320901321
+  },
+  "dpo-r2": {
+   "rollouts": "data/eval/dpo-r2/rollouts.jsonl",
+   "rollouts_sha256": "07be353f194cf39cb69e72986b823fb83a303752464617eed3de1783d5578157",
+   "tasks": 40,
+   "completions": 640,
+   "hosts": {
+    "ASUS-ROG-GL553VE": 40
+   },
+   "git_commits": {
+    "52ab5b2c5a555022e110df83274fbf04d45c83e8": 40
+   },
+   "finish": {
+    "stop": 602,
+    "length": 38
+   },
+   "rescore_status": {
+    "ok": 640
+   },
+   "rescore_mismatches": 0,
+   "decode_mismatches": 0,
+   "results_file": "results/eval/dpo-r2.jsonl",
+   "summary_row": "summary.csv",
+   "pass@1": 0.1796875,
+   "pass@8": 0.3845337995337995
+  },
+  "dpo-r3": {
+   "rollouts": "data/eval/dpo-r3/rollouts.jsonl",
+   "rollouts_sha256": "7d0efd1570490e72a9d1e8e7ba874213920a042ec9a9d6683b6699e8115bff62",
+   "tasks": 40,
+   "completions": 640,
+   "hosts": {
+    "ASUS-ROG-GL553VE": 40
+   },
+   "git_commits": {
+    "249ec14b2fecdf750695ff7fb1aaf36858fee114-dirty": 40
+   },
+   "finish": {
+    "stop": 607,
+    "length": 33
+   },
+   "rescore_status": {
+    "ok": 640
+   },
+   "rescore_mismatches": 0,
+   "decode_mismatches": 0,
+   "results_file": "results/eval/dpo-r3.jsonl",
+   "summary_row": "bonus.csv",
+   "pass@1": 0.24375,
+   "pass@8": 0.4463442113442113
+  },
+  "naive-r1": {
+   "rollouts": "data/eval/naive-r1/rollouts.jsonl",
+   "rollouts_sha256": "13f901197f938cc6ca597a6f986a37813d35d8131f61a22ce553156eb97671e7",
+   "tasks": 40,
+   "completions": 640,
+   "hosts": {
+    "ASUS-ROG-GL553VE": 40
+   },
+   "git_commits": {
+    "52ab5b2c5a555022e110df83274fbf04d45c83e8": 40
+   },
+   "finish": {
+    "stop": 586,
+    "length": 54
+   },
+   "rescore_status": {
+    "ok": 640
+   },
+   "rescore_mismatches": 0,
+   "decode_mismatches": 0,
+   "results_file": "results/eval/naive-r1.jsonl",
+   "summary_row": "summary.csv",
+   "pass@1": 0.121875,
+   "pass@8": 0.29925213675213674
+  }
+ },
+ "failures": [],
+ "pass": true
+}

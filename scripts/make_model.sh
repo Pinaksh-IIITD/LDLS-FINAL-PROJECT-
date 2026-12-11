@@ -22,7 +22,7 @@ fi
 build/bin/llama-quantize "$f16" "$out" Q4_K_M 2>&1 | grep -E "model size|quant size"
 
 touch models/models.lock
-grep -v "  $out\$" models/models.lock > models/models.lock.tmp || true
+grep -v "  $out\$" models/models.lock > models/models.lock.tmp || [ $? -eq 1 ]
 sha256sum "$out" >> models/models.lock.tmp
 mv models/models.lock.tmp models/models.lock
 sha256sum "$hf/model.safetensors" "$f16"

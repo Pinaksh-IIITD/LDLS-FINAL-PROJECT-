@@ -1,0 +1,2 @@
+INFO:lora-to-gguf:Model successfully exported to adapters/dpo-r3.gguf
+ecebf961ab0444ab73bfcef6679ba0069b0cbd3752b131ce5e794f7d8f1732b6  adapters/dpo-r3.gguf

@@ -5,6 +5,7 @@ import argparse
 import csv
 import glob
 import json
+import math
 import re
 import sys
 from pathlib import Path
@@ -36,6 +37,10 @@ def load(path):
     return json.loads(path.read_text()) if path.is_file() else None
 
 
+def rate(r):
+    return int(r["rollouts"]) * 3600 / float(r["wall_s"])
+
+
 def timing_rows(out, res):
     path = res / "timing.csv"
     if not path.is_file():
@@ -47,25 +52,26 @@ def timing_rows(out, res):
     for mode in ["naive", "a1"]:
         if mode in first:
             r = first[mode]
-            out[f"{mode}.rph"] = fmt(float(r["rollouts_per_hour"]), 0)
+            out[f"{mode}.rph"] = fmt(rate(r), 0)
             out[f"{mode}.prefill"] = fmt(float(r["prefill_tokens_per_task"]), 0)
             out[f"{mode}.decode"] = fmt(float(r["decode_tok_s"]), 1)
             out[f"{mode}.rss"] = fmt(float(r["peak_rss_mb"]), 0)
             out[f"{mode}.tasks"] = r["tasks"]
             out[f"{mode}.rollouts"] = r["rollouts"]
     # The A1 + A2 row and the A1 rows just before and after it, so that the table and the timing plot read one file.
+    # Rates come from rollouts and wall_s, not from the one-decimal rollouts_per_hour column, so each is rounded once.
     for i, r in enumerate(rows):
         if r["mode"] == "a1+a2":
             before = next((x for x in reversed(rows[:i]) if x["mode"] == "a1"), None)
             after = next((x for x in rows[i + 1:] if x["mode"] == "a1"), None)
             for key, x in [("a2", r), ("a2.base", before)]:
                 if x:
-                    out[f"{key}.rph"] = fmt(float(x["rollouts_per_hour"]), 0)
+                    out[f"{key}.rph"] = fmt(rate(x), 0)
                     out[f"{key}.prefill"] = fmt(float(x["prefill_tokens_per_task"]), 0)
                     out[f"{key}.decode"] = fmt(float(x["decode_tok_s"]), 1)
                     out[f"{key}.rss"] = fmt(float(x["peak_rss_mb"]), 0)
             if after:
-                out["a2.after.rph"] = fmt(float(after["rollouts_per_hour"]), 0)
+                out["a2.after.rph"] = fmt(rate(after), 0)
             break
 
 
@@ -190,6 +196,40 @@ def health(out, res):
             faults.append(int(m.group(1)))
     if faults:
         out["runs.majflt"] = str(max(faults))
+    health_log = res / "sampler" / "runs" / "a1-7dec.health"
+    if health_log.is_file():
+        swap = re.findall(r"^(?:before|after): .*pswp_in_out=\d+,(\d+)", health_log.read_text(), re.MULTILINE)
+        if len(swap) == 2:
+            out["a1.system.swapouts"] = fmt(int(swap[1]) - int(swap[0]), 0)
+
+
+def rerun(out, res):
+    # The timing rerun of 10 Dec (same binary, shard and settings as the table), with the system swap counters
+    # read before and after each run. Keys only when all three runs finished and their records are complete.
+    rates, swapped, faults, rss = {}, [0, 0], [], []
+    for key, tag in [("naive", "naive-10dec"), ("a1", "a1-10dec"), ("a2", "a2-10dec")]:
+        base = res / "sampler" / "runs" / tag
+        stats, health_log, time_log = load(f"{base}.stats.json"), Path(f"{base}.health"), Path(f"{base}.time")
+        if not (stats and health_log.is_file() and time_log.is_file()):
+            return
+        text = health_log.read_text()
+        counters = re.findall(r"^(?:before|after): .*pswp_in_out=(\d+),(\d+)", text, re.MULTILINE)
+        if len(counters) != 2 or not re.search(r"^after: .*rc=0\b", text, re.MULTILINE):
+            return
+        for i in range(2):
+            swapped[i] += int(counters[1][i]) - int(counters[0][i])
+        t = time_log.read_text()
+        faults.append(int(re.search(r"Major \(requiring I/O\) page faults: (\d+)", t).group(1)))
+        rss.append(int(re.search(r"Maximum resident set size \(kbytes\): (\d+)", t).group(1)))
+        rates[key] = stats["rollouts"] * 3600 / stats["wall_s"]
+    for key, v in rates.items():
+        out[f"rerun.{key}.rph"] = fmt(v, 0)
+    out["rerun.speedup"] = fmt(rates["a1"] / rates["naive"], 2)
+    out["rerun.a2.gain"] = fmt(rates["a2"] / rates["a1"], 2)
+    out["rerun.swapins"] = fmt(swapped[0], 0)
+    out["rerun.swapouts"] = fmt(swapped[1], 0)
+    out["rerun.majflt"] = str(max(faults))
+    out["rerun.rss"] = fmt(max(rss) / 1024, 0)
 
 
 def c1(out, res):
@@ -222,6 +262,18 @@ def c5(out, res):
         return
     out["c5.adapters"] = str(len(rows))
     out["c5.prompts"] = str(rows[0]["prompts"])
+    for r in rows:
+        if r.get("adapter") in {"dpo-r1", "b2-r1", "naive-r1"}:
+            out[f"c5.{r['adapter']}.ident"] = str(r["identical"])
+    shift = load(res / "c5" / "shift-5rows-float32-reference.json")
+    if shift:
+        f16 = shift["gguf"]["llama-3.2-1b-instruct-f16.gguf"]
+        pilots = [f16[name] for name in ("dpo-r1", "b2-r1")]
+        corr = min(row["vs_hf"]["exact"]["corr"] for row in pilots)
+        out["c5.shift.corr.floor"] = fmt(math.floor(corr * 10000) / 10000, 4)
+        out["c5.shift.tasks"] = str(len(shift["tasks"]))
+        out["c5.shift.tokens"] = str(shift["tokens"])
+        out["c5.shift.top1.min"] = fmt(min(row["top1_agreement_vs_hf"]["exact"] for row in pilots), 1)
     ident = [r["identical"] for r in rows]
     top1 = [100 * r["top1_agreement"] for r in rows]
     pg = [r["ppl_gguf"] for r in rows]
@@ -247,6 +299,20 @@ def c5(out, res):
         out["c5.merge.kept.min"], out["c5.merge.kept.max"] = fmt(min(kept), 0), fmt(max(kept), 0)
 
 
+def c5_controls(out, res):
+    # The diagnostic greedy controls of C5 for b2-r1 (checks/c5_roundtrip/controls.py): GGUF + LoRA on the f16 and on
+    # the Q4_K_M base against the unmerged float32 HF model, and the bf16-merged HF model against the float32 one.
+    ctl = load(res / "c5" / "diag-greedy" / "b2-r1.controls.json")
+    if not ctl:
+        return
+    for key, name in [("f16", "f16_lora_vs_exact"), ("q4", "q4_lora_vs_exact")]:
+        out[f"c5.ctl.{key}.ident"] = str(ctl[name]["identical"])
+        out[f"c5.ctl.{key}.top1"] = fmt(100 * ctl[name]["top1_agreement"], 1)
+    out["c5.ctl.merge.ident"] = str(ctl["merged_bf16_vs_exact_hf_only"]["identical"])
+    out["c5.ctl.repeat.ident"] = str(ctl["q4_lora_repeat"]["identical"])
+    out["c5.ctl.tokens"] = fmt(ctl["f16_lora_vs_exact"]["sample_tokens"], 0)
+
+
 def tex(numbers):
     lines = ["% Written by sampler/report_numbers.py; do not edit by hand.",
              "\\def\\sm#1{\\ifcsname sm@#1\\endcsname\\csname sm@#1\\endcsname\\else\\errmessage{sampler number #1 missing}\\fi}"]
@@ -270,9 +336,11 @@ def main():
     q4(out, runs, load(res / "sampler" / "roofline.json"), model_bytes, gflop_per_token(root / "models" / "hf" / "config.json"))
     bench(out, res)
     health(out, res)
+    rerun(out, res)
     a2(out, runs, load(res / "sampler" / "a2-summary.json"))
     c1(out, res)
     c5(out, res)
+    c5_controls(out, res)
     (root / "sampler").mkdir(parents=True, exist_ok=True)
     (root / "sampler" / "numbers.json").write_text(json.dumps(out, indent=1) + "\n")
     (root / "sampler" / "numbers.tex").write_text(tex(out))

@@ -1,0 +1,39 @@
+{
+ "rows": 1,
+ "checked": [
+  {
+   "task_id": "T05-01",
+   "same": {
+    "prompt_ids": true,
+    "token_ids": true,
+    "behavior_logprobs": true,
+    "finish": true,
+    "completions": true
+   },
+   "sampler_same": {
+    "model_sha256": true,
+    "adapter": true,
+    "adapter_sha256": true,
+    "temperature": true,
+    "top_k": true,
+    "top_p": true,
+    "min_p": true,
+    "repeat_penalty": true,
+    "G": true,
+    "max_tokens": true,
+    "round": true,
+    "seed": true,
+    "mode": true,
+    "a2": true,
+    "prompt_variant": true,
+    "threads": true,
+    "host": true
+   },
+   "max_abs_logprob_diff": 0.0,
+   "tokens": 3031,
+   "new_commit": "249ec14b2fecdf750695ff7fb1aaf36858fee114",
+   "stored_commit": "52ab5b2c5a555022e110df83274fbf04d45c83e8"
+  }
+ ],
+ "pass": true
+}

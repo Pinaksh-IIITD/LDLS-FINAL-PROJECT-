@@ -1,0 +1,30 @@
+==========================================
+SLURM_CLUSTER_NAME = paramprabha
+SLURM_JOB_ACCOUNT = nsmext
+SLURM_JOB_ID = 820739
+SLURM_JOB_NAME = pk-q-prepass
+SLURM_JOB_NODELIST = rpgpu005
+SLURM_JOB_USER = ldls-iiitd
+SLURM_JOB_UID = 52385
+SLURM_JOB_PARTITION = gpu
+SLURM_TASK_PID = 955217
+SLURM_SUBMIT_DIR = /scratch/ldls-iiitd/ldls2026/group_5/pk-qlora-feas/r1
+SLURM_CPUS_ON_NODE = 8
+SLURM_NTASKS = 
+SLURM_TASK_PID = 955217
+==========================================
+job 820739 on rpgpu005 at 2026-12-11T04:23:07+05:30
+NVIDIA A100 80GB PCIe, 81920 MiB
+NVIDIA A100 80GB PCIe, 81920 MiB
+392782e9769ee92ff100f8fd091b67fc320e895ed4690fc2282464e8aa10aec0  qjob.sh
+d1005f11cac7002772f9c207cda43434392b0ecaa6efafb7cd950bd9c029a554  rl/common.py
+4ea4117ce59a05eb79e7301b2b14d53b034be209ea075a8d13cdcd81e9d2d301  rl/losses.py
+834bf5bda9d6f1a5c80d365b94aaee0c345b7ca2e0a9a2352eb3481d4b59ef73  rl/prepass.py
+131bd86519e34940d5bde9ce505b7f50877f746e80750bc315f8fa4260e5dc22  rl/train.py
+torch 2.6.0+cu124 bitsandbytes 0.50.2
+TIMING load_policy 7.56 s quant=qlora
+QUANT {"quant_method": "QuantizationMethod.BITS_AND_BYTES", "load_in_4bit": "True", "bnb_4bit_quant_type": "nf4", "bnb_4bit_compute_dtype": "bfloat16", "bnb_4bit_use_double_quant": "True"} Linear4bit layers 112
+wrote data/r0/prepass-base-nf4.jsonl: 212 tasks, 194584 tokens, policy base, device cuda
+TIMING prepass 36.83 s for 194584 tokens = 5283 tokens/s
+MEMORY peak 3.94 GiB
+done at 2026-12-11T04:26:00+05:30

@@ -32,7 +32,7 @@ step "2. exp/score.py"
 step "3. exp/mine_pairs.py"
 "$py" exp/mine_pairs.py "$C/data/r0/rollouts.jsonl" --out "$C/data/r0/pairs.jsonl"
 "$py" tools/validate.py "$C/data/r0/pairs.jsonl" --rollouts "$C/data/r0/rollouts.jsonl"
-pairs=$(grep -c . "$C/data/r0/pairs.jsonl" || true)
+pairs=$(grep -c . "$C/data/r0/pairs.jsonl" || [ $? -eq 1 ])
 if [ "$pairs" -lt 1 ]; then
     echo "no DPO pair from shard $shard: move the fixture to the next shard (PLAN.md I2)" >&2
     exit 1

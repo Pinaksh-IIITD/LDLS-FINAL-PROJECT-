@@ -1,0 +1,6 @@
+c0e04b66a002472521e7ea8e9506c65d0c09b9dcd4111b46c1a1235ae7f96228  adapters/dpo-r1-nf4/adapter_model.safetensors
+290de6686fddee9c715dc48d4a01430480568458bc88668b9e73437e74c2d74b  adapters/dpo-r1-nf4.gguf
+e195a4ac4d3a0c53bf6e32d5c61d9492a88940583db2cc2586944be1537cbea6  data/eval/dpo-r1-nf4/parts/shard-1.jsonl
+3f585f6995de31995404903ef5d2b2d003080500d86c2810512826a6dc8db8b2  data/eval/dpo-r1-nf4/parts/shard-2.jsonl
+8a294033b2a9c9f6528b262ba33bb10f3e07d3c83bf01d38d56f1541199173bb  data/eval/dpo-r1-nf4/parts/shard-3.jsonl
+5179dc263e51aef6287ab60e440c7a63f66972d1b6f71424df5e825c48eabd60  data/eval/dpo-r1-nf4/rollouts.jsonl

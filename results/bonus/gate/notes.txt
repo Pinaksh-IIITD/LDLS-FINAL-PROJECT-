@@ -1,0 +1,3 @@
+2026-12-10T07:59:15+05:30 stopped shift.py dpo-r2 (started about 07:40) after it overlapped the round-2 sampler from 07:55; the hand-off rule forbids C5 beside the sampler (peak RSS 4.5 GB). Rerun alone after sampling.
+2026-12-10T08:36:10+05:30 moved the bonus C1 files from results/c1 to results/bonus/gate/c1 (results/c1/*.json feeds the main report's C1 numbers)
+2026-12-10T08:47:31+05:30 preregistration.md recorded before dpo-r3 exists (no adapters/dpo-r3*, data/eval/dpo-r3, results/eval/dpo-r3.jsonl or bonus.csv): sha256 317b3149b76116718dadaaa5106f81572693beb132ea633f4c0d1ee74d5d372a

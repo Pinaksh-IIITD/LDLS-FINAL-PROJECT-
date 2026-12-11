@@ -51,8 +51,8 @@ def made_up_results(root):
         "mode,tasks,rollouts,wall_s,rollouts_per_hour,prefill_tokens_per_task,decode_tok_s,peak_rss_mb,threads,host,date\n"
         "naive,2,16,100.0,576.0,400.0,10.0,1000,4,h,2026-12-07\n"
         "a1,2,16,40.0,1440.0,20.0,20.0,1000,4,h,2026-12-07\n"
-        "a1,2,16,40.0,1431.5,20.0,20.0,1000,4,h,2026-12-09\n"
-        "a1+a2,2,16,20.0,2880.5,20.0,19.0,1010,4,h,2026-12-09\n"
+        "a1,2,16,40.25,1431.1,20.0,20.0,1000,4,h,2026-12-09\n"
+        "a1+a2,2,120,235.88,1831.5,20.0,19.0,1010,4,h,2026-12-09\n"
         "a1,2,16,45.0,1280.0,20.0,18.0,1000,4,h,2026-12-09\n")
     naive = {"tasks": 2, "rollouts": 16, "shared_prefix": 0, "wall_s": 100.0, "prefill_s": 60.0, "decode_s": 40.0, "rollouts_per_hour": 576.0, "prefill_tokens_per_task": 400.0,
              "decode_tok_s": 10.0, "decoded": 400, "steps": 400, "tokens_per_rollout": 26.0, "truncated": 0.0, "peak_rss_mb": 1000}
@@ -69,6 +69,9 @@ def made_up_results(root):
     (res / "sampler" / "runs").mkdir()
     (res / "sampler" / "runs" / "x.time").write_text("\tMajor (requiring I/O) page faults: 3\n")
     (res / "sampler" / "runs" / "y.time").write_text("\tMajor (requiring I/O) page faults: 0\n")
+    (res / "sampler" / "runs" / "a1-7dec.health").write_text(
+        "before: temp_c=54 pswp_in_out=100,300\n"
+        "after: temp_c=71 pswp_in_out=200,1534\n")
     (res / "sampler" / "batched-bench-1.txt").write_text(BENCH)
     run_a1 = {"format_ok": 0.9, "mean_reward": 0.2, "format_fail": 2, "format_fail_at_limit": 2, "format_fail_in_block": 2}
     run_a2 = {"format_ok": 1.0, "mean_reward": 0.25, "mask_ms_per_token": 0.5, "grammar_states": 7, "format_fail": 0,
@@ -84,9 +87,18 @@ def made_up_results(root):
                                                    "mean_abs_diff": 0.01})
     write_json(res / "c1" / "a2-main.json", {"mode": "a1+a2", "layout": "same", "tokens": 50, "completions": 3,
                                              "max_abs_diff": 0.0})
-    write_json(res / "c5" / "m.merged-bf16.json", {"prompts": 20, "identical": 1, "top1_agreement": 0.9, "ppl_gguf": 3.6,
-                                                   "ppl_hf": 3.7, "base": {"identical": 2, "top1_agreement": 0.91,
-                                                                           "ppl_gguf": 3.5, "ppl_hf": 3.6}})
+    write_json(res / "c5" / "m.merged-bf16.json",
+               {"adapter": "b2-r1", "prompts": 20, "identical": 1, "top1_agreement": 0.9, "ppl_gguf": 3.6,
+                "ppl_hf": 3.7, "base": {"identical": 2, "top1_agreement": 0.91, "ppl_gguf": 3.5, "ppl_hf": 3.6}})
+    for name, identical in [("dpo-r1", 0), ("naive-r1", 2)]:
+        write_json(res / "c5" / f"{name}.merged-bf16.json",
+                   {"adapter": name, "prompts": 20, "identical": identical, "top1_agreement": 0.9,
+                    "ppl_gguf": 3.6, "ppl_hf": 3.7})
+    write_json(res / "c5" / "shift-5rows-float32-reference.json",
+               {"tasks": ["T01-01", "T02-01"], "tokens": 50, "gguf": {"llama-3.2-1b-instruct-f16.gguf": {
+                   "dpo-r1": {"vs_hf": {"exact": {"corr": 0.99998}}, "top1_agreement_vs_hf": {"exact": 1.0}},
+                   "b2-r1": {"vs_hf": {"exact": {"corr": 0.99985}}, "top1_agreement_vs_hf": {"exact": 1.0}},
+               }}})
     write_json(res / "c5" / "merge_loss.json", {"base_safetensors_sha256": "x", "m": {"kept_share": 0.125},
                                                 "n": {"kept_share": 0.336}})
     write_json(res / "c5" / "gguf_tensors.json", {"m": {"max_abs_diff": 0.0, "gguf_tensors": 224},
@@ -105,13 +117,17 @@ def test_report_numbers_from_made_up_results(tmp_path):
     assert (n["q4.speedup.repeat"], n["a1.prefix"], n["a1.suffix"]) == ("2.00", "40", "10")
     assert (n["model.gflop"], n["roof.fma.gflops"], n["roof.fma.tps"], n["runs.majflt"]) == ("0.02", "400", "25{,}000", "3")
     assert (n["a2.speedup"], n["a2.token.cut"], n["a2.steps.cut"], n["a2.dreward"]) == ("2.00", "50", "50", "+0.050")
-    assert (n["a2.rph"], n["a2.base.rph"], n["a2.after.rph"], n["a2.rss"], n["a1.rph"]) == ("2{,}880", "1{,}432", "1{,}280", "1{,}010", "1{,}440")
+    assert (n["a2.rph"], n["a2.base.rph"], n["a2.after.rph"], n["a2.rss"], n["a1.rph"]) == ("1{,}831", "1{,}431", "1{,}280", "1{,}010", "1{,}440")
     assert (n["a2.n"], n["a2.prefix"], n["a2.parted.mask"], n["a2.parted.batch"], n["a2.same.reward"]) == ("16", "10", "2", "4", "15")
     assert n["a2.parted.lp"] == "-7.0"
     assert (n["a2.fail"], n["a2.base.fail"], n["a2.format"], n["logz.stop.share"]) == ("0", "2", "100.0", "60.0")
     assert (n["c1.same.max"], n["c1.full.max"], n["c1.a2.max"], n["c1.a2.tokens"], n["c1.a2.completions"]) == ("0", "0.50", "0", "50", "3")
     assert (n["c5.top1.min"], n["c5.base.top1"], n["c5.tensor.count"], n["c5.tensor.adapters"]) == ("90.0", "91.0", "224", "2")
     assert (n["c5.merge.kept.min"], n["c5.merge.kept.max"]) == ("12", "34")
+    assert (n["a1.system.swapouts"], n["c5.b2-r1.ident"]) == ("1{,}234", "1")
+    assert (n["c5.dpo-r1.ident"], n["c5.naive-r1.ident"]) == ("0", "2")
+    assert (n["c5.shift.corr.floor"], n["c5.shift.top1.min"]) == ("0.9998", "1.0")
+    assert (n["c5.shift.tasks"], n["c5.shift.tokens"]) == ("2", "50")
     tex = (tmp_path / "sampler" / "numbers.tex").read_text()
     assert "\\csname sm@q4.speedup\\endcsname{2.50}" in tex
 
@@ -176,3 +192,47 @@ def test_log_z_from_the_unmasked_rescore(tmp_path):
     path.write_text("\n".join(lines[:-1] + ["A,1,-0.7,-0.5"]) + "\n")
     with pytest.raises(SystemExit):
         a2_summary.token_log_z(path, rows)
+
+
+def made_up_rerun(root, rc=0):
+    runs = root / "results" / "sampler" / "runs"
+    for tag, wall in [("naive-10dec", 1200.0), ("a1-10dec", 400.0), ("a2-10dec", 250.0)]:
+        write_json(runs / f"{tag}.stats.json", {"rollouts": 120, "wall_s": wall})
+        (runs / f"{tag}.health").write_text("before: temp_c=40 pswp_in_out=10,20 waited_s=0\n"
+                                            f"after: temp_c=60 pswp_in_out=15,20 throttle=0 rc={rc}\n")
+        (runs / f"{tag}.time").write_text("\tMaximum resident set size (kbytes): 1536000\n"
+                                          "\tMajor (requiring I/O) page faults: 1\n")
+
+
+def test_report_numbers_rerun_keys(tmp_path):
+    made_up_results(tmp_path)
+    made_up_rerun(tmp_path)
+    p = run("report_numbers.py", "--root", tmp_path)
+    assert p.returncode == 0, p.stdout + p.stderr
+    n = json.loads((tmp_path / "sampler" / "numbers.json").read_text())
+    assert (n["rerun.naive.rph"], n["rerun.a1.rph"], n["rerun.a2.rph"]) == ("360", "1{,}080", "1{,}728")
+    assert (n["rerun.speedup"], n["rerun.a2.gain"], n["rerun.swapins"], n["rerun.swapouts"]) == ("3.00", "1.60", "15", "0")
+    assert (n["rerun.majflt"], n["rerun.rss"]) == ("1", "1{,}500")
+
+
+def test_report_numbers_leaves_out_the_rerun_if_a_run_failed(tmp_path):
+    made_up_results(tmp_path)
+    made_up_rerun(tmp_path, rc=1)
+    p = run("report_numbers.py", "--root", tmp_path)
+    assert p.returncode == 0, p.stdout + p.stderr
+    n = json.loads((tmp_path / "sampler" / "numbers.json").read_text())
+    assert not [k for k in n if k.startswith("rerun.")]
+
+
+def test_report_numbers_c5_control_keys(tmp_path):
+    made_up_results(tmp_path)
+    ctl = {"f16_lora_vs_exact": {"identical": 20, "top1_agreement": 1.0, "sample_tokens": 2252},
+           "q4_lora_vs_exact": {"identical": 1, "top1_agreement": 0.9123, "sample_tokens": 2252},
+           "merged_bf16_vs_exact_hf_only": {"identical": 7}, "q4_lora_repeat": {"identical": 20}}
+    write_json(tmp_path / "results" / "c5" / "diag-greedy" / "b2-r1.controls.json", ctl)
+    p = run("report_numbers.py", "--root", tmp_path)
+    assert p.returncode == 0, p.stdout + p.stderr
+    n = json.loads((tmp_path / "sampler" / "numbers.json").read_text())
+    assert (n["c5.ctl.f16.ident"], n["c5.ctl.f16.top1"], n["c5.ctl.q4.ident"], n["c5.ctl.q4.top1"]) == ("20", "100.0", "1", "91.2")
+    assert (n["c5.ctl.merge.ident"], n["c5.ctl.repeat.ident"], n["c5.ctl.tokens"]) == ("7", "20", "2{,}252")
+    assert n["c5.b2-r1.ident"] == "1"

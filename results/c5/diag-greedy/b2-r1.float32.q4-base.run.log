@@ -1,0 +1,27 @@
+start 10 Dec 17:45:30
+Hugging Face outputs reused from results/c5/diag-greedy/hf-b2-r1.float32.json
+{"adapter": "b2-r1", "reference": "float32", "route": "lora", "identical": 0, "prompts": 20, "agreement_rate": 0.0, "mean_prefix_share": 0.18152210605196642, "top1_agreement": 0.9116341030195382, "ppl_gguf": 3.6533769608910824, "ppl_hf": 3.8208889262938084, "ppl_behavior": 3.6119760247856156}
+	Command being timed: ".venv/bin/python checks/c5_roundtrip/c5.py b2-r1 --reference float32 --out-dir results/c5/diag-greedy --hf-cache results/c5/diag-greedy/hf-b2-r1.float32.json"
+	User time (seconds): 1234.53
+	System time (seconds): 2.32
+	Percent of CPU this job got: 385%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 5:20.46
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 1817428
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 177
+	Minor (reclaiming a frame) page faults: 471559
+	Voluntary context switches: 133529
+	Involuntary context switches: 18771
+	Swaps: 0
+	File system inputs: 2864
+	File system outputs: 388
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+exit 0 at 17:50:50

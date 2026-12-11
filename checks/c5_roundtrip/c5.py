@@ -8,15 +8,23 @@
 # --reference float32 (a diagnostic): the bfloat16 checkpoint weights (float32 weights need about 7.8 GB, over the
 #   4.5 GB limit), float32 compute and the adapter unmerged in float32 (hf_ref.py): the exact merged function
 #   W x + (alpha / r) B A x, as llama.cpp computes it.
-# Writes results/c5/NAME.REFERENCE.json and .jsonl (REFERENCE merged-bf16 or float32).
+# --base-gguf FILE (a diagnostic): another base GGUF for the --lora route, for example the f16 base, to separate the
+#   quantization of the base from the conversion and application of the adapter; it needs its own --out-dir.
+# --hf-cache FILE (a diagnostic): keeps the Hugging Face outputs, and reuses them when the adapter, reference, sample
+#   and settings are the same, so two bases can be compared with one Hugging Face run.
+# The Hugging Face greedy run also records, at every step, the gap between its two most likely tokens (nats), and each
+# prompt whose outputs differ records that gap at the first different token.
+# Writes results/c5/NAME.REFERENCE.json and .jsonl (REFERENCE merged-bf16 or float32; with --base-gguf, the base name is
+# added).
 # Usage: c5.py NAME [--reference merged_bf16|float32] [--route lora|merge] [--rollouts FILE] [--n 20] [--max 384]
-#        [--threads 4] [--with-base]
+#        [--threads 4] [--with-base] [--base-gguf FILE --out-dir DIR] [--hf-cache FILE]
 import argparse
 import csv
 import hashlib
 import json
 import math
 import os
+import statistics
 import subprocess
 import sys
 import tempfile
@@ -39,6 +47,8 @@ ap.add_argument("--max", type=int, default=384)
 ap.add_argument("--threads", type=int, default=4)
 ap.add_argument("--with-base", action="store_true", help="also compare the base GGUF with the base HF model")
 ap.add_argument("--out-dir", default=str(root / "results" / "c5"))
+ap.add_argument("--base-gguf", default=str(base_gguf))
+ap.add_argument("--hf-cache")
 args = ap.parse_args()
 
 
@@ -122,9 +132,11 @@ def run_hf(items, adapter):
                 lg = torch.cat([first, logits(rest.last_hidden_state[0])])
                 cache.crop(n)
             lps = torch.log_softmax(lg.double(), dim=-1).gather(1, torch.tensor(x["score_ids"])[:, None])[:, 0]
-            greedy = []
+            greedy, margins = [], []
             last = first[0]
             while len(greedy) < args.max:
+                top = torch.topk(torch.log_softmax(last.double(), dim=-1), 2).values
+                margins.append(float(top[0] - top[1]))
                 y = int(torch.argmax(last))
                 greedy.append(y)
                 if y in eog:
@@ -132,7 +144,7 @@ def run_hf(items, adapter):
                 step = model.model(torch.tensor([[y]]), past_key_values=cache, use_cache=True)
                 cache = step.past_key_values
                 last = logits(step.last_hidden_state[0, -1:])[0]
-            out.append({"id": x["id"], "greedy_ids": greedy, "score_lps": lps.tolist(),
+            out.append({"id": x["id"], "greedy_ids": greedy, "margins": margins, "score_lps": lps.tolist(),
                         "score_top1": torch.argmax(lg, dim=-1).tolist()})
             print(f"[{k + 1}/{len(items)}] {x['id']}  {len(greedy)} greedy tokens (HF)", file=sys.stderr)
     return out
@@ -155,8 +167,11 @@ def compare(items, gguf, hf):
         same = 0
         while same < min(len(a), len(b)) and a[same] == b[same]:
             same += 1
+        gap = h["margins"][same] if a != b and same < len(h.get("margins", [])) else None
         per.append({"id": x["id"], "identical": a == b, "first_diff": None if a == b else same,
-                    "prefix_share": same / max(len(a), len(b), 1), "gguf_ids": a, "hf_ids": b})
+                    "prefix_share": same / max(len(a), len(b), 1), "hf_margin_at_diff": gap, "gguf_ids": a, "hf_ids": b})
+    gaps = [p["hf_margin_at_diff"] for p in per if p["hf_margin_at_diff"] is not None]
+    every = [m for h in hf for m in h.get("margins", [])]
     return per, {
         "prompts": len(per),
         "identical": sum(p["identical"] for p in per),
@@ -166,7 +181,24 @@ def compare(items, gguf, hf):
         "ppl_hf": ppl([h["score_lps"] for h in hf]),
         "top1_agreement": top1(gguf, hf),
         "sample_tokens": sum(len(x["score_ids"]) for x in items),
+        "hf_median_margin": statistics.median(every) if every else None,
+        "hf_median_margin_at_diff": statistics.median(gaps) if gaps else None,
+        "hf_steps_below_margin_0.1": sum(m < 0.1 for m in every) / len(every) if every else None,
     }
+
+
+def hf_outputs(items, adapter, key):
+    cache = Path(args.hf_cache) if args.hf_cache else None
+    if cache and cache.exists():
+        saved = json.loads(cache.read_text())
+        if saved["key"] == key:
+            print(f"Hugging Face outputs reused from {cache}", file=sys.stderr)
+            return saved["outputs"]
+    out = run_hf(items, adapter)
+    if cache:
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        cache.write_text(json.dumps({"key": key, "outputs": out}) + "\n")
+    return out
 
 
 items = pick_rows()
@@ -175,8 +207,11 @@ adapter_dir = root / "adapters" / args.name
 weights = adapter_dir / "adapter_model.safetensors"
 if not weights.exists():
     fail(f"missing {weights}")
+diag_base = Path(args.base_gguf).resolve() != base_gguf.resolve()
+if diag_base and (args.route != "lora" or Path(args.out_dir).resolve() == (root / "results" / "c5").resolve()):
+    fail("--base-gguf is a diagnostic of the --lora route and needs its own --out-dir")
 if args.route == "lora":
-    model, lora = base_gguf, root / "adapters" / f"{args.name}.gguf"
+    model, lora = Path(args.base_gguf).resolve(), root / "adapters" / f"{args.name}.gguf"
 else:
     model, lora = root / "models" / f"{args.name}-merged-Q4_K_M.gguf", None
 gguf_file = lora or model
@@ -191,10 +226,14 @@ if not records or (records[-1]["gguf_sha256"], records[-1]["weights_sha256"], re
     fail(f"{gguf_file.name} is not the latest conversion of the current adapters/{args.name} weights and config "
          f"(models/conversions.csv)")
 
-per, summary = compare(items, run_gguf(items, model, lora), run_hf(items, adapter_dir))
+key = {"adapter": args.name, "weights_sha256": weights_sha, "config_sha256": config_sha, "reference": args.reference,
+       "rollouts_sha256": sha256(args.rollouts), "n": args.n, "max": args.max, "threads": args.threads}
+per, summary = compare(items, run_gguf(items, model, lora), hf_outputs(items, adapter_dir, key))
 result = {
     "check": "C5", "adapter": args.name, "route": args.route, "gguf": str(gguf_file.relative_to(root)),
-    "gguf_sha256": gguf_sha, "weights_sha256": weights_sha, "config_sha256": config_sha, "base_gguf_sha256": sha256(base_gguf),
+    "gguf_sha256": gguf_sha, "weights_sha256": weights_sha, "config_sha256": config_sha,
+    "base_gguf": os.path.relpath(model if args.route == "lora" else base_gguf, root),
+    "base_gguf_sha256": sha256(model if args.route == "lora" else base_gguf), "diagnostic_base": diag_base,
     "reference": args.reference, "hf_dtype": {"merged_bf16": "bfloat16, adapter merged into the bfloat16 weights, float32 logits",
                                               "float32": "bfloat16 weights, float32 compute, adapter unmerged in float32"}[args.reference],
     "rollouts": os.path.relpath(Path(args.rollouts).resolve(), root), "rollouts_sha256": sha256(args.rollouts),
@@ -204,14 +243,14 @@ result = {
     "ppl_behavior": ppl([x["behavior_lps"] for x in items]),
 }
 if args.with_base:
-    base_per, base_summary = compare(items, run_gguf(items, base_gguf, None), run_hf(items, None))
+    base_per, base_summary = compare(items, run_gguf(items, model if args.route == "lora" else base_gguf, None), run_hf(items, None))
     result["base"] = base_summary
     for p, b in zip(per, base_per):
         p["base_identical"] = b["identical"]
 
 out_dir = Path(args.out_dir)
 out_dir.mkdir(parents=True, exist_ok=True)
-stem = f"{args.name}.{args.reference.replace('_', '-')}"
+stem = f"{args.name}.{args.reference.replace('_', '-')}" + (f".{model.stem}" if diag_base else "")
 (out_dir / f"{stem}.json").write_text(json.dumps(result, indent=1) + "\n")
 (out_dir / f"{stem}.jsonl").write_text("".join(json.dumps(p) + "\n" for p in per))
 print(json.dumps({k: result[k] for k in ["adapter", "reference", "route", "identical", "prompts", "agreement_rate",

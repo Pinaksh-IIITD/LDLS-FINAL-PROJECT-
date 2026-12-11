@@ -1,0 +1,102 @@
+start 2026-12-10T07:55:03+05:30 on ASUS-ROG-GL553VE, commit 249ec14b2fecdf750695ff7fb1aaf36858fee114
+models/llama-3.2-1b-instruct-Q4_K_M.gguf: OK
+adapters/dpo-r1.gguf: OK
+adapters/b2-r1.gguf: OK
+adapters/naive-r1.gguf: OK
+adapters/dpo-r2.gguf: OK
+adapters/b2-r2.gguf: OK
+adapters/b2-r2-fresh.gguf: OK
+adapters/b2-r2-c5.gguf: OK
+shard 1/3 done at 2026-12-10T08:34:21+05:30: 	Elapsed (wall clock) time (h:mm:ss or m:ss): 39:14.35 	Maximum resident set size (kbytes): 1543420 
+C1 on shard 1 passed at 2026-12-10T08:36:04+05:30
+shard 2/3 done at 2026-12-10T09:15:45+05:30: 	Elapsed (wall clock) time (h:mm:ss or m:ss): 39:40.44 	Maximum resident set size (kbytes): 1543056 
+shard 3/3 done at 2026-12-10T09:52:02+05:30: 	Elapsed (wall clock) time (h:mm:ss or m:ss): 36:16.65 	Maximum resident set size (kbytes): 1544072 
+tasks: 212   completions: 1696   verifier timeouts: 0   crashes: 0
+mean reward: 0.2612   zero-variance tasks: 102 (48.1%)
+written: data/r2/rollouts.jsonl
+OK   data/r2/rollouts.jsonl (rollouts, 212 rows)
+model: llama-3.2-1b-instruct-Q4_K_M.gguf   split: train   tasks: 212   completions: 1696   G = 8
+format ok: 98.9%   verifier timeouts: 0   crashes: 0
+mean pass rate: 0.261
+
+tasks by k = number of correct completions out of 8:
+  k=0    93  ##################################################
+  k=1    22  ############
+  k=2    26  ##############
+  k=3    16  #########
+  k=4    12  ######
+  k=5    11  ######
+  k=6    15  ########
+  k=7     8  ####
+  k=8     9  #####
+
+all wrong (k=0):   93 (44%)
+all right (k=G):    9 (4%)
+-> 48% of prompts give GRPO zero gradient.
+
+tier   tasks   mean pass rate   zero-gradient
+  1      44        0.668           23%
+  2      54        0.285           26%
+  3      66        0.131           58%
+  4      48        0.042           83%
+
+keep set (0 < k < G): 110 tasks -> out/keep_train.jsonl
+per-task pass rates     -> out/passrate_train.csv
+tasks: 212   with contrast: 110   no contrast (k=0 or k=G): 102
+pairs written: 141 -> data/r2/pairs.jsonl   (dropped for length mismatch: 55)
+mean length in characters        chosen   rejected
+  random pairing                    307        518
+  length-matched pairing            337        347
+OK   data/r2/pairs.jsonl (pairs, 141 rows)
+{
+ "rollouts": "data/r2/rollouts.jsonl",
+ "rollouts_sha256": "ae5abd7487aae32eb9dc39dcd60e019ffd96187ec950f8e401b707939a3913e6",
+ "pairs": "data/r2/pairs.jsonl",
+ "pairs_sha256": "7807f7601f7c334de6568869df42f0642bad55ceb8993f6c225e2a5649ab981c",
+ "round": 2,
+ "policy": "dpo-r2",
+ "tasks": 212,
+ "completions": 1696,
+ "mean_reward": 0.26120283018867924,
+ "k_hist": {
+  "0": 93,
+  "1": 22,
+  "2": 26,
+  "3": 16,
+  "4": 12,
+  "5": 11,
+  "6": 15,
+  "7": 8,
+  "8": 9
+ },
+ "all_wrong": 93,
+ "all_right": 9,
+ "mixed": 110,
+ "finish": {
+  "stop": 1600,
+  "length": 96
+ },
+ "mean_tokens": 136.81721698113208,
+ "tasks_with_duplicate_texts": 0,
+ "distinct_texts": 1696,
+ "rescore_status": {
+  "ok": 1696
+ },
+ "rescore_mismatches": 0,
+ "decode_mismatches": 0,
+ "pairs_count": 141,
+ "pair_tasks": 95,
+ "mine_stats": {
+  "no_contrast": 102,
+  "dropped_by_length": 55
+ },
+ "failures": [],
+ "pass": true
+}
+31d13a226d23e7c3d9db8639251fefd60d47f2d60aae61a86fe5fe2a528bfbe1  data/r2/parts/shard-1.jsonl
+b609631aa32f3752fa742688c1b404bc50a77d28d9d9b461c928ac3b49437c92  data/r2/parts/shard-2.jsonl
+f3738c4cf6154e88fa19bb42bfe8a0fe68c0bc6c1149fa4c69a186345cbef441  data/r2/parts/shard-3.jsonl
+ae5abd7487aae32eb9dc39dcd60e019ffd96187ec950f8e401b707939a3913e6  data/r2/rollouts.jsonl
+7807f7601f7c334de6568869df42f0642bad55ceb8993f6c225e2a5649ab981c  data/r2/pairs.jsonl
+done 2026-12-10T09:52:33+05:30
+exit 0

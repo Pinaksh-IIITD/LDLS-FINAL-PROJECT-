@@ -1,4 +1,4 @@
-pinaksh ^(sampler/|models/|scripts/|checks/|tools/|fixtures/|results/timing\.csv$|results/c1/|results/c5/|results/sampler/|report/sections/sampler\.tex$|team/pinaksh\.md$|team/progress/pinaksh\.md$|PLAN\.md$|\.gitignore$|\.gitattributes$|team/README\.md$|team/MERGE\.md$|team/REVIEW\.md$|team/VIVA\.md$|team/WORKFLOW\.md$|team/owners\.txt$)
+pinaksh ^(sampler/|models/|scripts/|checks/|tools/|fixtures/|results/timing\.csv$|results/c1/|results/c5/|results/sampler/|results/bonus/|results/qlora/|report/sections/sampler\.tex$|team/pinaksh\.md$|team/progress/pinaksh\.md$|PLAN\.md$|\.gitignore$|\.gitattributes$|team/README\.md$|team/MERGE\.md$|team/REVIEW\.md$|team/VIVA\.md$|team/WORKFLOW\.md$|team/owners\.txt$)
 reehan ^(rl/|gpu_budget\.csv$|adapters/|data/r[0-9]+/prepass-[a-z0-9-]+\.jsonl(\.sha256)?$|report/sections/rl\.tex$|team/reehan\.md$|team/progress/reehan\.md$)
 ishan ^(env/|exp/|data/|results/eval/|plots/|report/|talk/|README\.md$|team/ishan\.md$|team/progress/ishan\.md$)
 ishan! ^(data/r[0-9]+/prepass-[a-z0-9-]+\.jsonl(\.sha256)?$|report/sections/sampler\.tex$|report/sections/rl\.tex$)
