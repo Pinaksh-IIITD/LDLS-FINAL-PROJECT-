@@ -30,27 +30,27 @@ Tick each box when its "done when" holds.
 
 ## Sat 5 Dec: score, calibrate, pairs
 
-- [x] Score round 0 and calibrate. If more than about 60% of tasks have k = 0 or k = 8, tell the team at once: the fix is a few-shot block in the shared prefix or retuned tiers, which changes the prompt (I1) and needs resampling. (Run by Pinaksh because of the time constraints.)
-- [x] Mine pairs and hand the scored rollouts and pairs to Reehan. (Run by Pinaksh because of the time constraints.)
-- [x] Round-0 numbers: mean train reward and zero-variance fraction. (From the scoring that Pinaksh ran because of the time constraints.)
+- [x] Score round 0 and calibrate. If more than about 60% of tasks have k = 0 or k = 8, tell the team at once: the fix is a few-shot block in the shared prefix or retuned tiers, which changes the prompt (I1) and needs resampling. (Run by Pinaksh.)
+- [x] Mine pairs and hand the scored rollouts and pairs to Reehan. (Run by Pinaksh.)
+- [x] Round-0 numbers: mean train reward and zero-variance fraction. (From the scoring that Pinaksh ran.)
 
 ## Sun 6 Dec: Q1 and training curves (merge M2 at 18:00)
 
 - [x] **Q1, quantization as off-policyness:** histogram of per-token `log(π_old/µ)` at round 0 (`old_logprobs` of `data/r0/prepass-base.jsonl` minus `behavior_logprobs`), and the fraction of tokens truncated at C = 2. Add, from Reehan's logs, whether the naive run differs in reward, stability or KL.
-- [x] Training-curve plots from `train_log.csv` (DPO: loss, margin, accuracy; B2: clip fraction, mean w_t, KL). (Made by me with `exp/plots.py` on 8 Dec; rerun by Pinaksh on 9 Dec because of the time constraints.)
+- [x] Training-curve plots from `train_log.csv` (DPO: loss, margin, accuracy; B2: clip fraction, mean w_t, KL). (Made by me with `exp/plots.py` on 8 Dec; rerun by Pinaksh on 9 Dec.)
 - [ ] Pilot for the round-1 policy (`PLAN.md` section 5): sample `b2-r1` on `--split train --shard 1/7 --n 8` → `data/r1/pilot/b2-r1.jsonl` while Pinaksh samples `dpo-r1`. Score both with `exp/score.py --split train --shard 1/7` and post the two mean rewards. The higher mean wins; a difference below 0.02 goes to `b2-r1`. The held-out split is used only for the final evaluation. *Done when* the choice is in `PLAN.md` section 8, before M2.
 
 ## Mon 7 Dec: round 1 data, Q2, Q3 (merge M3 at 20:00)
 
-- [x] Score round-1 rollouts, mine fresh pairs, hand them to Reehan. (Run by Pinaksh because of the time constraints.)
-- [x] **Q2, staleness:** with `data/r0/prepass-b2-r1.jsonl`, sequence weights `W_i = ∏_t π_old/µ` (in log space) for the stale round-0 data under the round-1 policy; `ESS = (Σ W_i)² / Σ W_i²` as a fraction of N. Compare with per-token truncated weights, and explain why those stay usable when sequence weights collapse. Then answer "does adding stale data help or hurt?" by comparing `b2-r2` (fresh + stale) with the control `b2-r2-fresh` (fresh only): held-out pass@1 and pass@8 (Tue 8), and training reward and KL from Reehan's logs. (The stale ESS by me on 8 Dec; the rest by Pinaksh from 9 Dec because of the time constraints.)
-- [x] **Q3, DPO vs policy gradient:** count the completions each loss actually learns from (DPO: completions in pairs; B2: completions in groups with non-zero variance) and relate them to the reward gain. (The round-0 counts by me on 8 Dec; round 1 and the relation to the reward gain by Pinaksh from 9 Dec because of the time constraints.)
-- [x] Evaluation night: after the M3 load check on your laptop (`MERGE.md`), sample your share (`--shard 3/3`) of the 7 models × 40 tasks × 16 samples. (Run by Pinaksh because of the time constraints.)
+- [x] Score round-1 rollouts, mine fresh pairs, hand them to Reehan. (Run by Pinaksh.)
+- [x] **Q2, staleness:** with `data/r0/prepass-b2-r1.jsonl`, sequence weights `W_i = ∏_t π_old/µ` (in log space) for the stale round-0 data under the round-1 policy; `ESS = (Σ W_i)² / Σ W_i²` as a fraction of N. Compare with per-token truncated weights, and explain why those stay usable when sequence weights collapse. Then answer "does adding stale data help or hurt?" by comparing `b2-r2` (fresh + stale) with the control `b2-r2-fresh` (fresh only): held-out pass@1 and pass@8 (Tue 8), and training reward and KL from Reehan's logs. (The stale ESS by me on 8 Dec; the rest by Pinaksh from 9 Dec.)
+- [x] **Q3, DPO vs policy gradient:** count the completions each loss actually learns from (DPO: completions in pairs; B2: completions in groups with non-zero variance) and relate them to the reward gain. (The round-0 counts by me on 8 Dec; round 1 and the relation to the reward gain by Pinaksh from 9 Dec.)
+- [x] Evaluation night: after the M3 load check on your laptop (`MERGE.md`), sample your share (`--shard 3/3`) of the 7 models × 40 tasks × 16 samples. (Run by Pinaksh.)
 
 ## Tue 8 Dec: evaluation and plots
 
-- [x] Score the evaluation rollouts; `results/eval/summary.csv` with exactly the seven rows `base`, `dpo-r1`, `b2-r1`, `naive-r1`, `dpo-r2`, `b2-r2` and the control `b2-r2-fresh`. *Done when* `python tools/validate.py results/eval/*.jsonl results/eval/summary.csv` passes. (Run by Pinaksh because of the time constraints.)
-- [x] All required plots, generated by scripts from the files in `data/` and `results/` (my `exp/plots.py`, run and extended by Pinaksh from 9 Dec because of the time constraints):
+- [x] Score the evaluation rollouts; `results/eval/summary.csv` with exactly the seven rows `base`, `dpo-r1`, `b2-r1`, `naive-r1`, `dpo-r2`, `b2-r2` and the control `b2-r2-fresh`. *Done when* `python tools/validate.py results/eval/*.jsonl results/eval/summary.csv` passes. (Run by Pinaksh.)
+- [x] All required plots, generated by scripts from the files in `data/` and `results/` (my `exp/plots.py`, run and extended by Pinaksh from 9 Dec):
   1. rollouts per hour: naive vs A1 vs A1 + A2 (from `results/timing.csv`);
   2. the `log(π_old/µ)` histogram;
   3. training curves (DPO loss, margin, accuracy; B2 clip fraction, mean w_t, KL);
@@ -60,9 +60,9 @@ Tick each box when its "done when" holds.
 
 ## Wed 9 – Thu 10 Dec: report, slides, README
 
-- [x] Report (4 pages): setup, sampler measurements, losses and checks, results of both rounds, the five analysis questions with numbers and a plot each, what we learned. Pinaksh and Reehan write `report/sections/sampler.tex` and `rl.tex`; you write the rest and assemble. Every number comes from a script that reads `results/` (no typed numbers). The format follows the course template if one is posted (open item 5). (Written by Pinaksh from 9 Dec because of the time constraints.)
-- [x] Slides for the 10-minute talk (common template, when posted), with each member presenting their own part. (Written by Pinaksh from 9 Dec because of the time constraints; each member presents their own part.)
-- [x] `README.md`: how another team reruns everything, assembled from `sampler/README.md`, `rl/README.md` and `exp/README.md`, with a "File formats" section copied from `PLAN.md` section 3 (`PLAN.md` is not in the zip). Test it on Wed 9 from an unzipped archive of `main` (`REVIEW.md` section 3), not from a clone. (Written by Pinaksh from 9 Dec because of the time constraints.)
+- [x] Report (4 pages): setup, sampler measurements, losses and checks, results of both rounds, the five analysis questions with numbers and a plot each, what we learned. Pinaksh and Reehan write `report/sections/sampler.tex` and `rl.tex`; you write the rest and assemble. Every number comes from a script that reads `results/` (no typed numbers). The format follows the course template if one is posted (open item 5). (Written by Pinaksh from 9 Dec.)
+- [x] Slides for the 10-minute talk (common template, when posted), with each member presenting their own part. (Written by Pinaksh from 9 Dec; each member presents their own part.)
+- [x] `README.md`: how another team reruns everything, assembled from `sampler/README.md`, `rl/README.md` and `exp/README.md`, with a "File formats" section copied from `PLAN.md` section 3 (`PLAN.md` is not in the zip). Test it on Wed 9 from an unzipped archive of `main` (`REVIEW.md` section 3), not from a clone. (Written by Pinaksh from 9 Dec.)
 - [ ] Final merge M4 at 14:00 Thu 10.
 
 ## Viva focus for you

@@ -112,6 +112,16 @@ On PARAM Rudra these ran as a CPU-only batch job inside the reservation (the sam
 
 `--dry-run` uses a tiny random Llama with the real vocabulary size (128256) on the CPU and runs 2 optimizer steps unless `--max-steps` is given. The tiny model is built once in the system temporary folder (`rl-tiny-llama`).
 
+The tiny model cannot load a real adapter, so the dry run does not exercise `--init-adapter`, and it does not use the real prepass files. Before a GPU job that continues from an adapter (round 2, and round 3 of the bonus), also run that job's own command for one step on the CPU, with the real base model and the real prepass files, changing only `--max-steps 1 --batch 1 --device cpu` and `--out`. For `b2-r2`, once the round-2 prepass files exist:
+
+```bash
+set -e
+python rl/train.py --loss b2 --round 2 --init-adapter adapters/b2-r1 --rollouts data/r1/rollouts.jsonl data/r0/rollouts.jsonl --prepass data/r1/prepass-b2-r1.jsonl data/r0/prepass-b2-r1.jsonl --max-steps 1 --batch 1 --device cpu --out $T/init/b2-r2
+python tools/validate.py $T/init/b2-r2
+```
+
+The other runs of the table below take the same change. This step needs the memory of the full model (a CPU node, not the laptop). The round-2 smoke test before the round-2 GPU jobs ran only the dry run, without `--init-adapter` and without the fresh-only `--max-steps` (stated in the report). For the bonus, the same kind of step (load `dpo-r2` on the real base, then one `rl/train.py` step from `--init-adapter`) ran as a separate CPU job, `scripts/bonus/bonus-init-r3.sh` (gate D in `results/bonus/README.md`).
+
 ## Real runs (GPU, PARAM Rudra)
 
 `rl/job.sh` runs one script on one GPU for at most 40 minutes (reservation `bhaskera`). It sources `master/env.sh`, then points every cache (`HF_HOME`, `HF_DATASETS_CACHE`, `TORCH_HOME`, `TRITON_CACHE_DIR`, `TORCHINDUCTOR_CACHE_DIR`, `TMPDIR`) into `group_5`, works offline, and passes `--base` (the local `snapshots/<revision>` folder of the pinned model, revision `9213176726f574b556790deb65791e0c5aa438b6`) to the script. Its log is `rl_<jobid>.out`. `rl/tests/test_job.py` runs it on CPU.
@@ -143,7 +153,7 @@ sacct -j <jobid> --format=JobID,State,Elapsed -X     # minutes for gpu_budget.cs
 | `dpo-r2` | `rl/train.py --loss dpo --round 2 --init-adapter adapters/dpo-r1 --out adapters/dpo-r2 --rollouts data/r1/rollouts.jsonl --prepass data/r1/prepass-b2-r1.jsonl --pairs data/r1/pairs.jsonl` (only the prepass's `ref_logprobs`, the base model, are used) |
 | `b2-r2-c5` (Q5) | as `b2-r2` with `--cap 5` (same start, data, seed, batch order and step count) |
 
-The four round-2 runs depend only on the fresh prepass, so they can be submitted together with `sbatch --dependency=afterok:<prepass job id> rl/job.sh ...`, each on its own GPU. `b2-r2` takes 2 passes × ⌈groups / 4⌉ steps; the round-2 dry run prints the group count and the steps per pass, which gives the `--max-steps` value for `b2-r2-fresh` before `b2-r2` has run.
+`dpo-r2` and `b2-r2-fresh` read only the fresh prepass (`data/r1/prepass-b2-r1.jsonl`); the mixed runs `b2-r2` and `b2-r2-c5` also read the stale one (`data/r0/prepass-b2-r1.jsonl`). Submit each run after the prepass files it reads, with `sbatch --dependency=afterok:<prepass job ids> rl/job.sh ...`, each on its own GPU. `b2-r2` takes 2 passes × ⌈groups / 4⌉ steps; the round-2 dry run prints the group count and the steps per pass, which gives the `--max-steps` value for `b2-r2-fresh` before `b2-r2` has run.
 
 LoRA dropout is 0 in every run (team decision of 4 Dec, logged in `PLAN.md` section 8). With dropout on, the training forward pass differs from the prepass forward pass, so ρ ≠ 1 at the first step and the π_old of I3 would not be the policy being trained; `train.py` stops if `|log ρ| > 0.01` on the first B2 batch. DPO uses 0 too, so all runs share one LoRA setting. The value is written to `meta.json` (`hyperparameters.lora_dropout`) and `adapter_config.json`; `--lora-dropout` exists only for an ablation.
 

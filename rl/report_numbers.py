@@ -17,7 +17,10 @@ SHARES = {"stale": ("data/r0/rollouts.jsonl", "data/r0/prepass-b2-r1.jsonl"),
 BUDGET = {"setup": ["ta-sample-job", "gpu-smoke-test"],
           "round1": ["prepass-1", "dpo-r1", "b2-r1", "naive-r1"],
           "round2": ["stale-prepass", "prepass-2", "dpo-r2", "b2-r2", "b2-r2-fresh"],
-          "ablation": ["b2-r2-c5"]}
+          "ablation": ["b2-r2-c5"],
+          "bonus": ["bonus-prepass", "dpo-r3"],
+          "qlora": ["qlora-feasibility-benchmark", "qlora-prepass-nf4", "qlora-b2-r1-nf4", "qlora-dpo-r1-nf4",
+                    "qlora-naive-r1-nf4"]}
 DPO = {"loss": "{:.4f}", "margin": "{:.3f}", "accuracy": "{:.2f}"}
 B2 = {"kl": "{:.4f}", "clip_frac": "pct1", "mean_w": "{:.3f}", "trunc_frac": "pct2"}
 SHORT = {"clip_frac": "clip", "mean_w": "meanw", "trunc_frac": "trunc"}
@@ -146,6 +149,7 @@ def budget_numbers(rows, out):
             out[f"budget.{name}.wall"] = wall.group(1)
     out["budget.jobs"] = str(len(rows))
     out["budget.failed"] = str(sum(1 for r in rows if r["outcome"].startswith("failed")))
+    out["budget.unrun"] = str(sum(1 for r in rows if int(r["minutes"]) == 0))
     out["budget.minutes"] = str(sum(minutes.values()))
     out["budget.hours"] = f"{sum(minutes.values()) / 60:.1f}"
     for name, n in minutes.items():

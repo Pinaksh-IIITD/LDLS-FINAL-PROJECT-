@@ -4,7 +4,7 @@ Update this at the end of every work session. The others read it with `git show 
 
 ## Status
 
-- Working on: nothing open before M4. Round 2 is trained and evaluated. Because of the time constraints on 9 Dec, Pinaksh ran my round-2 steps on PARAM Rudra (prepass 2, `dpo-r2`, `b2-r2`, the staleness control `b2-r2-fresh` and the Q5 run `b2-r2-c5`; 24 budget minutes), the round-1 curve check, the Q5 share for the fresh tokens, the uploads, my held-out share (shard 2/3) on Pinaksh's laptop, the numbers for Q1, Q2, Q3 and Q5, `report/sections/rl.tex` and the slide content.
+- Working on: nothing open before M4. Round 2 is trained and evaluated. On 9 Dec, Pinaksh ran my round-2 steps on PARAM Rudra (prepass 2, `dpo-r2`, `b2-r2`, the staleness control `b2-r2-fresh` and the Q5 run `b2-r2-c5`; 24 budget minutes), the round-1 curve check, the Q5 share for the fresh tokens, the uploads, my held-out share (shard 2/3) on Pinaksh's laptop, the numbers for Q1, Q2, Q3 and Q5, `report/sections/rl.tex` and the slide content.
 - Next: the final merge M4 (Thu 10 Dec, 14:00) and my part of the talk (`rl/slides.md`).
 - Waiting for (from whom): nothing.
 - Questions for the team:
@@ -29,7 +29,7 @@ Update this at the end of every work session. The others read it with `git show 
 
 ## Log (newest first)
 
-### 2026-12-09 (Pinaksh ran these steps because of the time constraints)
+### 2026-12-09 (Pinaksh ran these steps)
 - **Set-up on PARAM Rudra.** A second clone, `group_5/pk-repo`, on `reehan` at `34eb280`, so that my clone `group_5/repo` (round 1, `8d4b8dc`) stayed as it was. Its `rl/` code is that of `519325b`, on which `rl/tests` passed (33 of 33, 7 Dec). `data/r0/rollouts.jsonl` and the weights of `b2-r1` and `dpo-r1` were copied from `group_5/repo` (hashes checked; the adapter configs are identical), and the round-1 files from Pinaksh. The `meta.json` of every run records the input hashes: `data/r1/rollouts.jsonl` 95532cb7e154, `data/r1/pairs.jsonl` 9ec6d3177039, `data/r0/rollouts.jsonl` a5046c4817b8, `data/r0/prepass-b2-r1.jsonl` 2c79ad487693.
 - **CPU smoke test first** (job 820167, 05:13 to 05:18): the `cpu` partition had no free node, so the job ran in the `bhaskera` reservation without a GPU (`CUDA_VISIBLE_DEVICES` empty; no budget row, as for job 818963). Dry runs of `prepass.py` on the round-0 and round-1 rollouts and of `train.py` for `b2-r2`, `b2-r2-c5`, `b2-r2-fresh` and `dpo-r2` (2 steps each); every output passes `tools/validate.py`. The course environment has no `pytest`, so the tests were not rerun there.
 - **Prepass 2** (job 820169, A100, 3:26 incl. start-up): `sbatch rl/job.sh rl/prepass.py --policy b2-r1 --adapter adapters/b2-r1 --rollouts data/r1/rollouts.jsonl`. `data/r1/prepass-b2-r1.jsonl`: 212 tasks, 174,589 tokens, SHA-256 `72ff1d0af3c2a0b266de4f1e08617fd26450dfb8b0caef5d2136ce7b59cbe86f`; passes `tools/validate.py --rollouts data/r1/rollouts.jsonl`; `weights_sha256` 4bf8c6681c89 (`b2-r1`), `rollouts_sha256` 95532cb7e154, bf16. With my stale prepass of 8 Dec this completes prepass 2. No `data/r1/prepass-dpo-r1.jsonl` was made: `dpo-r2` keeps the base model as its reference (decided 6 Dec; it uses the `ref_logprobs` of this prepass), and Q5 changes C, not the reference.
